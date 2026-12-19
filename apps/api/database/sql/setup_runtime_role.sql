@@ -1,0 +1,38 @@
+-- WERP — criação da role de runtime `werp_app` (executar com a role proprietária).
+-- Não inclui senha: defina-a fora do Git, por exemplo:
+--   ALTER ROLE werp_app WITH LOGIN PASSWORD '<senha-forte>';
+-- Execute com psql (ou SQL Editor do Supabase) DEPOIS de rodar as migrations.
+-- No Supabase/Neon a role de runtime deve ter formato `werp_app.<project-ref>`
+-- na string de conexão do Session Pooler/direta.
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'werp_app') THEN
+        CREATE ROLE werp_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+    ELSE
+        ALTER ROLE werp_app WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+    END IF;
+END
+$$;
+
+-- A role de runtime só acessa o schema public e não pode criar objetos.
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO werp_app;
+
+-- DML nas tabelas de núcleo (RLS continua filtrando as linhas por tenant).
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
+    tenants,
+    users,
+    tenant_module_settings,
+    audit_log
+TO werp_app;
+
+-- Sequências (audit_log.id BIGSERIAL).
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO werp_app;
+
+-- Lookup de autenticação (SECURITY DEFINER) e futuras tabelas/sequências criadas pela role proprietária.
+GRANT EXECUTE ON FUNCTION werp_auth_lookup_user(TEXT) TO werp_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO werp_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+    GRANT USAGE, SELECT ON SEQUENCES TO werp_app;

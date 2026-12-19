@@ -36,14 +36,14 @@ Implementar a defesa em profundidade multi-tenant no Laravel/PostgreSQL: policie
 
 ## Critérios de aceite
 
-- [ ] Policies RLS existem para tabelas de núcleo e bloqueiam acesso entre tenants com role de runtime.
-- [ ] `TenantContext` aplica `set_config` local e é usado em transações.
-- [ ] Trait/scope `BelongsToTenant` filtra e preenche `tenant_id` corretamente.
-- [ ] `AuditService` grava `audit_log` com tenant/user/action/diff.
-- [ ] Função de lookup de autenticação criada e documentada.
-- [ ] Runbook de roles/credenciais documentado no `CONTEXT.md`.
-- [ ] Testes e Pint passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Policies RLS existem para tabelas de núcleo e bloqueiam acesso entre tenants com role de runtime.
+- [x] `TenantContext` aplica `set_config` local e é usado em transações.
+- [x] Trait/scope `BelongsToTenant` filtra e preenche `tenant_id` corretamente.
+- [x] `AuditService` grava `audit_log` com tenant/user/action/diff.
+- [x] Função de lookup de autenticação criada e documentada.
+- [x] Runbook de roles/credenciais documentado no `CONTEXT.md`.
+- [x] Testes e Pint passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

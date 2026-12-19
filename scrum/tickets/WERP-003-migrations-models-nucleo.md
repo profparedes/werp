@@ -38,11 +38,11 @@ Criar as migrations e models Eloquent do núcleo multi-tenant: `tenants`, `users
 
 ## Critérios de aceite
 
-- [ ] As 4 tabelas existem via migrations Laravel com FKs, defaults, constraints e índices.
-- [ ] Models e enums criados com casts e relacionamentos funcionando.
-- [ ] Migration roda do zero em banco limpo (ex.: `refresh` em banco de teste).
-- [ ] Testes básicos e Pint passam.
-- [ ] `CONTEXT.md` atualizado com schema e models criados.
+- [x] As 4 tabelas existem via migrations Laravel com FKs, defaults, constraints e índices.
+- [x] Models e enums criados com casts e relacionamentos funcionando.
+- [x] Migration roda do zero em banco limpo (ex.: `refresh` em banco de teste).
+- [x] Testes básicos e Pint passam.
+- [x] `CONTEXT.md` atualizado com schema e models criados.
 
 ## Arquivos/áreas esperadas
 

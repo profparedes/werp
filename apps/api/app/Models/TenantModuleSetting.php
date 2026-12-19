@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Casts\TextArray;
+use App\Models\Concerns\BelongsToTenant;
 use Database\Factories\TenantModuleSettingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class TenantModuleSetting extends Model
 {
     /** @use HasFactory<TenantModuleSettingFactory> */
-    use HasFactory;
+    use BelongsToTenant, HasFactory;
 
     public const CREATED_AT = null;
 

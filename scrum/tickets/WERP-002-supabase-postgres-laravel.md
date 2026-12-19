@@ -35,12 +35,12 @@ Preparar o Laravel para conectar ao PostgreSQL do Supabase (ou Neon) com credenc
 
 ## Critérios de aceite
 
-- [ ] Variáveis de banco (runtime + migration) documentadas no `.env.example`.
-- [ ] `php artisan werp:db-check` conecta ao Postgres configurado e informa status sem vazar credenciais.
-- [ ] Estratégia de migrations com role proprietária documentada.
-- [ ] Testes não exigem banco externo por padrão (ou estratégia documentada).
-- [ ] Testes e Pint passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Variáveis de banco (runtime + migration) documentadas no `.env.example`.
+- [x] `php artisan werp:db-check` conecta ao Postgres configurado e informa status sem vazar credenciais.
+- [x] Estratégia de migrations com role proprietária documentada.
+- [x] Testes não exigem banco externo por padrão (ou estratégia documentada).
+- [x] Testes e Pint passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 
