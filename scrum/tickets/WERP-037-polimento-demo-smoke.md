@@ -1,0 +1,51 @@
+# WERP-037 — Polimento final da demo e smoke test
+
+- **Fase:** 4 — Rastreabilidade, alertas e entrega
+- **Depende de:** WERP-032, WERP-033, WERP-034, WERP-035, WERP-036
+- **Bloqueia:** Nenhum
+- **Prioridade:** Média
+
+## Regras obrigatórias para o agente
+
+- Leia a **versão mais recente de `CONTEXT.md`** antes de iniciar este ticket, além deste arquivo e de `architecture.md` (seção 7).
+- Implemente apenas o escopo deste ticket.
+- Ao finalizar, **atualize `CONTEXT.md`** com roteiro de demo, resultado dos smoke tests, issues conhecidas e próximos passos pós-MVP.
+- Execute as validações aplicáveis (testes Laravel, Pint, build/lint front) e registre o resultado.
+
+## Objetivo
+
+Validar o fluxo completo Laravel + React de ponta a ponta com dados de demonstração, corrigir pequenos problemas de usabilidade/consistência visual e preparar o roteiro de apresentação para investidores.
+
+## Escopo
+
+- Executar roteiro de smoke test ponta a ponta em ambiente local e/ou produção:
+  - Login com usuário demo admin (e teste rápido de viewer sem permissões de escrita).
+  - Dashboard carregando contadores e vencimentos.
+  - Criar/editar/excluir registros em módulos representativos (Empresas, Projetos, Soldadores, RQS, Equipamentos, EPS, IEIS, Juntas, Inspeções).
+  - Configurações: desativar/ativar módulo e ocultar coluna opcional, verificando sidebar, tabela e formulário.
+  - Central de Arquivos: criar pasta, upload de PDF/imagem via URL assinada, vincular a registro, visualizar no drawer, ver "Vinculado a", tentar excluir arquivo em uso e upload acima da cota.
+  - Exportar Data Book de um projeto.
+  - Rodar endpoint/comando de alertas manualmente e verificar registro.
+- Corrigir bugs e inconsistências encontrados (escopo limitado a polimento; se algo for grande, registrar pendência no `CONTEXT.md` em vez de expandir demais).
+- Revisar textos em português, estados vazios, loading/erro, títulos de página, favicon/title e responsividade básica.
+- Garantir que o seed demo não exponha dados reais e que credenciais demo estejam documentadas apenas quando apropriado (ambiente de demo).
+- Criar/atualizar seção no `CONTEXT.md` com "Roteiro de demonstração" em passos e "Limitações conhecidas do MVP".
+
+## Fora de escopo
+
+- Novas funcionalidades grandes ou refatorações amplas.
+- Testes E2E automatizados com Playwright (pode ser próximo passo sugerido se não houver tempo).
+- Ajustes de arquitetura pós-investimento.
+
+## Critérios de aceite
+
+- [ ] Roteiro de smoke test executado e resultados registrados no `CONTEXT.md`.
+- [ ] Bugs críticos encontrados no fluxo demo corrigidos (ou documentados com justificativa/plano).
+- [ ] Roteiro de demonstração documentado passo a passo.
+- [ ] Limitações conhecidas do MVP listadas claramente.
+- [ ] Testes Laravel, Pint, build e lint do front passam (ou pendências justificadas).
+- [ ] `CONTEXT.md` atualizado.
+
+## Arquivos/áreas esperadas
+
+- Ajustes pontuais em `apps/web/src/**`, `apps/api/app/**`, `apps/api/database/seeders/*`, `CONTEXT.md`.

@@ -1,0 +1,78 @@
+# Backlog WERP — Tickets de Desenvolvimento
+
+Tickets pequenos e sequenciais, pensados para serem executados em solicitações separadas por agentes de IA.
+
+**Stack:** Back-end **Laravel (PHP 8.3+)** + PostgreSQL **Supabase** + Laravel Sanctum + Storage S3-compatible; Front-end **React 19 + Vite + TypeScript** + Tailwind/Shadcn + TanStack + Zustand.
+
+## Regras para todos os tickets
+
+1. **Antes de iniciar:** ler sempre a versão mais recente de [`CONTEXT.md`](../../CONTEXT.md), o ticket atual e as seções relevantes de [`architecture.md`](../../architecture.md).
+2. **Escopo:** implementar somente o que está no ticket; não antecipar tickets futuros.
+3. **Ao finalizar:** atualizar `CONTEXT.md` com o que foi implementado, decisões, arquivos/endpoints, variáveis de ambiente, histórico e pendências.
+4. **Validação:** executar as validações indicadas no ticket (`php artisan test`/Pint no back; `npm run build`/`npm run lint` no front) e registrar o resultado.
+
+## Ordem recomendada
+
+### Fase 1 — Fundação
+
+| Ticket | Título | Depende de |
+| --- | --- | --- |
+| [WERP-001](./WERP-001-bootstrap-laravel-api.md) | Bootstrap do backend Laravel e padronização da API | — |
+| [WERP-002](./WERP-002-supabase-postgres-laravel.md) | Configuração do PostgreSQL do Supabase e ambiente de dados no Laravel | 001 |
+| [WERP-003](./WERP-003-migrations-models-nucleo.md) | Migrations e models do núcleo multi-tenant | 002 |
+| [WERP-004](./WERP-004-rls-tenant-auditoria.md) | RLS, contexto de tenant, soft delete e auditoria no Laravel | 003 |
+| [WERP-005](./WERP-005-autenticacao-sanctum.md) | Autenticação com Laravel Sanctum e endpoints /api/auth | 001, 003, 004 |
+| [WERP-006](./WERP-006-catalogo-modulos-colunas.md) | Catálogo oficial de módulos e colunas no Laravel e contrato TS | 005 |
+| [WERP-007](./WERP-007-api-configuracao-modulos.md) | API de configuração de módulos e colunas por tenant | 003, 004, 005, 006 |
+| [WERP-008](./WERP-008-frontend-tailwind-shadcn.md) | Front-end: Tailwind CSS, Shadcn/UI e tokens visuais | — |
+| [WERP-009](./WERP-009-frontend-infra-http.md) | Front-end: roteamento, TanStack Query, Zustand e cliente HTTP | 008 |
+| [WERP-010](./WERP-010-frontend-login-sessao.md) | Front-end: login e guarda de sessão com Sanctum | 005, 009 |
+| [WERP-011](./WERP-011-appshell-sidebar-header.md) | AppShell, sidebar dinâmica e header | 005, 007, 010 |
+| [WERP-012](./WERP-012-pagina-configuracoes.md) | Página de Configurações de módulos e colunas | 006, 007, 011 |
+
+### Fase 2 — Dados e CRUD
+
+| Ticket | Título | Depende de |
+| --- | --- | --- |
+| [WERP-013](./WERP-013-data-table-generica.md) | Componente DataTable reutilizável | 006, 008 |
+| [WERP-014](./WERP-014-formulario-crud-padrao.md) | Componente de formulário CRUD padrão | 006, 008, 009 |
+| [WERP-015](./WERP-015-schema-cadastros-base.md) | Migrations e models dos cadastros base | 003, 004 |
+| [WERP-016](./WERP-016-schema-documentos-tecnicos.md) | Migrations e models dos documentos técnicos | 015 |
+| [WERP-017](./WERP-017-schema-rastreabilidade.md) | Migrations e models de rastreabilidade (juntas e inspeções) | 015, 016 |
+| [WERP-018](./WERP-018-migrations-seed-demo.md) | Migrations aplicadas, seeders e dados de demonstração | 003, 004, 015, 016, 017 |
+| [WERP-019](./WERP-019-motor-crud-api.md) | Camada base de CRUD na API Laravel | 004, 005, 006 |
+| [WERP-020](./WERP-020-crud-empresas-projetos-soldadores.md) | CRUD API: Empresas, Projetos e Soldadores | 015, 019 |
+| [WERP-021](./WERP-021-crud-inspetores-equipamentos-consumiveis.md) | CRUD API: Inspetores, Equipamentos e Consumíveis | 015, 019 |
+| [WERP-022](./WERP-022-crud-documentos-tecnicos.md) | CRUD API: RQS, RQPS, EPS e IEIS | 016, 019, 020 |
+| [WERP-023](./WERP-023-crud-juntas-inspecoes.md) | CRUD API: Juntas e Inspeções | 017, 019, 020, 021, 022 |
+| [WERP-024](./WERP-024-module-page-generica.md) | ModulePage genérica para listagem e CRUD | 006, 007, 011, 013, 014, 020–023 |
+| [WERP-025](./WERP-025-relacionamentos-regras-ui.md) | Relacionamentos e regras de negócio nos módulos | 022, 023, 024 |
+| [WERP-026](./WERP-026-dashboard-indicadores.md) | Dashboard com indicadores e vencimentos | 007, 011, 020–023 |
+
+### Fase 3 — Central de Arquivos
+
+| Ticket | Título | Depende de |
+| --- | --- | --- |
+| [WERP-027](./WERP-027-schema-central-arquivos.md) | Migrations e models da Central de Arquivos | 003, 004 |
+| [WERP-028](./WERP-028-object-storage-urls-assinadas.md) | Camada de Object Storage e URLs assinadas no Laravel | 001, 027 |
+| [WERP-029](./WERP-029-api-central-arquivos.md) | API da Central de Arquivos e vínculos | 019, 027, 028 |
+| [WERP-030](./WERP-030-pagina-central-arquivos.md) | Página Central de Arquivos (/arquivos) | 008, 011, 029 |
+| [WERP-031](./WERP-031-anexos-linha-pdf-drawer.md) | Anexos nas linhas e PdfPreviewDrawer | 013, 024, 029 |
+| [WERP-032](./WERP-032-navegacao-vinculado-a.md) | Navegação "Vinculado a" e vínculo bidirecional | 030, 031 |
+| [WERP-033](./WERP-033-cota-exclusao-arquivos.md) | Cota de armazenamento e proteção de exclusão de arquivos em uso | 029, 032 |
+
+### Fase 4 — Rastreabilidade, alertas e entrega
+
+| Ticket | Título | Depende de |
+| --- | --- | --- |
+| [WERP-034](./WERP-034-alertas-vencimento-cron.md) | Alertas de vencimento (endpoint protegido + comando Artisan + cron GitHub Actions) | 004, 018, 019, 023, 026 |
+| [WERP-035](./WERP-035-exportacao-data-book.md) | Exportação básica de Data Book por Projeto | 022, 023, 029, 031 |
+| [WERP-036](./WERP-036-deploy-ci-observabilidade.md) | Deploy, CI/CD e observabilidade (Laravel + Vercel + Render) | 001, 010, 018, 028, 030 |
+| [WERP-037](./WERP-037-polimento-demo-smoke.md) | Polimento final da demo e smoke test | 032, 033, 034, 035, 036 |
+
+## Sugestão de execução paralela
+
+- **Trilha banco/Laravel:** 001 → 002 → 003 → 004 → 005 → 006 → 007 → 019 → 015–018 → 020–023.
+- **Trilha front-end:** 008 → 009 → 010 → 013 → 014 (podem avançar em paralelo usando mocks até 011/024).
+- **Central de Arquivos:** iniciar após 019 e 027; front depende de 011/013.
+- **Entrega:** 036 pode ser preparado após 001/010/028/030 e finalizado antes de 037.
