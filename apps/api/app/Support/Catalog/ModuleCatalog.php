@@ -1,0 +1,385 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Catalog;
+
+use InvalidArgumentException;
+
+/**
+ * Catálogo estático e oficial dos módulos de soldagem do WERP.
+ *
+ * A fonte de verdade é o backend: o front-end consome `GET /api/catalog` e
+ * `GET /api/settings/modules` e usa os metadados apenas para renderizar
+ * tabelas/formulários e validar o básico. Regras de negócio continuam nos
+ * Form Requests/Services do Laravel.
+ */
+final class ModuleCatalog
+{
+    /**
+     * @var list<ModuleDefinition>
+     */
+    private array $modules;
+
+    /**
+     * @var array<string, ModuleDefinition>
+     */
+    private array $modulesByKey = [];
+
+    public function __construct()
+    {
+        $this->modules = $this->defineModules();
+
+        foreach ($this->modules as $module) {
+            $this->modulesByKey[$module->key->value] = $module;
+        }
+    }
+
+    /**
+     * @return list<ModuleDefinition>
+     */
+    public function all(): array
+    {
+        return $this->modules;
+    }
+
+    public function get(ModuleKey|string $key): ModuleDefinition
+    {
+        $value = $key instanceof ModuleKey ? $key->value : $key;
+
+        if (! isset($this->modulesByKey[$value])) {
+            throw new InvalidArgumentException(sprintf('Módulo "%s" não existe no catálogo.', $value));
+        }
+
+        return $this->modulesByKey[$value];
+    }
+
+    public function exists(string $key): bool
+    {
+        return isset($this->modulesByKey[$key]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function columnKeys(string $key): array
+    {
+        return $this->get($key)->columnKeys();
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function hideableColumnKeys(string $key): array
+    {
+        return $this->get($key)->hideableColumnKeys();
+    }
+
+    /**
+     * @return list<ModuleDefinition>
+     */
+    private function defineModules(): array
+    {
+        $processOptions = [
+            new ModuleColumnOption('tig', 'TIG'),
+            new ModuleColumnOption('mig_mag', 'MIG/MAG'),
+            new ModuleColumnOption('er', 'Eletrodo Revestido (ER)'),
+            new ModuleColumnOption('fcaw', 'Arame Tubular (FCAW)'),
+            new ModuleColumnOption('saw', 'Arco Submerso (SAW)'),
+            new ModuleColumnOption('ofw', 'Oxiacetileno (OFW)'),
+        ];
+
+        $standardOptions = [
+            new ModuleColumnOption('asme_ix', 'ASME IX'),
+            new ModuleColumnOption('aws_d1_1', 'AWS D1.1'),
+            new ModuleColumnOption('api_1104', 'API 1104'),
+            new ModuleColumnOption('iso_9606', 'ISO 9606'),
+            new ModuleColumnOption('other', 'Outra'),
+        ];
+
+        $positionOptions = [
+            new ModuleColumnOption('1g', '1G'),
+            new ModuleColumnOption('2g', '2G'),
+            new ModuleColumnOption('3g', '3G'),
+            new ModuleColumnOption('4g', '4G'),
+            new ModuleColumnOption('5g', '5G'),
+            new ModuleColumnOption('6g', '6G'),
+            new ModuleColumnOption('6gr', '6GR'),
+        ];
+
+        $inspectionTypeOptions = [
+            new ModuleColumnOption('evs', 'EVS — Exame Visual'),
+            new ModuleColumnOption('lp', 'LP — Líquido Penetrante'),
+            new ModuleColumnOption('pm', 'PM — Partícula Magnética'),
+            new ModuleColumnOption('us', 'US — Ultrassom'),
+            new ModuleColumnOption('rx', 'RX — Radiografia'),
+            new ModuleColumnOption('vt', 'VT — Teste Visual'),
+        ];
+
+        $recordStatusOptions = [
+            new ModuleColumnOption('active', 'Ativo'),
+            new ModuleColumnOption('expired', 'Vencido'),
+            new ModuleColumnOption('inactive', 'Inativo'),
+        ];
+
+        $documentStatusOptions = [
+            new ModuleColumnOption('active', 'Ativo'),
+            new ModuleColumnOption('superseded', 'Substituído'),
+            new ModuleColumnOption('archived', 'Arquivado'),
+        ];
+
+        return [
+            new ModuleDefinition(
+                key: ModuleKey::Companies,
+                label: 'Empresas',
+                description: 'Clientes, fornecedores e parceiros.',
+                icon: 'building-2',
+                columns: [
+                    ModuleColumnDefinition::select('type', 'Tipo', [
+                        new ModuleColumnOption('customer', 'Cliente'),
+                        new ModuleColumnOption('supplier', 'Fornecedor'),
+                        new ModuleColumnOption('partner', 'Parceiro'),
+                    ], required: true),
+                    ModuleColumnDefinition::text('name', 'Nome / Razão social', required: true),
+                    ModuleColumnDefinition::text('document', 'CNPJ / Documento'),
+                    ModuleColumnDefinition::text('contact_name', 'Contato'),
+                    ModuleColumnDefinition::text('email', 'E-mail'),
+                    ModuleColumnDefinition::text('phone', 'Telefone'),
+                    ModuleColumnDefinition::textarea('address', 'Endereço'),
+                    ModuleColumnDefinition::textarea('notes', 'Observações', defaultHidden: true),
+                ],
+            ),
+            new ModuleDefinition(
+                key: ModuleKey::Projects,
+                label: 'Projetos / OS',
+                description: 'Obras, contratos e escopos para geração de Data Book.',
+                icon: 'folder-kanban',
+                columns: [
+                    ModuleColumnDefinition::text('code', 'Código', required: true),
+                    ModuleColumnDefinition::text('name', 'Nome', required: true),
+                    ModuleColumnDefinition::select('status', 'Status', [
+                        new ModuleColumnOption('planned', 'Planejado'),
+                        new ModuleColumnOption('in_progress', 'Em andamento'),
+                        new ModuleColumnOption('on_hold', 'Paralisado'),
+                        new ModuleColumnOption('completed', 'Concluído'),
+                        new ModuleColumnOption('cancelled', 'Cancelado'),
+                    ], required: true),
+                    ModuleColumnDefinition::reference('company_id', 'Cliente / Empresa', ModuleKey::Companies),
+                    ModuleColumnDefinition::date('start_date', 'Data de início'),
+                    ModuleColumnDefinition::date('end_date', 'Previsão de término'),
+                    ModuleColumnDefinition::textarea('description', 'Descrição'),
+                    ModuleColumnDefinition::textarea('notes', 'Observações', defaultHidden: true),
+                ],
+            ),
+            new ModuleDefinition(
+                key: ModuleKey::Welders,
+                label: 'Soldadores',
+                description: 'Cadastro base de soldadores e identificação por sinete.',
+                icon: 'hard-hat',
+                columns: [
+                    ModuleColumnDefinition::text('name', 'Nome', required: true),
+                    ModuleColumnDefinition::text('sinete', 'Sinete', required: true),
+                    ModuleColumnDefinition::text('registration_code', 'Matrícula'),
+                    ModuleColumnDefinition::select('status', 'Status', [
+                        new ModuleColumnOption('active', 'Ativo'),
+                        new ModuleColumnOption('inactive', 'Inativo'),
+                        new ModuleColumnOption('suspended', 'Suspenso'),
+                    ]),
+                    ModuleColumnDefinition::textarea('notes', 'Observações', defaultHidden: true),
+                ],
+            ),
+            new ModuleDefinition(
+                key: ModuleKey::Rqs,
+                label: 'RQS',
+                description: 'Registro de Qualificação de Soldadores.',
+                icon: 'award',
+                columns: [
+                    ModuleColumnDefinition::reference('welder_id', 'Soldador', ModuleKey::Welders, required: true),
+                    ModuleColumnDefinition::text('code', 'Código', required: true),
+                    ModuleColumnDefinition::select('process', 'Processo', $processOptions, required: true),
+                    ModuleColumnDefinition::select('standard', 'Norma', $standardOptions),
+                    ModuleColumnDefinition::select('position', 'Posição', $positionOptions),
+                    ModuleColumnDefinition::text('thickness_range', 'Faixa de espessura'),
+                    ModuleColumnDefinition::text('diameter_range', 'Faixa de diâmetro'),
+                    ModuleColumnDefinition::date('issue_date', 'Data de emissão', required: true),
+                    ModuleColumnDefinition::date('expiration_date', 'Data de validade', required: true),
+                    ModuleColumnDefinition::select('status', 'Status', [
+                        new ModuleColumnOption('active', 'Ativo'),
+                        new ModuleColumnOption('expired', 'Vencido'),
+                        new ModuleColumnOption('suspended', 'Suspenso'),
+                    ]),
+                    ModuleColumnDefinition::textarea('notes', 'Observações', defaultHidden: true),
+                ],
+            ),
+            new ModuleDefinition(
+                key: ModuleKey::Inspectors,
+                label: 'Inspetores',
+                description: 'Cadastro de inspetores, certificação e validade.',
+                icon: 'search-check',
+                columns: [
+                    ModuleColumnDefinition::text('name', 'Nome', required: true),
+                    ModuleColumnDefinition::select('certification_level', 'Nível de certificação', [
+                        new ModuleColumnOption('level_1', 'Nível I'),
+                        new ModuleColumnOption('level_2', 'Nível II'),
+                        new ModuleColumnOption('level_3', 'Nível III'),
+                    ], required: true),
+                    ModuleColumnDefinition::select('modality', 'Modalidade', $inspectionTypeOptions),
+                    ModuleColumnDefinition::text('registration_code', 'Registro / Certificado'),
+                    ModuleColumnDefinition::date('expiration_date', 'Data de validade', required: true),
+                    ModuleColumnDefinition::select('status', 'Status', $recordStatusOptions),
+                    ModuleColumnDefinition::textarea('notes', 'Observações', defaultHidden: true),
+                ],
+            ),
+            new ModuleDefinition(
+                key: ModuleKey::Equipments,
+                label: 'Equipamentos',
+                description: 'Máquinas de solda, estufas e instrumentos com controle de calibração.',
+                icon: 'wrench',
+                columns: [
+                    ModuleColumnDefinition::text('name', 'Nome / Identificação', required: true),
+                    ModuleColumnDefinition::select('type', 'Tipo', [
+                        new ModuleColumnOption('welding_machine', 'Máquina de solda'),
+                        new ModuleColumnOption('oven', 'Estufa'),
+                        new ModuleColumnOption('instrument', 'Instrumento'),
+                        new ModuleColumnOption('other', 'Outro'),
+                    ], required: true),
+                    ModuleColumnDefinition::text('serial_number', 'Número de série', required: true),
+                    ModuleColumnDefinition::text('manufacturer', 'Fabricante'),
+                    ModuleColumnDefinition::text('model', 'Modelo'),
+                    ModuleColumnDefinition::date('last_calibration_date', 'Última calibração'),
+                    ModuleColumnDefinition::date('calibration_expiration_date', 'Validade da calibração'),
+                    ModuleColumnDefinition::select('status', 'Status', [
+                        new ModuleColumnOption('active', 'Ativo'),
+                        new ModuleColumnOption('maintenance', 'Em manutenção'),
+                        new ModuleColumnOption('inactive', 'Inativo'),
+                    ]),
+                    ModuleColumnDefinition::textarea('notes', 'Observações', defaultHidden: true),
+                ],
+            ),
+            new ModuleDefinition(
+                key: ModuleKey::Consumables,
+                label: 'Consumíveis',
+                description: 'Eletrodos, arames e gases com classificação AWS, lote e certificado.',
+                icon: 'package',
+                columns: [
+                    ModuleColumnDefinition::text('name', 'Nome / Descrição', required: true),
+                    ModuleColumnDefinition::select('type', 'Tipo', [
+                        new ModuleColumnOption('electrode', 'Eletrodo'),
+                        new ModuleColumnOption('wire', 'Arame'),
+                        new ModuleColumnOption('gas', 'Gás'),
+                        new ModuleColumnOption('other', 'Outro'),
+                    ], required: true),
+                    ModuleColumnDefinition::text('aws_classification', 'Classificação AWS'),
+                    ModuleColumnDefinition::text('batch_number', 'Lote'),
+                    ModuleColumnDefinition::text('certificate_number', 'Certificado'),
+                    ModuleColumnDefinition::date('expiration_date', 'Data de validade'),
+                    ModuleColumnDefinition::select('status', 'Status', [
+                        new ModuleColumnOption('available', 'Disponível'),
+                        new ModuleColumnOption('consumed', 'Consumido'),
+                        new ModuleColumnOption('expired', 'Vencido'),
+                    ]),
+                    ModuleColumnDefinition::textarea('notes', 'Observações', defaultHidden: true),
+                ],
+            ),
+            new ModuleDefinition(
+                key: ModuleKey::Rqps,
+                label: 'RQPS',
+                description: 'Registro da Qualificação de Procedimento de Soldagem.',
+                icon: 'file-text',
+                columns: [
+                    ModuleColumnDefinition::text('code', 'Código', required: true),
+                    ModuleColumnDefinition::text('title', 'Título', required: true),
+                    ModuleColumnDefinition::select('process', 'Processo', $processOptions, required: true),
+                    ModuleColumnDefinition::select('standard', 'Norma', $standardOptions),
+                    ModuleColumnDefinition::text('thickness_range', 'Faixa de espessura'),
+                    ModuleColumnDefinition::text('revision', 'Revisão'),
+                    ModuleColumnDefinition::date('issue_date', 'Data de emissão', required: true),
+                    ModuleColumnDefinition::date('expiration_date', 'Data de validade'),
+                    ModuleColumnDefinition::select('status', 'Status', $documentStatusOptions),
+                    ModuleColumnDefinition::textarea('notes', 'Observações', defaultHidden: true),
+                ],
+            ),
+            new ModuleDefinition(
+                key: ModuleKey::Eps,
+                label: 'EPS',
+                description: 'Especificação de Procedimento de Soldagem vinculada à RQPS.',
+                icon: 'file-cog',
+                columns: [
+                    ModuleColumnDefinition::reference('rqps_id', 'RQPS', ModuleKey::Rqps, required: true),
+                    ModuleColumnDefinition::text('code', 'Código', required: true),
+                    ModuleColumnDefinition::text('revision', 'Revisão', required: true),
+                    ModuleColumnDefinition::select('process', 'Processo', $processOptions, required: true),
+                    ModuleColumnDefinition::textarea('description', 'Descrição'),
+                    ModuleColumnDefinition::textarea('essential_parameters', 'Parâmetros essenciais'),
+                    ModuleColumnDefinition::select('status', 'Status', $documentStatusOptions),
+                    ModuleColumnDefinition::textarea('notes', 'Observações', defaultHidden: true),
+                ],
+            ),
+            new ModuleDefinition(
+                key: ModuleKey::Ieis,
+                label: 'IEIS',
+                description: 'Instrução de Execução e Inspeção de Soldagem vinculada à EPS e ao projeto.',
+                icon: 'file-check',
+                columns: [
+                    ModuleColumnDefinition::reference('eps_id', 'EPS', ModuleKey::Eps, required: true),
+                    ModuleColumnDefinition::reference('project_id', 'Projeto', ModuleKey::Projects, required: true),
+                    ModuleColumnDefinition::text('code', 'Código', required: true),
+                    ModuleColumnDefinition::text('revision', 'Revisão', required: true),
+                    ModuleColumnDefinition::textarea('description', 'Descrição'),
+                    ModuleColumnDefinition::select('status', 'Status', $documentStatusOptions),
+                    ModuleColumnDefinition::textarea('notes', 'Observações', defaultHidden: true),
+                ],
+            ),
+            new ModuleDefinition(
+                key: ModuleKey::Joints,
+                label: 'Juntas / Mapa de Solda',
+                description: 'Rastreabilidade da junta: projeto, soldador, EPS, consumível e equipamento.',
+                icon: 'git-branch',
+                columns: [
+                    ModuleColumnDefinition::reference('project_id', 'Projeto', ModuleKey::Projects, required: true),
+                    ModuleColumnDefinition::text('code', 'Código da junta', required: true),
+                    ModuleColumnDefinition::reference('welder_id', 'Soldador', ModuleKey::Welders, required: true),
+                    ModuleColumnDefinition::reference('eps_id', 'EPS', ModuleKey::Eps, required: true),
+                    ModuleColumnDefinition::select('joint_type', 'Tipo de junta', [
+                        new ModuleColumnOption('butt', 'Topo (butt)'),
+                        new ModuleColumnOption('fillet', 'Filete (fillet)'),
+                        new ModuleColumnOption('tee', 'Tê (tee)'),
+                        new ModuleColumnOption('corner', 'Canto (corner)'),
+                        new ModuleColumnOption('lap', 'Sobreposta (lap)'),
+                    ]),
+                    ModuleColumnDefinition::select('position', 'Posição', $positionOptions),
+                    ModuleColumnDefinition::reference('consumable_id', 'Consumível', ModuleKey::Consumables),
+                    ModuleColumnDefinition::reference('equipment_id', 'Equipamento', ModuleKey::Equipments),
+                    ModuleColumnDefinition::date('weld_date', 'Data de soldagem'),
+                    ModuleColumnDefinition::date('inspection_date', 'Data de inspeção'),
+                    ModuleColumnDefinition::select('status', 'Status', [
+                        new ModuleColumnOption('pending', 'Pendente'),
+                        new ModuleColumnOption('welded', 'Soldada'),
+                        new ModuleColumnOption('approved', 'Aprovada'),
+                        new ModuleColumnOption('rejected', 'Reprovada'),
+                    ]),
+                    ModuleColumnDefinition::textarea('notes', 'Observações', defaultHidden: true),
+                ],
+            ),
+            new ModuleDefinition(
+                key: ModuleKey::Inspections,
+                label: 'Inspeções / END',
+                description: 'Laudos de ensaios não destrutivos vinculados à junta e ao inspetor.',
+                icon: 'clipboard-check',
+                columns: [
+                    ModuleColumnDefinition::reference('joint_id', 'Junta', ModuleKey::Joints, required: true),
+                    ModuleColumnDefinition::reference('inspector_id', 'Inspetor', ModuleKey::Inspectors, required: true),
+                    ModuleColumnDefinition::select('type', 'Tipo de ensaio', $inspectionTypeOptions, required: true),
+                    ModuleColumnDefinition::text('code', 'Número do laudo', required: true),
+                    ModuleColumnDefinition::date('inspection_date', 'Data da inspeção', required: true),
+                    ModuleColumnDefinition::select('result', 'Resultado', [
+                        new ModuleColumnOption('approved', 'Aprovado'),
+                        new ModuleColumnOption('rejected', 'Reprovado'),
+                        new ModuleColumnOption('pending', 'Pendente'),
+                    ], required: true),
+                    ModuleColumnDefinition::textarea('notes', 'Observações', defaultHidden: true),
+                ],
+            ),
+        ];
+    }
+}

@@ -36,11 +36,11 @@ Definir no backend Laravel o catálogo estático oficial dos 12 módulos de sold
 
 ## Critérios de aceite
 
-- [ ] Os 12 módulos estão definidos no Laravel com colunas obrigatórias e opcionais coerentes.
-- [ ] `GET /api/catalog` autenticado retorna o catálogo completo.
-- [ ] `packages/shared-types` exporta tipos TS alinhados ao contrato e compila.
-- [ ] Testes e Pint passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Os 12 módulos estão definidos no Laravel com colunas obrigatórias e opcionais coerentes.
+- [x] `GET /api/catalog` autenticado retorna o catálogo completo.
+- [x] `packages/shared-types` exporta tipos TS alinhados ao contrato e compila.
+- [x] Testes e Pint passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

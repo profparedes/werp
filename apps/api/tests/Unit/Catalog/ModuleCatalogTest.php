@@ -1,0 +1,212 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Catalog;
+
+use App\Support\Catalog\ModuleCatalog;
+use App\Support\Catalog\ModuleColumnType;
+use App\Support\Catalog\ModuleKey;
+use InvalidArgumentException;
+use PHPUnit\Framework\TestCase;
+
+class ModuleCatalogTest extends TestCase
+{
+    public function test_catalog_defines_the_twelve_official_modules_in_order(): void
+    {
+        $catalog = new ModuleCatalog;
+        $modules = $catalog->all();
+
+        $this->assertCount(12, $modules);
+        $this->assertSame(
+            ModuleKey::values(),
+            array_map(static fn ($module): string => $module->key->value, $modules),
+        );
+        $this->assertSame(
+            [
+                'companies',
+                'projects',
+                'welders',
+                'rqs',
+                'inspectors',
+                'equipments',
+                'consumables',
+                'rqps',
+                'eps',
+                'ieis',
+                'joints',
+                'inspections',
+            ],
+            ModuleKey::values(),
+        );
+
+        foreach (ModuleKey::cases() as $key) {
+            $this->assertTrue($catalog->exists($key->value));
+            $this->assertSame($key, $catalog->get($key->value)->key);
+            $this->assertSame($key, $catalog->get($key)->key);
+        }
+    }
+
+    public function test_every_module_has_label_description_icon_and_at_least_one_required_column(): void
+    {
+        $catalog = new ModuleCatalog;
+
+        foreach ($catalog->all() as $module) {
+            $this->assertNotSame('', $module->label, $module->key->value);
+            $this->assertNotSame('', $module->description, $module->key->value);
+            $this->assertNotSame('', $module->icon, $module->key->value);
+            $this->assertNotEmpty($module->columns, $module->key->value);
+
+            $required = array_filter(
+                $module->columns,
+                static fn ($column): bool => $column->required,
+            );
+
+            $this->assertNotEmpty($required, sprintf('Módulo "%s" sem coluna obrigatória.', $module->key->value));
+        }
+    }
+
+    public function test_required_columns_are_never_hideable_and_optional_columns_are_hideable(): void
+    {
+        $catalog = new ModuleCatalog;
+
+        foreach ($catalog->all() as $module) {
+            foreach ($module->columns as $column) {
+                $context = $module->key->value.'.'.$column->key;
+
+                if ($column->required) {
+                    $this->assertFalse($column->hideable, $context);
+                    $this->assertFalse($column->defaultHidden, $context);
+                    $this->assertNotContains($column->key, $module->hideableColumnKeys(), $context);
+                } else {
+                    $this->assertTrue($column->hideable, $context);
+                    $this->assertContains($column->key, $module->hideableColumnKeys(), $context);
+                }
+            }
+        }
+    }
+
+    public function test_columns_use_only_the_supported_types(): void
+    {
+        $catalog = new ModuleCatalog;
+
+        foreach ($catalog->all() as $module) {
+            foreach ($module->columns as $column) {
+                $this->assertContains($column->type, ModuleColumnType::cases());
+            }
+        }
+    }
+
+    public function test_select_columns_have_non_empty_options_and_other_types_do_not(): void
+    {
+        $catalog = new ModuleCatalog;
+
+        foreach ($catalog->all() as $module) {
+            foreach ($module->columns as $column) {
+                $context = $module->key->value.'.'.$column->key;
+
+                if ($column->type === ModuleColumnType::Select) {
+                    $this->assertNotEmpty($column->options, $context);
+
+                    foreach ($column->options as $option) {
+                        $this->assertNotSame('', $option->value, $context);
+                        $this->assertNotSame('', $option->label, $context);
+                    }
+                } else {
+                    $this->assertSame([], $column->options, $context);
+                }
+            }
+        }
+    }
+
+    public function test_reference_columns_point_to_existing_modules(): void
+    {
+        $catalog = new ModuleCatalog;
+
+        foreach ($catalog->all() as $module) {
+            foreach ($module->columns as $column) {
+                $context = $module->key->value.'.'.$column->key;
+
+                if ($column->type === ModuleColumnType::Reference) {
+                    $this->assertNotNull($column->referenceModule, $context);
+                    $this->assertTrue($catalog->exists($column->referenceModule->value), $context);
+                } else {
+                    $this->assertNull($column->referenceModule, $context);
+                }
+            }
+        }
+    }
+
+    public function test_column_keys_helpers_are_consistent_with_definition(): void
+    {
+        $catalog = new ModuleCatalog;
+
+        $this->assertSame(
+            ['name', 'sinete', 'registration_code', 'status', 'notes'],
+            $catalog->columnKeys('welders'),
+        );
+        $this->assertSame(
+            ['registration_code', 'status', 'notes'],
+            $catalog->hideableColumnKeys('welders'),
+        );
+        $this->assertSame(
+            ['name', 'sinete'],
+            array_values(array_diff($catalog->columnKeys('welders'), $catalog->hideableColumnKeys('welders'))),
+        );
+    }
+
+    public function test_welder_and_rqs_have_expected_required_columns(): void
+    {
+        $catalog = new ModuleCatalog;
+
+        $welder = $catalog->get('welders');
+        $this->assertTrue($welder->column('name')?->required);
+        $this->assertTrue($welder->column('sinete')?->required);
+
+        $rqs = $catalog->get('rqs');
+        foreach (['code', 'process', 'issue_date', 'expiration_date', 'welder_id'] as $key) {
+            $this->assertTrue($rqs->column($key)?->required, sprintf('rqs.%s deve ser obrigatória.', $key));
+        }
+    }
+
+    public function test_serialized_contract_contains_all_expected_fields(): void
+    {
+        $catalog = new ModuleCatalog;
+        $payload = $catalog->get('companies')->toArray();
+
+        $this->assertSame(
+            ['key', 'label', 'description', 'icon', 'columns'],
+            array_keys($payload),
+        );
+
+        foreach ($payload['columns'] as $column) {
+            $this->assertSame(
+                [
+                    'key',
+                    'label',
+                    'type',
+                    'required',
+                    'hideable',
+                    'options',
+                    'reference_module',
+                    'default_hidden',
+                ],
+                array_keys($column),
+            );
+            $this->assertIsArray($column['options']);
+        }
+
+        $firstOption = $payload['columns'][0]['options'][0];
+        $this->assertSame(['value', 'label'], array_keys($firstOption));
+    }
+
+    public function test_unknown_module_is_rejected(): void
+    {
+        $catalog = new ModuleCatalog;
+
+        $this->assertFalse($catalog->exists('unknown'));
+        $this->expectException(InvalidArgumentException::class);
+
+        $catalog->get('unknown');
+    }
+}

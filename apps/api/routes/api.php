@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
+use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Middleware\EstablishTenantContext;
 use App\Http\Middleware\ResolveTenant;
@@ -21,3 +22,8 @@ Route::prefix('auth')->group(function (): void {
             Route::post('/logout', LogoutController::class)->name('api.auth.logout');
         });
 });
+
+Route::middleware([EstablishTenantContext::class, 'auth:sanctum', ResolveTenant::class])
+    ->group(function (): void {
+        Route::get('/catalog', CatalogController::class)->name('api.catalog');
+    });
