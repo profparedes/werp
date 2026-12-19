@@ -3,7 +3,7 @@
 > **Fonte de verdade para agentes de IA.** Leia este arquivo (versão mais recente) antes de iniciar qualquer ticket em `scrum/tickets`. Ao finalizar um ticket, atualize este arquivo com o que foi implementado, decisões tomadas, arquivos/endpoints criados e pendências.
 
 - **Última atualização:** 2026-12-19
-- **Estado:** **WERP-002 concluído.** O backend em `apps/api` (Laravel 13 API-only) tem conexões PostgreSQL configuradas para Supabase/Neon — `pgsql` (runtime) e `pgsql_migration` (migrations) — com SSL `require`, `search_path=public` e timezone `UTC`, além do comando `php artisan werp:db-check`. Os testes rodam por padrão em SQLite em memória. O front-end em `apps/web` permanece um placeholder React 19. O próximo ticket é **WERP-003** (migrations/models do núcleo).
+- **Estado:** **WERP-003 concluído.** `apps/api` tem as migrations e models Eloquent do núcleo multi-tenant (`tenants`, `users`, `tenant_module_settings`, `audit_log`), enums (`UserRole`, `AuditAction`) e cast `TextArray`; as 6 migrations foram aplicadas no projeto Supabase real (PostgreSQL 17.12). Os testes rodam por padrão em SQLite em memória. O front-end em `apps/web` permanece um placeholder React 19. O próximo ticket é **WERP-004** (RLS, roles, TenantContext e auditoria).
 - **Documento de arquitetura alvo:** [`architecture.md`](./architecture.md)
 
 ## 1. Visão do produto
@@ -69,8 +69,13 @@ Cada módulo terá colunas obrigatórias (não ocultáveis) e opcionais (ocultá
 werp/
 ├── apps/
 │   ├── api/                    # Laravel 13 API-only (PHP 8.3+, Composer)
-│   │   ├── app/Console/Commands/DbCheck.php  # php artisan werp:db-check
-│   │   └── tests/Feature/DbCheckCommandTest.php
+│   │   ├── app/
+│   │   │   ├── Casts/TextArray.php
+│   │   │   ├── Console/Commands/DbCheck.php  # php artisan werp:db-check
+│   │   │   ├── Enums/{UserRole,AuditAction}.php
+│   │   │   └── Models/{Tenant,User,TenantModuleSetting,AuditLog}.php
+│   │   ├── database/migrations/  # cache, jobs + 4 migrations do núcleo (WERP-003)
+│   │   └── tests/Feature/{CoreSchema,DbCheckCommand}Test.php
 │   └── web/                    # React 19 + Vite 8 + TS (página placeholder)
 ├── packages/
 │   └── shared-types/           # Placeholder: exporta apenas PACKAGE_NAME
@@ -80,7 +85,7 @@ werp/
 └── README.md
 ```
 
-### O que existe hoje no código (após WERP-001)
+### O que existe hoje no código (após WERP-003)
 
 - **API Laravel (`apps/api`):** Laravel 13 (`laravel/framework` 13.x), PHP `^8.3`, API-only sem rotas web/Blade/Vite.
   - `routes/api.php` com prefixo `/api`; rota `GET /api/health` (`HealthController`) retornando `{ status: "ok", app: "werp-api", timestamp: ISO-8601 }`.
@@ -89,19 +94,38 @@ werp/
   - `config/app.php` com timezone `UTC` e locale padrão `pt_BR`; traduções em `lang/pt_BR/`.
   - `.env.example` com variáveis da aplicação, CORS, logs, banco (runtime `DB_*` e migrations `DB_MIGRATION_*`, com `DB_SSLMODE=require`, `DB_SEARCH_PATH=public`, `DB_TIMEZONE=UTC`) e mail.
   - `config/database.php` com conexão `pgsql` (runtime, SSL, search_path `public`, timezone `UTC`) e conexão `pgsql_migration` (role proprietária, `DB_MIGRATION_*`/`DB_MIGRATION_URL`).
-  - Comando `php artisan werp:db-check [--database=conexão]` (`app/Console/Commands/DbCheck.php`): executa `select 1` e exibe driver, host, banco, versão do PostgreSQL/SQLite, role atual, schema, `search_path`, timezone e status de SSL, sem expor senha/URL com credenciais; retorna código 1 e mensagem sanitizada em falha.
-  - `phpunit.xml` usa `DB_CONNECTION=sqlite` e `DB_DATABASE=:memory:`; testes de feature em `tests/Feature/HealthTest.php`, `ApiErrorHandlingTest.php` e `DbCheckCommandTest.php`.
+  - `phpunit.xml` usa `DB_CONNECTION=sqlite` e `DB_DATABASE=:memory:`; testes de feature em `tests/Feature/HealthTest.php`, `ApiErrorHandlingTest.php`, `DbCheckCommandTest.php` e `CoreSchemaTest.php`.
   - Laravel Pint configurado como dependência de desenvolvimento; scripts Composer `test`, `format` (`pint`) e `lint` (`pint --test`).
+  - Comando `php artisan werp:db-check [--database=conexão]` (`app/Console/Commands/DbCheck.php`): executa `select 1` e exibe driver, host, banco, versão do PostgreSQL/SQLite, role atual, schema, `search_path`, timezone, SSL configurado e SSL no backend, sem expor senha/URL com credenciais; retorna código 1 e mensagem sanitizada em falha.
+  - **Núcleo multi-tenant (WERP-003):** migrations das 4 tabelas, enums `App\Enums\UserRole` e `App\Enums\AuditAction`, cast `App\Casts\TextArray`, models `Tenant`, `User`, `TenantModuleSetting`, `AuditLog`, factories `TenantFactory`, `TenantModuleSettingFactory`, `UserFactory` (atualizada) e `DatabaseSeeder` como placeholder (seed fica para o WERP-027).
 - **Raiz do monorepo:** npm workspaces restritos a `apps/web` e `packages/*`; scripts `dev:api`, `dev:web`, `build`, `build:web`, `test:api`, `format:api`, `lint`, `format`, `format:check`. ESLint/Prettier ignoram `apps/api`.
 - **Web:** Vite + React 19, página única com placeholder; sem Tailwind/router/query/auth. Dependência e import de `@werp/dynamic-schema` removidos.
 - **Obsoleto removido:** esqueleto Node/Fastify de `apps/api` (`package.json`, `src/`, `dist/`, `tsconfig.json`) e pacote `packages/dynamic-schema`.
 
 ### O que ainda NÃO existe (será criado pelos próximos tickets)
 
-- Credenciais reais de um projeto Supabase/Neon provisionado (secrets ficam no `.env`/ambiente, nunca no repositório), Sanctum, migrations/models de domínio, RLS, seed.
+- Realização de login/tokens (Sanctum), RLS/roles/TenantContext/AuditService (WERP-004/005), migrations/models das tabelas de negócio e seed (WERP-015+).
 - Catálogo oficial no Laravel, endpoints de configuração de módulos, CRUD dos 12 módulos.
 - Tailwind, Shadcn/UI, Router, TanStack Query/Table, Zustand, login no front.
 - Central de Arquivos, Storage, jobs/alertas, Data Book, deploy, CI e observabilidade.
+
+### Schema do núcleo (WERP-003)
+
+Tabelas criadas no schema `public` (migrations `2026_12_19_000001` a `000004`, aplicadas no Supabase):
+
+- **`tenants`:** `id` UUID PK (default `gen_random_uuid()` no PostgreSQL), `name` varchar(150), `cnpj` varchar(20) nullable, `plan` varchar(50) default `mvp`, `storage_limit_bytes` bigint default `1073741824` (1 GiB), `storage_used_bytes` bigint default `0`, `created_at`/`updated_at` timestamptz NOT NULL default `CURRENT_TIMESTAMP`.
+- **`users`:** `id` UUID PK (default `gen_random_uuid()`), `tenant_id` UUID NOT NULL FK → `tenants(id)` ON DELETE CASCADE (index `users_tenant_id_index`), `name` varchar(150), `email` varchar(150) UNIQUE, `password` varchar(255), `role` varchar(30) CHECK (`admin`, `engineer`, `inspector`, `viewer`), `is_active` boolean NOT NULL default true, `remember_token` varchar(100) nullable, `created_at`/`updated_at` timestamptz NOT NULL default `CURRENT_TIMESTAMP`.
+- **`tenant_module_settings`:** `tenant_id` UUID FK → `tenants(id)` ON DELETE CASCADE, `module_key` varchar(50), `is_enabled` boolean NOT NULL default true, `hidden_columns` `TEXT[]` NOT NULL default `'{}'` no PostgreSQL (SQLite: JSON default `'[]'` para testes), `updated_at` timestamptz NOT NULL default `now()`, PK composta (`tenant_id`, `module_key`).
+- **`audit_log`:** `id` BIGSERIAL PK, `tenant_id` UUID NOT NULL FK → `tenants(id)` ON DELETE CASCADE, `user_id` UUID nullable FK → `users(id)` ON DELETE SET NULL, `entity_type` varchar(50), `entity_id` UUID nullable, `action` varchar(20) CHECK (`create`, `update`, `delete`, `job`), `diff` JSONB nullable, `created_at` timestamptz NOT NULL default `CURRENT_TIMESTAMP`; índice `idx_audit_log_entity` em (`tenant_id`, `entity_type`, `entity_id`).
+
+Decisões/models:
+
+- A migration default `0001_01_01_000000_create_users_table` foi removida (e com ela `password_reset_tokens`/`sessions`, não usadas no MVP API-only/Sanctum); as migrations do núcleo usam UUID/default `gen_random_uuid()` (nativo no PG 13+, sem necessidade da extensão `pgcrypto`) com `HasUuids` nos models.
+- **`App\Enums\UserRole`:** `admin`, `engineer`, `inspector`, `viewer`. **`App\Enums\AuditAction`:** `create`, `update`, `delete`, `job`.
+- **`App\Models\Tenant`:** `HasUuids`, `$incrementing=false`, relations `users()`, `moduleSettings()`, `auditLogs()`.
+- **`App\Models\User`:** `Authenticatable`, `HasUuids`, `$incrementing=false`, casts `role` → `UserRole`, `is_active` → boolean, `password` → `hashed`; relations `tenant()`, `auditLogs()`.
+- **`App\Models\TenantModuleSetting`:** `$incrementing=false`, PK mapeada para `tenant_id` com overrides de `setKeysForSaveQuery`/`setKeysForSelectQuery` incluindo `module_key` (Eloquent não tem PK composta nativa; usar sempre o par tenant+module); cast `hidden_columns` → `App\Casts\TextArray` (converte array PHP ↔ `text[]` no PG e JSON no SQLite); relation `tenant()`.
+- **`App\Models\AuditLog`:** tabela explícita `audit_log`, sem `updated_at` (`UPDATED_AT = null`), casts `action` → `AuditAction`, `diff` → array, `created_at` → datetime; relations `tenant()`, `user()`.
 
 ### Variáveis de ambiente da API (`apps/api/.env.example`)
 
@@ -121,7 +145,8 @@ composer install
 cp .env.example .env && php artisan key:generate
 php artisan werp:db-check                          # testa a conexão runtime (DB_*)
 php artisan werp:db-check --database=pgsql_migration  # testa a role proprietária (DB_MIGRATION_*)
-php artisan migrate --database=pgsql_migration     # a partir do WERP-003 (migrations de negócio)
+php artisan migrate --database=pgsql_migration     # aplica as migrations do núcleo (role proprietária)
+php artisan migrate:fresh --database=pgsql_migration --force  # recria o schema do zero (apenas em projeto vazio/dev)
 php artisan serve              # http://localhost:8000 (rotas em /api)
 php artisan test               # usa SQLite em memória; não exige banco externo
 ./vendor/bin/pint
@@ -141,10 +166,10 @@ npm run lint
 
 ### Provisionamento do banco gratuito (Supabase ou Neon)
 
-1. **Criar o projeto:** no [Supabase](https://supabase.com) (free, sem cartão) ou [Neon](https://neon.tech) (free), criar um projeto PostgreSQL 16 na região mais próxima do Render (ex.: `sa-east-1`/`us-east-1`) e guardar a senha do banco em gerenciador de senhas/variáveis de ambiente (nunca commitar `.env`).
+1. **Criar o projeto:** no [Supabase](https://supabase.com) (free, sem cartão) ou [Neon](https://neon.tech) (free), criar um projeto PostgreSQL 16+ na região mais próxima do Render (ex.: `sa-east-1`/`us-east-1`) e guardar a senha do banco em gerenciador de senhas/variáveis de ambiente (nunca commitar `.env`).
 2. **Copiar a conexão:** no Supabase, usar **Project Settings → Database → Connection string**: preferir o **Session Pooler** (porta `5432`, host `aws-0-<region>.pooler.supabase.com`, usuário `<role>.<project-ref>`) para runtime e migrations; a conexão direta (`db.<project-ref>.supabase.co:5432`) também funciona. **Não usar o Transaction Pooler (porta `6543`)**. No Neon, usar a conexão **direta** (host sem `-pooler`; o pooler do Neon é transaction mode e tem as mesmas limitações). O banco padrão é `postgres`; SSL é obrigatório (`sslmode=require`; `verify-full` com CA é opcional).
 3. **Configurar `apps/api/.env`:** preencher `DB_*` com a role de runtime e `DB_MIGRATION_*` com a role proprietária (`postgres` no Supabase/Neon). Enquanto o WERP-004 não criar a role `werp_app` (sem `BYPASSRLS` e sem posse das tabelas), runtime e migrations podem apontar temporariamente para a role proprietária — porém as variáveis continuam separadas para a troca de credencial.
-4. **Validar:** executar `php artisan werp:db-check` e `php artisan werp:db-check --database=pgsql_migration`; ambos devem exibir `SELECT 1 = OK`, versão do PostgreSQL, role atual, `search_path=public`, `Timezone=UTC` e `SSL=ativo`, sem mostrar senha. Em produção (Render), definir as mesmas variáveis no painel de Environment; `APP_KEY` e segredos não vão para o Git.
+4. **Validar:** executar `php artisan werp:db-check` e `php artisan werp:db-check --database=pgsql_migration`; ambos devem exibir `SELECT 1 = OK`, versão do PostgreSQL, role atual, `search_path=public`, `Timezone=UTC` e `SSL configurado=require` (em conexão direta `SSL no backend=ativo`; no Session Pooler o TLS termina no pooler e o backend aparece `inativo`), sem mostrar senha. Em produção (Render), definir as mesmas variáveis no painel de Environment; `APP_KEY` e segredos não vão para o Git.
 5. **Migrations:** rodar `php artisan migrate --database=pgsql_migration` (a role proprietária é quem cria/altera tabelas). O runtime (`pgsql`) só acessa dados conforme grants/RLS definidos no WERP-004.
 
 ## 4. Convenções do projeto
@@ -173,6 +198,8 @@ npm run lint
 | 2026-12-19 | WERP-001 | Bootstrap do Laravel 13 API-only em `apps/api` (rotas em `/api`), `GET /api/health`, envelope JSON de erros (`ApiErrorRenderer`), CORS por `FRONTEND_URL`, locale `pt_BR`/timezone `UTC`, `.env.example`, Pint e testes de feature. Removidos esqueleto Node/Fastify e `packages/dynamic-schema`; npm workspaces/scripts e README ajustados. **Validações:** `php artisan test` → 8 testes, 26 asserções, todos passando; `./vendor/bin/pint` → 33 arquivos formatados (PASS); `npm run build` e `npm run lint` → PASS; `npm run format:check` ainda acusa arquivos pré-existentes fora do escopo de WERP-001. |
 | 2026-12-19 | WERP-002 | `config/database.php` com `pgsql` (runtime: `sslmode=require`, `search_path=public`, `timezone=UTC`) e `pgsql_migration` (role proprietária via `DB_MIGRATION_*`/`DB_MIGRATION_URL`); `.env.example` documentado (Session Pooler 5432 vs Transaction Pooler 6543, runtime vs migrations); comando `php artisan werp:db-check [--database=...]` com sanitização de senha/URL e saída de versão, role, schema, search_path, timezone e SSL; `tests/Feature/DbCheckCommandTest.php`; `CONTEXT.md`/README atualizados com provisionamento Supabase/Neon. **Validações:** `php artisan test` → 13 testes, 52 asserções, todos passando (SQLite em memória; executado em container Docker PHP 8.5 pois o vendor instalado exige PHP >= 8.4.1, embora `composer.json` declare `^8.3`); `./vendor/bin/pint --test` → 35 arquivos, PASS; validação real em PostgreSQL 16.15 via Docker com SSL ativo: `werp:db-check` exibiu `SELECT 1 = OK`, `PostgreSQL 16.15`, role `werp_app` (runtime) e role `werp_owner` (migrations via `--database=pgsql_migration`), `search_path=public`, `Timezone=UTC`, `SSL=ativo`, sem vazar segredos. Também validado no projeto Supabase real (Session Pooler `aws-0-us-east-2.pooler.supabase.com:5432`, PostgreSQL 17.12): `SELECT 1 = OK`, role `postgres`, `search_path=public`, `Timezone=UTC`; `SSL configurado=require` e `SSL no backend=inativo` (TLS terminado no pooler). |
 
+| 2026-12-19 | WERP-003 | Migrations do núcleo (`tenants`, `users`, `tenant_module_settings` com `hidden_columns TEXT[]`, `audit_log` com `diff JSONB`), enums `UserRole`/`AuditAction`, cast `TextArray` (PG array/JSON SQLite), models `Tenant`, `User`, `TenantModuleSetting` (PK composta via overrides), `AuditLog`, factories e `CoreSchemaTest`; migration default de `users`/sessions/password_reset removida. **Validações:** `php artisan test` → 19 testes, 93 asserções, PASS; `./vendor/bin/pint --test` → 47 arquivos, PASS; `migrate --database=pgsql_migration` (depois `migrate:fresh`) aplicado no Supabase (6 migrations em batch 1) e schema conferido via `information_schema`/`pg_constraint` (`text[]`, `jsonb`, checks de `role`/`action`, FKs, índice `idx_audit_log_entity`); smoke test Eloquent em transação com rollback (tenant/user casts, roundtrip `text[]` com aspas/barra/vírgula, update da PK composta, `jsonb`, cascade delete) → 9/9 PASS; tabelas de negócio permanecem vazias (0 registros) e o `.env` não foi commitado. **Próximo:** WERP-004. |
+
 ## 7. Próximo passo recomendado
 
-Executar **WERP-003** (migrations e models do núcleo multi-tenant: `tenants`, `users`, `tenant_module_settings` e `audit_log`), seguindo a ordem do backlog em [`scrum/tickets/README.md`](./scrum/tickets/README.md). As migrations de negócio devem ser executadas com `php artisan migrate --database=pgsql_migration`.
+Executar **WERP-004** (RLS, role `werp_app`, `TenantContext`, trait `BelongsToTenant`, SoftDeletes e `AuditService`), seguindo a ordem do backlog em [`scrum/tickets/README.md`](./scrum/tickets/README.md). As migrations continuam sendo executadas com `php artisan migrate --database=pgsql_migration`.

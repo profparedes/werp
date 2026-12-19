@@ -4,7 +4,7 @@
 
 Instead of asking customers to build custom tables from scratch, WERP ships with a catalog of predefined welding-domain modules. Each tenant (company) can enable only the modules it needs, hide optional columns to keep the interface clean, and attach certificates, reports, and other files to any record through a built-in **File Center**.
 
-> **Project status:** **WERP-002 is complete.** The backend under `apps/api` is a **Laravel (PHP 8.3+)** API-only application with PostgreSQL connections for runtime (`pgsql`) and migrations (`pgsql_migration`), SSL/UTC/search_path defaults, and the `php artisan werp:db-check` diagnostic command. The frontend remains a **React 19 + Vite** placeholder under `apps/web`. The next step is **WERP-003** (core multi-tenant migrations and models). See [`CONTEXT.md`](./CONTEXT.md) and [`architecture.md`](./architecture.md) for the full architecture and backlog.
+> **Project status:** **WERP-003 is complete.** The backend under `apps/api` is a **Laravel (PHP 8.3+)** API-only application with PostgreSQL connections for runtime (`pgsql`) and migrations (`pgsql_migration`), the core multi-tenant schema and Eloquent models (`tenants`, `users`, `tenant_module_settings`, `audit_log`), and `php artisan werp:db-check`. The migrations were applied to the Supabase project (PostgreSQL 17). The frontend remains a **React 19 + Vite** placeholder under `apps/web`. The next step is **WERP-004** (RLS, roles, tenant context and auditing). See [`CONTEXT.md`](./CONTEXT.md) and [`architecture.md`](./architecture.md) for the full architecture and backlog.
 
 ## Table of Contents
 
@@ -197,7 +197,7 @@ The backlog is organized into 37 tickets (`WERP-001` through `WERP-037`) under [
 4. **File Center:** folder schema, object storage and signed URLs, file API, file explorer page, inline attachments/PDF drawer, linked-record navigation, quotas, and deletion rules.
 5. **Operations and delivery:** expiration alerts via cron, Data Book export, deployment/CI/observability, and final demo polish and smoke tests.
 
-See [`CONTEXT.md`](./CONTEXT.md) for the current state and the next recommended step (currently **WERP-003**).
+See [`CONTEXT.md`](./CONTEXT.md) for the current state and the next recommended step (currently **WERP-004**).
 
 ## Documentation
 
