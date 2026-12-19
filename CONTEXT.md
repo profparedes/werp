@@ -3,7 +3,7 @@
 > **Fonte de verdade para agentes de IA.** Leia este arquivo (versão mais recente) antes de iniciar qualquer ticket em `scrum/tickets`. Ao finalizar um ticket, atualize este arquivo com o que foi implementado, decisões tomadas, arquivos/endpoints criados e pendências.
 
 - **Última atualização:** 2026-12-19
-- **Estado:** **WERP-001 concluído.** O backend em `apps/api` agora é uma aplicação **Laravel 13 API-only** (PHP 8.3+), com rotas em `/api`, envelope padrão de erros JSON, CORS configurável e locale `pt_BR`. O front-end em `apps/web` permanece um placeholder React 19. O próximo ticket é **WERP-002** (PostgreSQL/Supabase).
+- **Estado:** **WERP-002 concluído.** O backend em `apps/api` (Laravel 13 API-only) tem conexões PostgreSQL configuradas para Supabase/Neon — `pgsql` (runtime) e `pgsql_migration` (migrations) — com SSL `require`, `search_path=public` e timezone `UTC`, além do comando `php artisan werp:db-check`. Os testes rodam por padrão em SQLite em memória. O front-end em `apps/web` permanece um placeholder React 19. O próximo ticket é **WERP-003** (migrations/models do núcleo).
 - **Documento de arquitetura alvo:** [`architecture.md`](./architecture.md)
 
 ## 1. Visão do produto
@@ -23,7 +23,7 @@ WERP é um ERP de soldagem industrial (referências: ASME IX, AWS D1.1 e ISO 383
 | --- | --- |
 | **Back-end** | PHP 8.3+ + **Laravel** (última estável), API REST em `routes/api.php` com prefixo `/api`, Eloquent, Migrations, Form Requests, API Resources, Policies, SoftDeletes, Scheduler/Artisan |
 | **Autenticação** | **Laravel Sanctum** (tokens Bearer; senhas com hash). Supabase Auth NÃO é usado no MVP |
-| **Banco** | PostgreSQL 16 no **Supabase** ou **Neon** (free), conexão via PDO `pgsql`; RLS com role de runtime sem `BYPASSRLS` + `app.current_tenant_id` |
+| **Banco** | PostgreSQL 16 no **Supabase** ou **Neon** (free), conexão via PDO `pgsql`; runtime usa Session Pooler (ou conexão direta) com SSL obrigatório (`sslmode=require`); migrations usam credencial/role proprietária separada (`DB_MIGRATION_*`); RLS com role de runtime sem `BYPASSRLS` + `app.current_tenant_id` |
 | **Arquivos** | **Supabase Storage** (S3-compatible) ou **Cloudflare R2** via Laravel Filesystem S3 + URLs assinadas |
 | **Front-end** | React 19 + TypeScript + Vite 8, Tailwind CSS, Shadcn/UI, TanStack Table v8, TanStack Query, Zustand, React Router, React Hook Form |
 | **Hospedagem** | Render free tier (API Laravel via Docker) + Vercel/Cloudflare Pages (web) |
@@ -42,6 +42,8 @@ WERP é um ERP de soldagem industrial (referências: ASME IX, AWS D1.1 e ISO 383
 - **CORS:** origens permitidas vêm de `FRONTEND_URL` (aceita lista separada por vírgula), aplicadas a `api/*`, com `supports_credentials = false` (tokens Bearer).
 - **Locale e fuso:** locale padrão `pt_BR` com traduções em `apps/api/lang/pt_BR` (validação, auth, senhas e paginação), fallback `en`; timezone `UTC`.
 - **RLS:** a role de runtime da aplicação não pode ser dona das tabelas nem ter `BYPASSRLS`. Migrations usam role proprietária (credencial separada ou execução controlada). Login usa função `SECURITY DEFINER` restrita para lookup por e-mail; após autenticar, o `TenantContext` define `app.current_tenant_id`.
+- **Conexão de banco (WERP-002):** conexão default `pgsql` (runtime) e conexão `pgsql_migration` (role proprietária) em `config/database.php`. Ambas usam `sslmode=require` por padrão, `search_path=public` e `timezone=UTC` (o `PostgresConnector` aplica `set time zone` e `set search_path` na sessão). Migrations são executadas com `php artisan migrate --database=pgsql_migration`. O `Transaction Pooler` do Supabase (porta 6543) **não é usado** (limitação de prepared statements e de estado de sessão exigido por `search_path`/`timezone`/`set_config`); usar o **Session Pooler** (porta 5432) ou conexão direta. No Neon, usar a conexão direta (host sem `-pooler`) para runtime/migrations.
+- **Testes (WERP-002):** `phpunit.xml` mantém `DB_CONNECTION=sqlite` e `DB_DATABASE=:memory:`; testes automatizados não dependem de PostgreSQL externo. A validação real do PostgreSQL/Supabase é feita manualmente com `php artisan werp:db-check` e `php artisan werp:db-check --database=pgsql_migration`.
 - **Toda tabela de domínio** segue o padrão: `id` UUID, `tenant_id`, colunas tipadas, `deleted_at` (SoftDeletes), `created_at`, `updated_at`.
 
 ### Módulos do catálogo (12)
@@ -67,6 +69,8 @@ Cada módulo terá colunas obrigatórias (não ocultáveis) e opcionais (ocultá
 werp/
 ├── apps/
 │   ├── api/                    # Laravel 13 API-only (PHP 8.3+, Composer)
+│   │   ├── app/Console/Commands/DbCheck.php  # php artisan werp:db-check
+│   │   └── tests/Feature/DbCheckCommandTest.php
 │   └── web/                    # React 19 + Vite 8 + TS (página placeholder)
 ├── packages/
 │   └── shared-types/           # Placeholder: exporta apenas PACKAGE_NAME
@@ -83,8 +87,10 @@ werp/
   - Tratamento de exceções em `app/Exceptions/ApiErrorRenderer.php`, registrado em `bootstrap/app.php`, garantindo JSON padronizado em todas as rotas `/api` (404, 405, 422, 500 etc.), mesmo sem header `Accept: application/json`.
   - CORS em `config/cors.php` baseado em `FRONTEND_URL`.
   - `config/app.php` com timezone `UTC` e locale padrão `pt_BR`; traduções em `lang/pt_BR/`.
-  - `.env.example` com variáveis da aplicação, CORS, logs, banco (placeholders PostgreSQL) e mail.
-  - Testes de feature em `tests/Feature/HealthTest.php` e `tests/Feature/ApiErrorHandlingTest.php`.
+  - `.env.example` com variáveis da aplicação, CORS, logs, banco (runtime `DB_*` e migrations `DB_MIGRATION_*`, com `DB_SSLMODE=require`, `DB_SEARCH_PATH=public`, `DB_TIMEZONE=UTC`) e mail.
+  - `config/database.php` com conexão `pgsql` (runtime, SSL, search_path `public`, timezone `UTC`) e conexão `pgsql_migration` (role proprietária, `DB_MIGRATION_*`/`DB_MIGRATION_URL`).
+  - Comando `php artisan werp:db-check [--database=conexão]` (`app/Console/Commands/DbCheck.php`): executa `select 1` e exibe driver, host, banco, versão do PostgreSQL/SQLite, role atual, schema, `search_path`, timezone e status de SSL, sem expor senha/URL com credenciais; retorna código 1 e mensagem sanitizada em falha.
+  - `phpunit.xml` usa `DB_CONNECTION=sqlite` e `DB_DATABASE=:memory:`; testes de feature em `tests/Feature/HealthTest.php`, `ApiErrorHandlingTest.php` e `DbCheckCommandTest.php`.
   - Laravel Pint configurado como dependência de desenvolvimento; scripts Composer `test`, `format` (`pint`) e `lint` (`pint --test`).
 - **Raiz do monorepo:** npm workspaces restritos a `apps/web` e `packages/*`; scripts `dev:api`, `dev:web`, `build`, `build:web`, `test:api`, `format:api`, `lint`, `format`, `format:check`. ESLint/Prettier ignoram `apps/api`.
 - **Web:** Vite + React 19, página única com placeholder; sem Tailwind/router/query/auth. Dependência e import de `@werp/dynamic-schema` removidos.
@@ -92,7 +98,7 @@ werp/
 
 ### O que ainda NÃO existe (será criado pelos próximos tickets)
 
-- Conexão real com Supabase/PostgreSQL, Sanctum, migrations/models de domínio, RLS, seed.
+- Credenciais reais de um projeto Supabase/Neon provisionado (secrets ficam no `.env`/ambiente, nunca no repositório), Sanctum, migrations/models de domínio, RLS, seed.
 - Catálogo oficial no Laravel, endpoints de configuração de módulos, CRUD dos 12 módulos.
 - Tailwind, Shadcn/UI, Router, TanStack Query/Table, Zustand, login no front.
 - Central de Arquivos, Storage, jobs/alertas, Data Book, deploy, CI e observabilidade.
@@ -102,7 +108,8 @@ werp/
 - **Aplicação:** `APP_NAME`, `APP_ENV`, `APP_KEY`, `APP_DEBUG`, `APP_URL`, `APP_LOCALE`, `APP_FALLBACK_LOCALE`, `APP_FAKER_LOCALE`, `APP_MAINTENANCE_DRIVER`.
 - **CORS/front:** `FRONTEND_URL` (default `http://localhost:5173`; lista separada por vírgula para múltiplas origens).
 - **Logs/segurança:** `LOG_CHANNEL`, `LOG_STACK`, `LOG_DEPRECATIONS_CHANNEL`, `LOG_LEVEL`, `BCRYPT_ROUNDS`.
-- **Banco (placeholders até WERP-002):** `DB_CONNECTION=pgsql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`.
+- **Banco — runtime (`DB_*`):** `DB_CONNECTION=pgsql`, `DB_HOST`, `DB_PORT` (5432), `DB_DATABASE`, `DB_USERNAME` (role de aplicação, ex.: `werp_app.<project-ref>` no Session Pooler), `DB_PASSWORD`, `DB_SSLMODE=require`, `DB_SEARCH_PATH=public`, `DB_TIMEZONE=UTC`; `DB_URL` opcional.
+- **Banco — migrations (`DB_MIGRATION_*`):** `DB_MIGRATION_HOST`, `DB_MIGRATION_PORT` (5432), `DB_MIGRATION_DATABASE`, `DB_MIGRATION_USERNAME` (role proprietária, ex.: `postgres.<project-ref>`), `DB_MIGRATION_PASSWORD`, `DB_MIGRATION_SSLMODE=require`; `DB_MIGRATION_URL` opcional (sobrescreve host/porta/banco/usuário/senha). `DB_MIGRATION_SEARCH_PATH`/`DB_MIGRATION_TIMEZONE` existem com fallback para `public`/`UTC`.
 - **Sessão/cache/fila/filesystem/mail:** `SESSION_DRIVER`, `SESSION_LIFETIME`, `SESSION_ENCRYPT`, `SESSION_PATH`, `SESSION_DOMAIN`, `CACHE_STORE`, `QUEUE_CONNECTION`, `BROADCAST_CONNECTION`, `FILESYSTEM_DISK`, `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`.
 
 ### Comandos atuais
@@ -112,8 +119,11 @@ werp/
 cd apps/api
 composer install
 cp .env.example .env && php artisan key:generate
+php artisan werp:db-check                          # testa a conexão runtime (DB_*)
+php artisan werp:db-check --database=pgsql_migration  # testa a role proprietária (DB_MIGRATION_*)
+php artisan migrate --database=pgsql_migration     # a partir do WERP-003 (migrations de negócio)
 php artisan serve              # http://localhost:8000 (rotas em /api)
-php artisan test
+php artisan test               # usa SQLite em memória; não exige banco externo
 ./vendor/bin/pint
 ./vendor/bin/pint --test
 
@@ -128,6 +138,14 @@ npm run dev:web                # http://localhost:5173
 npm run build:web
 npm run lint
 ```
+
+### Provisionamento do banco gratuito (Supabase ou Neon)
+
+1. **Criar o projeto:** no [Supabase](https://supabase.com) (free, sem cartão) ou [Neon](https://neon.tech) (free), criar um projeto PostgreSQL 16 na região mais próxima do Render (ex.: `sa-east-1`/`us-east-1`) e guardar a senha do banco em gerenciador de senhas/variáveis de ambiente (nunca commitar `.env`).
+2. **Copiar a conexão:** no Supabase, usar **Project Settings → Database → Connection string**: preferir o **Session Pooler** (porta `5432`, host `aws-0-<region>.pooler.supabase.com`, usuário `<role>.<project-ref>`) para runtime e migrations; a conexão direta (`db.<project-ref>.supabase.co:5432`) também funciona. **Não usar o Transaction Pooler (porta `6543`)**. No Neon, usar a conexão **direta** (host sem `-pooler`; o pooler do Neon é transaction mode e tem as mesmas limitações). O banco padrão é `postgres`; SSL é obrigatório (`sslmode=require`; `verify-full` com CA é opcional).
+3. **Configurar `apps/api/.env`:** preencher `DB_*` com a role de runtime e `DB_MIGRATION_*` com a role proprietária (`postgres` no Supabase/Neon). Enquanto o WERP-004 não criar a role `werp_app` (sem `BYPASSRLS` e sem posse das tabelas), runtime e migrations podem apontar temporariamente para a role proprietária — porém as variáveis continuam separadas para a troca de credencial.
+4. **Validar:** executar `php artisan werp:db-check` e `php artisan werp:db-check --database=pgsql_migration`; ambos devem exibir `SELECT 1 = OK`, versão do PostgreSQL, role atual, `search_path=public`, `Timezone=UTC` e `SSL=ativo`, sem mostrar senha. Em produção (Render), definir as mesmas variáveis no painel de Environment; `APP_KEY` e segredos não vão para o Git.
+5. **Migrations:** rodar `php artisan migrate --database=pgsql_migration` (a role proprietária é quem cria/altera tabelas). O runtime (`pgsql`) só acessa dados conforme grants/RLS definidos no WERP-004.
 
 ## 4. Convenções do projeto
 
@@ -153,7 +171,8 @@ npm run lint
 | 2026-12-18 | — | Criação do `CONTEXT.md` e backlog inicial (WERP-001 a WERP-037) com backend Fastify/TS. |
 | 2026-12-18 | — | **Decisão de arquitetura alterada:** backend migrado para **Laravel + Supabase PostgreSQL/Storage + Sanctum**. `architecture.md`, `CONTEXT.md`, README e todos os tickets WERP-001 a WERP-037 foram atualizados. Nenhum ticket de implementação executado ainda; código atual permanece o esqueleto Node/Fastify até WERP-001. |
 | 2026-12-19 | WERP-001 | Bootstrap do Laravel 13 API-only em `apps/api` (rotas em `/api`), `GET /api/health`, envelope JSON de erros (`ApiErrorRenderer`), CORS por `FRONTEND_URL`, locale `pt_BR`/timezone `UTC`, `.env.example`, Pint e testes de feature. Removidos esqueleto Node/Fastify e `packages/dynamic-schema`; npm workspaces/scripts e README ajustados. **Validações:** `php artisan test` → 8 testes, 26 asserções, todos passando; `./vendor/bin/pint` → 33 arquivos formatados (PASS); `npm run build` e `npm run lint` → PASS; `npm run format:check` ainda acusa arquivos pré-existentes fora do escopo de WERP-001. |
+| 2026-12-19 | WERP-002 | `config/database.php` com `pgsql` (runtime: `sslmode=require`, `search_path=public`, `timezone=UTC`) e `pgsql_migration` (role proprietária via `DB_MIGRATION_*`/`DB_MIGRATION_URL`); `.env.example` documentado (Session Pooler 5432 vs Transaction Pooler 6543, runtime vs migrations); comando `php artisan werp:db-check [--database=...]` com sanitização de senha/URL e saída de versão, role, schema, search_path, timezone e SSL; `tests/Feature/DbCheckCommandTest.php`; `CONTEXT.md`/README atualizados com provisionamento Supabase/Neon. **Validações:** `php artisan test` → 13 testes, 52 asserções, todos passando (SQLite em memória; executado em container Docker PHP 8.5 pois o vendor instalado exige PHP >= 8.4.1, embora `composer.json` declare `^8.3`); `./vendor/bin/pint --test` → 35 arquivos, PASS; validação real em PostgreSQL 16.15 via Docker com SSL ativo: `werp:db-check` exibiu `SELECT 1 = OK`, `PostgreSQL 16.15`, role `werp_app` (runtime) e role `werp_owner` (migrations via `--database=pgsql_migration`), `search_path=public`, `Timezone=UTC`, `SSL=ativo`, sem vazar segredos. |
 
 ## 7. Próximo passo recomendado
 
-Executar **WERP-002** (configuração do PostgreSQL do Supabase/Neon e ambiente de dados no Laravel), seguindo a ordem do backlog em [`scrum/tickets/README.md`](./scrum/tickets/README.md).
+Executar **WERP-003** (migrations e models do núcleo multi-tenant: `tenants`, `users`, `tenant_module_settings` e `audit_log`), seguindo a ordem do backlog em [`scrum/tickets/README.md`](./scrum/tickets/README.md). As migrations de negócio devem ser executadas com `php artisan migrate --database=pgsql_migration`.
