@@ -1,6 +1,23 @@
 <?php
 
+use App\Http\Controllers\Api\Auth\LoginController;
+use App\Http\Controllers\Api\Auth\LogoutController;
+use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\HealthController;
+use App\Http\Middleware\EstablishTenantContext;
+use App\Http\Middleware\ResolveTenant;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class)->name('api.health');
+
+Route::prefix('auth')->group(function (): void {
+    Route::post('/login', LoginController::class)
+        ->middleware('throttle:login')
+        ->name('api.auth.login');
+
+    Route::middleware([EstablishTenantContext::class, 'auth:sanctum', ResolveTenant::class])
+        ->group(function (): void {
+            Route::get('/me', MeController::class)->name('api.auth.me');
+            Route::post('/logout', LogoutController::class)->name('api.auth.logout');
+        });
+});

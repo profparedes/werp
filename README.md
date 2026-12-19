@@ -4,7 +4,7 @@
 
 Instead of asking customers to build custom tables from scratch, WERP ships with a catalog of predefined welding-domain modules. Each tenant (company) can enable only the modules it needs, hide optional columns to keep the interface clean, and attach certificates, reports, and other files to any record through a built-in **File Center**.
 
-> **Project status:** **WERP-004 is complete.** The backend under `apps/api` is a **Laravel (PHP 8.3+)** API-only application with PostgreSQL connections for runtime (`pgsql`) and migrations (`pgsql_migration`), the core multi-tenant schema and Eloquent models (`tenants`, `users`, `tenant_module_settings`, `audit_log`), PostgreSQL RLS policies, `TenantContext`, `BelongsToTenant`, `AuditService`, the restricted `SECURITY DEFINER` auth lookup function and `php artisan werp:db-check`. The frontend remains a **React 19 + Vite** placeholder under `apps/web`. The next step is **WERP-005** (Sanctum authentication, login and session). See [`CONTEXT.md`](./CONTEXT.md) and [`architecture.md`](./architecture.md) for the full architecture and backlog.
+> **Project status:** **WERP-005 is complete.** The backend under `apps/api` is a **Laravel (PHP 8.3+)** API-only application with PostgreSQL connections for runtime (`pgsql`) and migrations (`pgsql_migration`), the core multi-tenant schema and Eloquent models (`tenants`, `users`, `tenant_module_settings`, `audit_log`), PostgreSQL RLS policies, `TenantContext`, `BelongsToTenant`, `AuditService`, Sanctum token authentication (`POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`) with tenant middleware and login rate limiting, the restricted `SECURITY DEFINER` auth lookup functions and `php artisan werp:db-check`. The frontend remains a **React 19 + Vite** placeholder under `apps/web`. The next step is **WERP-006** (official module/column catalog in Laravel and TypeScript contract). See [`CONTEXT.md`](./CONTEXT.md) and [`architecture.md`](./architecture.md) for the full architecture and backlog.
 
 ## Table of Contents
 
@@ -90,7 +90,7 @@ The product architecture is documented in detail in [`architecture.md`](./archit
 - **The official catalog of 12 modules lives in Laravel** (`app/Support/Catalog`) and is exposed through `GET /api/catalog` and `GET /api/settings/modules`. `packages/shared-types` only holds TypeScript contract types for the frontend.
 - **`packages/dynamic-schema` was removed in WERP-001** together with the old Node API skeleton. There is no dynamic/JSONB schema engine.
 - **`apps/api` is not an npm workspace**; it is a Composer-managed Laravel application. npm workspaces remain for the frontend (`apps/web` and `packages/shared-types`).
-- **RLS defense in depth:** the application runtime database role does not own tables and cannot bypass RLS. Migrations use an owner role, and login uses a restricted `SECURITY DEFINER` function for email lookup. After authentication, `TenantContext` sets `app.current_tenant_id`.
+- **RLS defense in depth:** the application runtime database role does not own tables and cannot bypass RLS. Migrations use an owner role, and login uses restricted `SECURITY DEFINER` functions for e-mail lookup and resolving the tenant from a Bearer token before loading the user under RLS. After authentication, `TenantContext` sets `app.current_tenant_id`.
 - **Every domain table** follows the pattern: UUID `id`, `tenant_id`, typed columns, `deleted_at` (SoftDeletes), `created_at`, and `updated_at`.
 - **API conventions:** lists return `{ data, meta: { page, pageSize, total } }`, single items return `{ data }`, and errors return `{ error: { code, message, details? } }`.
 
@@ -136,7 +136,13 @@ php artisan serve        # http://localhost:8000 (API routes under /api)
 curl http://localhost:8000/api/health
 ```
 
-The API exposes `GET /api/health`, which returns `{ "status": "ok", "app": "werp-api", "timestamp": "..." }`. Errors under `/api` use the envelope `{ "error": { "code", "message", "details?" } }`.
+The API exposes `GET /api/health`, which returns `{ "status": "ok", "app": "werp-api", "timestamp": "..." }`, plus the authentication endpoints:
+
+- `POST /api/auth/login` — validates e-mail/password and returns `{ data: { token, token_type: "Bearer", user, tenant } }` (rate limited: 5 attempts/minute per e-mail+IP).
+- `GET /api/auth/me` — returns `{ data: { user, tenant } }` for the Bearer token.
+- `POST /api/auth/logout` — revokes the current Bearer token.
+
+Errors under `/api` use the envelope `{ "error": { "code", "message", "details?" } }`; see [`CONTEXT.md`](./CONTEXT.md) for auth flows, payloads, RLS notes, and curl examples.
 
 Tests and formatting:
 
@@ -197,7 +203,7 @@ The backlog is organized into 37 tickets (`WERP-001` through `WERP-037`) under [
 4. **File Center:** folder schema, object storage and signed URLs, file API, file explorer page, inline attachments/PDF drawer, linked-record navigation, quotas, and deletion rules.
 5. **Operations and delivery:** expiration alerts via cron, Data Book export, deployment/CI/observability, and final demo polish and smoke tests.
 
-See [`CONTEXT.md`](./CONTEXT.md) for the current state and the next recommended step (currently **WERP-005**).
+See [`CONTEXT.md`](./CONTEXT.md) for the current state and the next recommended step (currently **WERP-006**).
 
 ## Documentation
 

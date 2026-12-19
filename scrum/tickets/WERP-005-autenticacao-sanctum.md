@@ -39,13 +39,13 @@ Implementar autenticação por token com **Laravel Sanctum** (login, logout, usu
 
 ## Critérios de aceite
 
-- [ ] `POST /api/auth/login` emite token Bearer para usuário ativo com senha correta e rejeita inválidos/inativos.
-- [ ] `GET /api/auth/me` retorna usuário + tenant e exige token válido.
-- [ ] `POST /api/auth/logout` revoga o token atual.
-- [ ] Rotas protegidas usam `auth:sanctum` + middleware de tenant.
-- [ ] Rate limit de login ativo.
-- [ ] Testes de feature e Pint passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] `POST /api/auth/login` emite token Bearer para usuário ativo com senha correta e rejeita inválidos/inativos.
+- [x] `GET /api/auth/me` retorna usuário + tenant e exige token válido.
+- [x] `POST /api/auth/logout` revoga o token atual.
+- [x] Rotas protegidas usam `auth:sanctum` + middleware de tenant.
+- [x] Rate limit de login ativo.
+- [x] Testes de feature e Pint passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

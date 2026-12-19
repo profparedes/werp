@@ -14,3 +14,8 @@ php artisan test
 Endpoints disponíveis neste momento:
 
 - `GET /api/health` — retorna `{ "status": "ok", "app": "werp-api", "timestamp": "..." }`.
+- `POST /api/auth/login` — login por e-mail/senha; retorna `{ data: { token, token_type: "Bearer", user, tenant } }` (rate limit 5/min por e-mail+IP).
+- `GET /api/auth/me` — usuário autenticado + tenant (`Authorization: Bearer <token>`).
+- `POST /api/auth/logout` — revoga o token atual (`Authorization: Bearer <token>`).
+
+Detalhes de payloads, erros (`401`/`403`/`422`/`429`), fluxo de `TenantContext`/RLS e exemplos com `curl` estão no [`CONTEXT.md`](../../CONTEXT.md).

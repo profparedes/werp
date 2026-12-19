@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Middleware;
+
+use App\Models\User;
+use App\Services\TenantContext;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Define o `TenantContext` a partir do usuário autenticado e executa o restante
+ * da requisição com o tenant aplicado na conexão (`set_config` local em transação).
+ */
+final class ResolveTenant
+{
+    public function __construct(private readonly TenantContext $context) {}
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            return response()->json([
+                'error' => [
+                    'code' => 'UNAUTHENTICATED',
+                    'message' => 'Não autenticado.',
+                ],
+            ], 401);
+        }
+
+        if (! (bool) $user->is_active) {
+            return response()->json([
+                'error' => [
+                    'code' => 'FORBIDDEN',
+                    'message' => 'Usuário inativo.',
+                ],
+            ], 403);
+        }
+
+        $tenantId = (string) $user->tenant_id;
+        $currentTenantId = $this->context->id();
+
+        if ($currentTenantId !== null && $currentTenantId !== $tenantId) {
+            return response()->json([
+                'error' => [
+                    'code' => 'FORBIDDEN',
+                    'message' => 'Acesso negado.',
+                ],
+            ], 403);
+        }
+
+        if ($currentTenantId === $tenantId) {
+            $this->context->set($tenantId);
+
+            return $next($request);
+        }
+
+        return $this->context->run($tenantId, fn (): Response => $next($request));
+    }
+}

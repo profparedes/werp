@@ -27,11 +27,15 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
     audit_log
 TO werp_app;
 
--- Sequências (audit_log.id BIGSERIAL).
+-- Tokens Sanctum (WERP-005): sem RLS (lookup do token acontece antes do TenantContext).
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE personal_access_tokens TO werp_app;
+
+-- Sequências (audit_log.id BIGSERIAL, personal_access_tokens.id BIGSERIAL).
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO werp_app;
 
--- Lookup de autenticação (SECURITY DEFINER) e futuras tabelas/sequências criadas pela role proprietária.
+-- Lookups de autenticação (SECURITY DEFINER) e futuras tabelas/sequências criadas pela role proprietária.
 GRANT EXECUTE ON FUNCTION werp_auth_lookup_user(TEXT) TO werp_app;
+GRANT EXECUTE ON FUNCTION werp_auth_lookup_tenant_id(UUID) TO werp_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO werp_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
