@@ -4,14 +4,14 @@
 
 Instead of asking customers to build custom tables from scratch, WERP ships with a catalog of predefined welding-domain modules. Each tenant (company) can enable only the modules it needs, hide optional columns to keep the interface clean, and attach certificates, reports, and other files to any record through a built-in **File Center**.
 
-> **Project status:** the repository currently contains the initial monorepo skeleton (Fastify 5 + React 19 placeholder). The target backend is **Laravel (PHP 8.3+)** with **PostgreSQL/Supabase**, and the migration is planned as ticket **WERP-001**. See [`CONTEXT.md`](./CONTEXT.md) and [`architecture.md`](./architecture.md) for the full architecture and backlog.
+> **Project status:** **WERP-001 is complete.** The backend is now a **Laravel (PHP 8.3+)** API-only application under `apps/api`, and the frontend remains a **React 19 + Vite** placeholder under `apps/web`. The next step is **WERP-002** (Supabase/PostgreSQL environment). See [`CONTEXT.md`](./CONTEXT.md) and [`architecture.md`](./architecture.md) for the full architecture and backlog.
 
 ## Table of Contents
 
 - [Key Features](#key-features)
 - [Predefined Modules](#predefined-modules)
 - [Technology Stack](#technology-stack)
-  - [Current Skeleton](#current-skeleton)
+  - [Current State](#current-state)
   - [Target Architecture](#target-architecture)
 - [Monorepo Structure](#monorepo-structure)
 - [Getting Started](#getting-started)
@@ -36,60 +36,60 @@ Instead of asking customers to build custom tables from scratch, WERP ships with
 
 WERP ships with 12 ready-to-use modules:
 
-| # | Module | Purpose |
-| --- | --- | --- |
-| 1 | **Companies** | Customers, suppliers, and partners |
-| 2 | **Projects / Service Orders** | Projects, contracts, and scopes for Data Book generation |
-| 3 | **Welders** | Base registry: name, registration number, stamp, status |
-| 4 | **RQS** | Welder qualification records (process, position, thickness range, expiry date) |
-| 5 | **Inspectors** | Registry, certification level/modality, and validity |
-| 6 | **Equipment** | Welding machines, ovens, instruments, serial numbers, and calibration expiry |
-| 7 | **Consumables** | Electrodes, wires, gases, AWS classification, batch number, and certificate |
-| 8 | **RQPS** | Welding Procedure Qualification Record |
-| 9 | **EPS** | Welding Procedure Specification, linked to RQPS |
-| 10 | **IEIS** | Welding Execution and Inspection Instruction, linked to EPS and project |
-| 11 | **Joints / Weld Map** | Traceability core linking project, joint, welder, EPS, consumable, and equipment |
-| 12 | **Inspections / NDT** | Test reports (VT, PT, MT, UT, RT) linked to joints and inspectors |
+| #   | Module                        | Purpose                                                                          |
+| --- | ----------------------------- | -------------------------------------------------------------------------------- |
+| 1   | **Companies**                 | Customers, suppliers, and partners                                               |
+| 2   | **Projects / Service Orders** | Projects, contracts, and scopes for Data Book generation                         |
+| 3   | **Welders**                   | Base registry: name, registration number, stamp, status                          |
+| 4   | **RQS**                       | Welder qualification records (process, position, thickness range, expiry date)   |
+| 5   | **Inspectors**                | Registry, certification level/modality, and validity                             |
+| 6   | **Equipment**                 | Welding machines, ovens, instruments, serial numbers, and calibration expiry     |
+| 7   | **Consumables**               | Electrodes, wires, gases, AWS classification, batch number, and certificate      |
+| 8   | **RQPS**                      | Welding Procedure Qualification Record                                           |
+| 9   | **EPS**                       | Welding Procedure Specification, linked to RQPS                                  |
+| 10  | **IEIS**                      | Welding Execution and Inspection Instruction, linked to EPS and project          |
+| 11  | **Joints / Weld Map**         | Traceability core linking project, joint, welder, EPS, consumable, and equipment |
+| 12  | **Inspections / NDT**         | Test reports (VT, PT, MT, UT, RT) linked to joints and inspectors                |
 
 Each module has required columns (which cannot be hidden) and optional columns (which can be hidden per tenant in `tenant_module_settings.hidden_columns`).
 
 ## Technology Stack
 
-### Current Skeleton
+### Current State
 
-The code currently in the repository is the initial foundation (to be replaced or extended as tickets are implemented):
+The repository now contains the foundation created by WERP-001:
 
-| Layer | Technology |
-| --- | --- |
-| **Monorepo** | npm workspaces (`apps/*`, `packages/*`) |
-| **Current API** | Node.js + Fastify 5 + TypeScript, run with `tsx` |
-| **Web** | React 19 + TypeScript 6 + Vite 8 |
-| **Shared packages** | TypeScript workspace packages (`@werp/shared-types`, `@werp/dynamic-schema`) |
-| **Code quality** | ESLint 9 (flat config) + Prettier + TypeScript strict mode |
+| Layer               | Technology                                                                                      |
+| ------------------- | ----------------------------------------------------------------------------------------------- |
+| **Monorepo**        | npm workspaces for the frontend (`apps/web`, `packages/*`) + Composer-managed API in `apps/api` |
+| **API**             | Laravel (PHP 8.3+) API-only, routes under `/api`, JSON error envelope, CORS by `FRONTEND_URL`   |
+| **Web**             | React 19 + TypeScript 6 + Vite 8 (placeholder page)                                             |
+| **Shared packages** | TypeScript workspace package `@werp/shared-types`                                               |
+| **Code quality**    | PHPUnit + Laravel Pint (API); ESLint 9 (flat config) + Prettier + TypeScript strict mode (web)  |
 
 ### Target Architecture
 
 The product architecture is documented in detail in [`architecture.md`](./architecture.md):
 
-| Layer | Technology |
-| --- | --- |
-| **Backend** | PHP 8.3+ + **Laravel** (latest stable) — REST API under `/api`, Eloquent, Migrations, Form Requests, API Resources, Policies, SoftDeletes, Scheduler/Artisan |
-| **Authentication** | **Laravel Sanctum** (Bearer tokens, hashed passwords). Supabase Auth is not used in the MVP |
-| **Database** | **PostgreSQL 16** on **Supabase** or **Neon** (free tier), PDO `pgsql`, RLS with a runtime role without `BYPASSRLS` and `app.current_tenant_id` |
-| **File Storage** | **Supabase Storage** (S3-compatible) or **Cloudflare R2** via Laravel Filesystem S3 and signed URLs |
-| **Frontend** | React 19 + TypeScript + Vite 8, Tailwind CSS, Shadcn/UI, TanStack Table v8, TanStack Query, Zustand, React Router, React Hook Form |
-| **Hosting** | Render free tier (Laravel API via Docker) + Vercel or Cloudflare Pages (web) |
-| **Jobs / Alerts** | Protected endpoint (`/api/jobs/expiration-alerts`) + Artisan command, triggered daily by GitHub Actions cron |
-| **Quality** | PHPUnit/Pest + Laravel Pint (API); ESLint + Prettier + TypeScript strict (web) |
-| **Observability** | Laravel JSON logs (Monolog) + Sentry (`sentry-laravel` / `@sentry/react`) |
+| Layer              | Technology                                                                                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Backend**        | PHP 8.3+ + **Laravel** (latest stable) — REST API under `/api`, Eloquent, Migrations, Form Requests, API Resources, Policies, SoftDeletes, Scheduler/Artisan |
+| **Authentication** | **Laravel Sanctum** (Bearer tokens, hashed passwords). Supabase Auth is not used in the MVP                                                                  |
+| **Database**       | **PostgreSQL 16** on **Supabase** or **Neon** (free tier), PDO `pgsql`, RLS with a runtime role without `BYPASSRLS` and `app.current_tenant_id`              |
+| **File Storage**   | **Supabase Storage** (S3-compatible) or **Cloudflare R2** via Laravel Filesystem S3 and signed URLs                                                          |
+| **Frontend**       | React 19 + TypeScript + Vite 8, Tailwind CSS, Shadcn/UI, TanStack Table v8, TanStack Query, Zustand, React Router, React Hook Form                           |
+| **Hosting**        | Render free tier (Laravel API via Docker) + Vercel or Cloudflare Pages (web)                                                                                 |
+| **Jobs / Alerts**  | Protected endpoint (`/api/jobs/expiration-alerts`) + Artisan command, triggered daily by GitHub Actions cron                                                 |
+| **Quality**        | PHPUnit/Pest + Laravel Pint (API); ESLint + Prettier + TypeScript strict (web)                                                                               |
+| **Observability**  | Laravel JSON logs (Monolog) + Sentry (`sentry-laravel` / `@sentry/react`)                                                                                    |
 
 ### Key Architectural Decisions
 
 - **`architecture.md` is the source of truth** for the target product.
 - **Server-side validation is authoritative:** Laravel Form Requests and Services return structured `422` errors; the frontend performs basic UX validation using catalog metadata and maps server errors to fields.
 - **The official catalog of 12 modules lives in Laravel** (`app/Support/Catalog`) and is exposed through `GET /api/catalog` and `GET /api/settings/modules`. `packages/shared-types` only holds TypeScript contract types for the frontend.
-- **`packages/dynamic-schema` is obsolete** and will be removed together with the Node API skeleton in WERP-001. There will be no dynamic/JSONB schema engine.
-- **`apps/api` is no longer an npm workspace** in the target setup; it becomes a Composer-managed Laravel application. npm workspaces remain for the frontend (`apps/web` and remaining `packages/*`).
+- **`packages/dynamic-schema` was removed in WERP-001** together with the old Node API skeleton. There is no dynamic/JSONB schema engine.
+- **`apps/api` is not an npm workspace**; it is a Composer-managed Laravel application. npm workspaces remain for the frontend (`apps/web` and `packages/shared-types`).
 - **RLS defense in depth:** the application runtime database role does not own tables and cannot bypass RLS. Migrations use an owner role, and login uses a restricted `SECURITY DEFINER` function for email lookup. After authentication, `TenantContext` sets `app.current_tenant_id`.
 - **Every domain table** follows the pattern: UUID `id`, `tenant_id`, typed columns, `deleted_at` (SoftDeletes), `created_at`, and `updated_at`.
 - **API conventions:** lists return `{ data, meta: { page, pageSize, total } }`, single items return `{ data }`, and errors return `{ error: { code, message, details? } }`.
@@ -101,73 +101,39 @@ Current repository layout:
 ```text
 werp/
 ├── apps/
-│   ├── api/                    # Current: Fastify 5 + TypeScript skeleton
-│   │                           # Target: Laravel (PHP 8.3+) REST API
+│   ├── api/                    # Laravel (PHP 8.3+) API-only application
 │   └── web/                    # React 19 + Vite 8 + TypeScript frontend
 ├── packages/
-│   ├── shared-types/           # TypeScript API contract types (frontend)
-│   └── dynamic-schema/         # Obsolete placeholder, to be removed in WERP-001
+│   └── shared-types/           # TypeScript API contract types (frontend)
 ├── scrum/tickets/              # Development backlog: WERP-001 to WERP-037
 ├── architecture.md             # Full target architecture (Portuguese)
 ├── CONTEXT.md                  # Current project context and progress log (Portuguese)
 ├── README.md                   # This file
 ├── eslint.config.mjs           # ESLint 9 flat configuration
 ├── tsconfig.base.json          # Shared TypeScript configuration
-└── package.json                # Workspace scripts and global tooling
-```
-
-Target structure after the Laravel migration:
-
-```text
-apps/
-├── api/              # Laravel (PHP 8.3+) — REST API
-└── web/              # Vite + React 19 + TypeScript — frontend
-packages/
-└── shared-types/     # TypeScript types for the API contract
-scrum/tickets/        # Backlog WERP-001 to WERP-037
+└── package.json                # Frontend workspace scripts and global tooling
 ```
 
 ## Getting Started
 
 ### Prerequisites
 
-- **Node.js 20+** and **npm 10+** (current monorepo and frontend)
-- **PHP 8.3+** and **Composer** (target Laravel API, after WERP-001)
-- A free **Supabase** or **Neon** account for PostgreSQL, and **Supabase Storage** or **Cloudflare R2** for file storage
+- **Node.js 20+** and **npm 10+** (frontend workspace and root tooling)
+- **PHP 8.3+** and **Composer** (Laravel API in `apps/api`)
+- A free **Supabase** or **Neon** account for PostgreSQL (configured in WERP-002), and **Supabase Storage** or **Cloudflare R2** for file storage
 
-### Running the Current Skeleton
-
-```bash
-# Install workspace dependencies
-npm install
-
-# Start the current Node/Fastify API at http://localhost:3333
-npm run dev:api
-
-# Start the Vite/React frontend at http://localhost:5173
-npm run dev:web
-
-# Build all workspaces
-npm run build
-
-# Lint and format
-npm run lint
-npm run format
-```
-
-The current API exposes `GET /health`, which returns status information and the loaded internal packages.
-
-### Target Backend (after WERP-001)
+### Backend (Laravel API)
 
 ```bash
 cd apps/api
 composer install
 cp .env.example .env
 php artisan key:generate
-php artisan migrate --seed
 php artisan serve        # http://localhost:8000 (API routes under /api)
 curl http://localhost:8000/api/health
 ```
+
+The API exposes `GET /api/health`, which returns `{ "status": "ok", "app": "werp-api", "timestamp": "..." }`. Errors under `/api` use the envelope `{ "error": { "code", "message", "details?" } }`.
 
 Tests and formatting:
 
@@ -175,6 +141,13 @@ Tests and formatting:
 cd apps/api
 php artisan test
 ./vendor/bin/pint
+```
+
+Or from the repository root:
+
+```bash
+npm run test:api
+npm run format:api
 ```
 
 ### Frontend
@@ -190,23 +163,26 @@ npm run lint
 
 From the repository root:
 
-| Script | Description |
-| --- | --- |
-| `npm run dev:api` | Start the current Fastify API in watch mode (`http://localhost:3333`) |
-| `npm run dev:web` | Start the Vite frontend dev server (`http://localhost:5173`) |
-| `npm run build` | Build the shared packages and both apps |
-| `npm run lint` | Run ESLint across the repository |
-| `npm run format` | Format files with Prettier |
-| `npm run format:check` | Check formatting with Prettier |
+| Script                 | Description                                                  |
+| ---------------------- | ------------------------------------------------------------ |
+| `npm run dev:api`      | Start the Laravel API (`http://localhost:8000`)              |
+| `npm run dev:web`      | Start the Vite frontend dev server (`http://localhost:5173`) |
+| `npm run build`        | Build the shared types package and the web app               |
+| `npm run build:web`    | Build only the web app                                       |
+| `npm run test:api`     | Run the Laravel test suite                                   |
+| `npm run format:api`   | Format PHP code with Laravel Pint                            |
+| `npm run lint`         | Run ESLint across the frontend workspace                     |
+| `npm run format`       | Format files with Prettier                                   |
+| `npm run format:check` | Check formatting with Prettier                               |
 
 Inside `apps/web`:
 
-| Script | Description |
-| --- | --- |
-| `npm run dev` | Start Vite |
-| `npm run build` | Type-check and build for production |
-| `npm run lint` | Lint the web app |
-| `npm run preview` | Preview the production build |
+| Script            | Description                         |
+| ----------------- | ----------------------------------- |
+| `npm run dev`     | Start Vite                          |
+| `npm run build`   | Type-check and build for production |
+| `npm run lint`    | Lint the web app                    |
+| `npm run preview` | Preview the production build        |
 
 ## Development Roadmap
 
@@ -218,7 +194,7 @@ The backlog is organized into 37 tickets (`WERP-001` through `WERP-037`) under [
 4. **File Center:** folder schema, object storage and signed URLs, file API, file explorer page, inline attachments/PDF drawer, linked-record navigation, quotas, and deletion rules.
 5. **Operations and delivery:** expiration alerts via cron, Data Book export, deployment/CI/observability, and final demo polish and smoke tests.
 
-See [`CONTEXT.md`](./CONTEXT.md) for the current state and the next recommended step (currently **WERP-001**).
+See [`CONTEXT.md`](./CONTEXT.md) for the current state and the next recommended step (currently **WERP-002**).
 
 ## Documentation
 

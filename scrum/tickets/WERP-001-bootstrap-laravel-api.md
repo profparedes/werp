@@ -36,14 +36,14 @@ Substituir o esqueleto Node/Fastify de `apps/api` por uma aplicação **Laravel 
 
 ## Critérios de aceite
 
-- [ ] `apps/api` é um app Laravel funcional (artisan/composer) e o esqueleto Node/Fastify foi removido.
-- [ ] `GET /api/health` responde `200` no formato acordado.
-- [ ] Erros de rotas `/api` retornam JSON padronizado, sem HTML em 404/405/500.
-- [ ] CORS configurável por `FRONTEND_URL`.
-- [ ] `.env.example` documenta as variáveis usadas.
-- [ ] npm workspaces/scripts raiz não incluem mais `apps/api` como pacote Node.
-- [ ] Teste de feature do health passa e Pint passa.
-- [ ] `CONTEXT.md` atualizado.
+- [x] `apps/api` é um app Laravel funcional (artisan/composer) e o esqueleto Node/Fastify foi removido.
+- [x] `GET /api/health` responde `200` no formato acordado.
+- [x] Erros de rotas `/api` retornam JSON padronizado, sem HTML em 404/405/500.
+- [x] CORS configurável por `FRONTEND_URL`.
+- [x] `.env.example` documenta as variáveis usadas.
+- [x] npm workspaces/scripts raiz não incluem mais `apps/api` como pacote Node.
+- [x] Teste de feature do health passa e Pint passa.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

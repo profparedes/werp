@@ -1,5 +1,4 @@
 import { PACKAGE_NAME as sharedTypesPackage } from "@werp/shared-types";
-import { PACKAGE_NAME as dynamicSchemaPackage } from "@werp/dynamic-schema";
 import "./App.css";
 
 function App() {
@@ -8,8 +7,7 @@ function App() {
       <h1>WERP</h1>
       <p>Sistema de gestão de fluxo de soldagem — monorepo em construção.</p>
       <p>
-        Pacotes internos carregados: <code>{sharedTypesPackage}</code>,{" "}
-        <code>{dynamicSchemaPackage}</code>
+        Pacote interno carregado: <code>{sharedTypesPackage}</code>
       </p>
     </main>
   );

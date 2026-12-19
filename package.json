@@ -3,13 +3,16 @@
   "private": true,
   "version": "0.0.0",
   "workspaces": [
-    "apps/*",
+    "apps/web",
     "packages/*"
   ],
   "scripts": {
-    "dev:api": "npm run dev --workspace=@werp/api",
+    "dev:api": "cd apps/api && php artisan serve",
     "dev:web": "npm run dev --workspace=@werp/web",
-    "build": "npm run build --workspace=packages/shared-types --workspace=packages/dynamic-schema && npm run build --workspace=apps/api --workspace=apps/web",
+    "build": "npm run build --workspace=packages/shared-types && npm run build --workspace=apps/web",
+    "build:web": "npm run build --workspace=apps/web",
+    "test:api": "cd apps/api && php artisan test",
+    "format:api": "cd apps/api && ./vendor/bin/pint",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

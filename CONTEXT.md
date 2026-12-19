@@ -2,8 +2,8 @@
 
 > **Fonte de verdade para agentes de IA.** Leia este arquivo (versão mais recente) antes de iniciar qualquer ticket em `scrum/tickets`. Ao finalizar um ticket, atualize este arquivo com o que foi implementado, decisões tomadas, arquivos/endpoints criados e pendências.
 
-- **Última atualização:** 2026-12-18
-- **Estado:** Arquitetura e backlog migrados para **Laravel + Supabase + React**. O código ainda está no esqueleto inicial Node/Fastify + web placeholder; a substituição do backend por Laravel ocorre no ticket **WERP-001**.
+- **Última atualização:** 2026-12-19
+- **Estado:** **WERP-001 concluído.** O backend em `apps/api` agora é uma aplicação **Laravel 13 API-only** (PHP 8.3+), com rotas em `/api`, envelope padrão de erros JSON, CORS configurável e locale `pt_BR`. O front-end em `apps/web` permanece um placeholder React 19. O próximo ticket é **WERP-002** (PostgreSQL/Supabase).
 - **Documento de arquitetura alvo:** [`architecture.md`](./architecture.md)
 
 ## 1. Visão do produto
@@ -36,8 +36,11 @@ WERP é um ERP de soldagem industrial (referências: ASME IX, AWS D1.1 e ISO 383
 - **`architecture.md` é a fonte de verdade** para o produto alvo.
 - **Validação no servidor é a fonte de verdade:** Form Requests/Services do Laravel retornam erros `422`; o front valida apenas o básico usando metadados do catálogo e mapeia erros do servidor para os campos.
 - **Catálogo oficial dos 12 módulos fica no Laravel** (`app/Support/Catalog`) e é exposto via `GET /api/catalog` e `GET /api/settings/modules`. `packages/shared-types` guarda apenas tipos TypeScript do contrato para o front-end.
-- **`packages/dynamic-schema` é obsoleto** (não haverá motor de schema dinâmico/JSONB). Deve ser removido junto com o esqueleto Node da API em WERP-001.
-- **`apps/api` deixa de ser workspace npm** e passa a ser um app Laravel gerenciado por Composer. O npm workspaces fica apenas para o front (`apps/web` e `packages/*` que permanecerem).
+- **`packages/dynamic-schema` foi removido em WERP-001** junto com o esqueleto Node/Fastify. Não haverá motor de schema dinâmico/JSONB.
+- **`apps/api` não é workspace npm**: é um app Laravel gerenciado por Composer. O npm workspaces ficou apenas com `apps/web` e `packages/shared-types`.
+- **Envelope de erro da API (definido em WERP-001):** `{ error: { code, message, details? } }`. Códigos usados: `VALIDATION_ERROR` (422, `details` = erros por campo), `UNAUTHENTICATED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404), `METHOD_NOT_ALLOWED` (405), `CONFLICT` (409), `TOO_MANY_REQUESTS` (429), `INTERNAL_ERROR` (500) e `HTTP_ERROR` (demais status HTTP). Erros `500` não expõem stack trace; em produção a mensagem é genérica.
+- **CORS:** origens permitidas vêm de `FRONTEND_URL` (aceita lista separada por vírgula), aplicadas a `api/*`, com `supports_credentials = false` (tokens Bearer).
+- **Locale e fuso:** locale padrão `pt_BR` com traduções em `apps/api/lang/pt_BR` (validação, auth, senhas e paginação), fallback `en`; timezone `UTC`.
 - **RLS:** a role de runtime da aplicação não pode ser dona das tabelas nem ter `BYPASSRLS`. Migrations usam role proprietária (credencial separada ou execução controlada). Login usa função `SECURITY DEFINER` restrita para lookup por e-mail; após autenticar, o `TenantContext` define `app.current_tenant_id`.
 - **Toda tabela de domínio** segue o padrão: `id` UUID, `tenant_id`, colunas tipadas, `deleted_at` (SoftDeletes), `created_at`, `updated_at`.
 
@@ -60,56 +63,64 @@ Cada módulo terá colunas obrigatórias (não ocultáveis) e opcionais (ocultá
 
 ## 3. Estado atual do repositório (código)
 
-O código ainda NÃO foi migrado para Laravel; está no esqueleto inicial:
-
 ```text
 werp/
 ├── apps/
-│   ├── api/                    # ATUAL: Fastify 5 + TS (esqueleto, será substituído por Laravel em WERP-001)
+│   ├── api/                    # Laravel 13 API-only (PHP 8.3+, Composer)
 │   └── web/                    # React 19 + Vite 8 + TS (página placeholder)
 ├── packages/
-│   ├── shared-types/           # Placeholder: exporta apenas PACKAGE_NAME
-│   └── dynamic-schema/         # Obsoleto: placeholder a remover em WERP-001
-├── scrum/tickets/              # Backlog WERP-001 a WERP-037 (já adaptado para Laravel)
-├── architecture.md             # Arquitetura alvo atualizada (Laravel + Supabase + React)
+│   └── shared-types/           # Placeholder: exporta apenas PACKAGE_NAME
+├── scrum/tickets/              # Backlog WERP-001 a WERP-037
+├── architecture.md             # Arquitetura alvo (Laravel + Supabase + React)
 ├── CONTEXT.md                  # Este arquivo
 └── README.md
 ```
 
-### O que existe hoje no código
+### O que existe hoje no código (após WERP-001)
 
-- **Gerenciador:** `npm workspaces` (`apps/*`, `packages/*`) incluindo temporariamente `apps/api`.
-- **API atual (a substituir):** Fastify 5 na porta `3333`, rota `GET /health`.
-- **Web:** Vite + React 19, página única com placeholder; sem Tailwind/router/query/auth.
-- **Qualidade:** ESLint 9 flat config + Prettier + TypeScript 6 strict; sem testes.
+- **API Laravel (`apps/api`):** Laravel 13 (`laravel/framework` 13.x), PHP `^8.3`, API-only sem rotas web/Blade/Vite.
+  - `routes/api.php` com prefixo `/api`; rota `GET /api/health` (`HealthController`) retornando `{ status: "ok", app: "werp-api", timestamp: ISO-8601 }`.
+  - Tratamento de exceções em `app/Exceptions/ApiErrorRenderer.php`, registrado em `bootstrap/app.php`, garantindo JSON padronizado em todas as rotas `/api` (404, 405, 422, 500 etc.), mesmo sem header `Accept: application/json`.
+  - CORS em `config/cors.php` baseado em `FRONTEND_URL`.
+  - `config/app.php` com timezone `UTC` e locale padrão `pt_BR`; traduções em `lang/pt_BR/`.
+  - `.env.example` com variáveis da aplicação, CORS, logs, banco (placeholders PostgreSQL) e mail.
+  - Testes de feature em `tests/Feature/HealthTest.php` e `tests/Feature/ApiErrorHandlingTest.php`.
+  - Laravel Pint configurado como dependência de desenvolvimento; scripts Composer `test`, `format` (`pint`) e `lint` (`pint --test`).
+- **Raiz do monorepo:** npm workspaces restritos a `apps/web` e `packages/*`; scripts `dev:api`, `dev:web`, `build`, `build:web`, `test:api`, `format:api`, `lint`, `format`, `format:check`. ESLint/Prettier ignoram `apps/api`.
+- **Web:** Vite + React 19, página única com placeholder; sem Tailwind/router/query/auth. Dependência e import de `@werp/dynamic-schema` removidos.
+- **Obsoleto removido:** esqueleto Node/Fastify de `apps/api` (`package.json`, `src/`, `dist/`, `tsconfig.json`) e pacote `packages/dynamic-schema`.
 
-### O que ainda NÃO existe (será criado pelos tickets)
+### O que ainda NÃO existe (será criado pelos próximos tickets)
 
-- App Laravel, Composer, Sanctum, migrations, models, RLS, seed.
+- Conexão real com Supabase/PostgreSQL, Sanctum, migrations/models de domínio, RLS, seed.
 - Catálogo oficial no Laravel, endpoints de configuração de módulos, CRUD dos 12 módulos.
 - Tailwind, Shadcn/UI, Router, TanStack Query/Table, Zustand, login no front.
 - Central de Arquivos, Storage, jobs/alertas, Data Book, deploy, CI e observabilidade.
 
-### Comandos atuais (transitórios até WERP-001)
+### Variáveis de ambiente da API (`apps/api/.env.example`)
 
-```bash
-npm install          # instala workspaces atuais
-npm run dev:api      # API Node atual em http://localhost:3333 (será removido em WERP-001)
-npm run dev:web      # Front em http://localhost:5173
-npm run build        # build atual (será ajustado em WERP-001)
-npm run lint
-npm run format
-```
+- **Aplicação:** `APP_NAME`, `APP_ENV`, `APP_KEY`, `APP_DEBUG`, `APP_URL`, `APP_LOCALE`, `APP_FALLBACK_LOCALE`, `APP_FAKER_LOCALE`, `APP_MAINTENANCE_DRIVER`.
+- **CORS/front:** `FRONTEND_URL` (default `http://localhost:5173`; lista separada por vírgula para múltiplas origens).
+- **Logs/segurança:** `LOG_CHANNEL`, `LOG_STACK`, `LOG_DEPRECATIONS_CHANNEL`, `LOG_LEVEL`, `BCRYPT_ROUNDS`.
+- **Banco (placeholders até WERP-002):** `DB_CONNECTION=pgsql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`.
+- **Sessão/cache/fila/filesystem/mail:** `SESSION_DRIVER`, `SESSION_LIFETIME`, `SESSION_ENCRYPT`, `SESSION_PATH`, `SESSION_DOMAIN`, `CACHE_STORE`, `QUEUE_CONNECTION`, `BROADCAST_CONNECTION`, `FILESYSTEM_DISK`, `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`.
 
-### Comandos alvo (após WERP-001)
+### Comandos atuais
 
 ```bash
 # API Laravel (apps/api)
+cd apps/api
 composer install
 cp .env.example .env && php artisan key:generate
 php artisan serve              # http://localhost:8000 (rotas em /api)
-php artisan test               # quando testes forem adicionados
-./vendor/bin/pint              # formatação PHP
+php artisan test
+./vendor/bin/pint
+./vendor/bin/pint --test
+
+# Ou pela raiz do monorepo
+npm run dev:api                # php artisan serve em apps/api
+npm run test:api
+npm run format:api
 
 # Front-end (apps/web)
 npm install
@@ -124,7 +135,7 @@ npm run lint
 - **Idioma:** documentação, tickets, mensagens de UI e mensagens de erro para o usuário em português do Brasil; código/identificadores em inglês.
 - **Backend (Laravel):** PHP 8.3+ com tipagem estrita quando possível, Form Requests para validação, API Resources para serialização, Policies/Gates para autorização, Services para lógica de domínio, Eloquent com UUIDs e SoftDeletes, testes de feature para regras críticas.
 - **Frontend (React/TS):** strict, sem `any` desnecessário, Prettier (aspas duplas, `;`, `printWidth: 100`), componentes reutilizáveis, TanStack Query para dados.
-- **API:** prefixo `/api`, respostas de lista `{ data, meta: { page, pageSize, total } }`, item `{ data }`, erros `{ error: { code, message, details? } }` (ou formato padrão definido em WERP-001), erros de validação `422` mapeáveis por campo.
+- **API:** prefixo `/api`, respostas de lista `{ data, meta: { page, pageSize, total } }`, item `{ data }`, erros `{ error: { code, message, details? } }`, erros de validação `422` mapeáveis por campo em `error.details`.
 - **Segurança:** nunca expor credenciais/segredos; toda query de domínio filtrada por tenant; RLS habilitada; validar referências contra o tenant.
 
 ## 5. Fluxo obrigatório para agentes
@@ -141,7 +152,8 @@ npm run lint
 | --- | --- | --- |
 | 2026-12-18 | — | Criação do `CONTEXT.md` e backlog inicial (WERP-001 a WERP-037) com backend Fastify/TS. |
 | 2026-12-18 | — | **Decisão de arquitetura alterada:** backend migrado para **Laravel + Supabase PostgreSQL/Storage + Sanctum**. `architecture.md`, `CONTEXT.md`, README e todos os tickets WERP-001 a WERP-037 foram atualizados. Nenhum ticket de implementação executado ainda; código atual permanece o esqueleto Node/Fastify até WERP-001. |
+| 2026-12-19 | WERP-001 | Bootstrap do Laravel 13 API-only em `apps/api` (rotas em `/api`), `GET /api/health`, envelope JSON de erros (`ApiErrorRenderer`), CORS por `FRONTEND_URL`, locale `pt_BR`/timezone `UTC`, `.env.example`, Pint e testes de feature. Removidos esqueleto Node/Fastify e `packages/dynamic-schema`; npm workspaces/scripts e README ajustados. **Validações:** `php artisan test` → 8 testes, 26 asserções, todos passando; `./vendor/bin/pint` → 33 arquivos formatados (PASS); `npm run build` e `npm run lint` → PASS; `npm run format:check` ainda acusa arquivos pré-existentes fora do escopo de WERP-001. |
 
 ## 7. Próximo passo recomendado
 
-Executar **WERP-001** (bootstrap do backend Laravel substituindo o esqueleto Node/Fastify), seguindo a ordem do backlog em [`scrum/tickets/README.md`](./scrum/tickets/README.md).
+Executar **WERP-002** (configuração do PostgreSQL do Supabase/Neon e ambiente de dados no Laravel), seguindo a ordem do backlog em [`scrum/tickets/README.md`](./scrum/tickets/README.md).
