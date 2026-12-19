@@ -50,6 +50,7 @@ final class DbCheck extends Command
             ['Host', $this->hostLabel($config)],
             ['Banco', (string) $connection->getDatabaseName()],
             ['SELECT 1', 'OK'],
+            ['SSL configurado', (string) ($config['sslmode'] ?? 'n/d')],
         ];
 
         foreach ($this->diagnostics($connection, $driver) as $label => $value) {
@@ -115,7 +116,7 @@ final class DbCheck extends Command
             'Schema atual' => $this->scalar($connection, 'select current_schema()') ?? 'n/d',
             'search_path' => $this->scalar($connection, 'show search_path') ?? 'n/d',
             'Timezone' => $this->scalar($connection, 'show timezone') ?? 'n/d',
-            'SSL' => $ssl === null ? 'n/d' : ($ssl === 'on' || $ssl === 't' || $ssl === '1' ? 'ativo' : 'inativo'),
+            'SSL no backend' => $ssl === null ? 'n/d' : ($ssl === 'on' || $ssl === 't' || $ssl === '1' ? 'ativo' : 'inativo'),
         ];
     }
 

@@ -14,6 +14,7 @@ class DbCheckCommandTest extends TestCase
         $this->artisan('werp:db-check')
             ->expectsOutputToContain('sqlite')
             ->expectsOutputToContain('SELECT 1')
+            ->expectsOutputToContain('SSL configurado')
             ->expectsOutputToContain('Conexão verificada com sucesso.')
             ->assertExitCode(0);
     }
