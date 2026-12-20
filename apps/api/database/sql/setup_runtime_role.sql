@@ -10,7 +10,13 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'werp_app') THEN
         CREATE ROLE werp_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
     ELSE
-        ALTER ROLE werp_app WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+        BEGIN
+            ALTER ROLE werp_app WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+        EXCEPTION WHEN insufficient_privilege THEN
+            -- Em bancos gerenciados (ex.: Supabase), a role proprietária pode não ter
+            -- permissão para alterar atributos da role existente; os grants abaixo seguem valendo.
+            RAISE NOTICE 'Role werp_app já existe; sem permissão para ALTER ROLE neste ambiente (atributos atuais preservados).';
+        END;
     END IF;
 END
 $$;
@@ -19,12 +25,18 @@ $$;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 GRANT USAGE ON SCHEMA public TO werp_app;
 
--- DML nas tabelas de núcleo (RLS continua filtrando as linhas por tenant).
+-- DML nas tabelas de núcleo e nos cadastros base (RLS continua filtrando as linhas por tenant).
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
     tenants,
     users,
     tenant_module_settings,
-    audit_log
+    audit_log,
+    companies,
+    projects,
+    welders,
+    inspectors,
+    equipments,
+    consumables
 TO werp_app;
 
 -- Tokens Sanctum (WERP-005): sem RLS (lookup do token acontece antes do TenantContext).

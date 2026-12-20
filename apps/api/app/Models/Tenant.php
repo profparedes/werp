@@ -46,6 +46,54 @@ class Tenant extends Model
     }
 
     /**
+     * @return HasMany<Company, $this>
+     */
+    public function companies(): HasMany
+    {
+        return $this->hasMany(Company::class);
+    }
+
+    /**
+     * @return HasMany<Project, $this>
+     */
+    public function projects(): HasMany
+    {
+        return $this->hasMany(Project::class);
+    }
+
+    /**
+     * @return HasMany<Welder, $this>
+     */
+    public function welders(): HasMany
+    {
+        return $this->hasMany(Welder::class);
+    }
+
+    /**
+     * @return HasMany<Inspector, $this>
+     */
+    public function inspectors(): HasMany
+    {
+        return $this->hasMany(Inspector::class);
+    }
+
+    /**
+     * @return HasMany<Equipment, $this>
+     */
+    public function equipments(): HasMany
+    {
+        return $this->hasMany(Equipment::class);
+    }
+
+    /**
+     * @return HasMany<Consumable, $this>
+     */
+    public function consumables(): HasMany
+    {
+        return $this->hasMany(Consumable::class);
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

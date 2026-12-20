@@ -21,7 +21,18 @@ class RlsMigrationTest extends TestCase
             $this->markTestSkipped('As policies de RLS só são criadas no PostgreSQL; os testes padrão usam SQLite.');
         }
 
-        foreach (['tenants', 'users', 'tenant_module_settings', 'audit_log'] as $table) {
+        foreach ([
+            'tenants',
+            'users',
+            'tenant_module_settings',
+            'audit_log',
+            'companies',
+            'projects',
+            'welders',
+            'inspectors',
+            'equipments',
+            'consumables',
+        ] as $table) {
             $relation = DB::selectOne(
                 'select relrowsecurity from pg_class where relname = ? and relnamespace = ?::regnamespace',
                 [$table, 'public']

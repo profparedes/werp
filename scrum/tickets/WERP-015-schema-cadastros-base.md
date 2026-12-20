@@ -39,12 +39,12 @@ Criar as migrations, policies RLS e models Eloquent dos módulos de cadastro bas
 
 ## Critérios de aceite
 
-- [ ] As 6 tabelas existem via migrations com FKs, defaults, timestamps, soft delete e RLS.
-- [ ] Campos obrigatórios do catálogo estão representados e tipados.
-- [ ] Uniques e índices essenciais definidos.
-- [ ] Models com UUID, tenant scope, SoftDeletes, casts e relacionamentos funcionando.
-- [ ] Testes básicos e Pint passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] As 6 tabelas existem via migrations com FKs, defaults, timestamps, soft delete e RLS.
+- [x] Campos obrigatórios do catálogo estão representados e tipados.
+- [x] Uniques e índices essenciais definidos.
+- [x] Models com UUID, tenant scope, SoftDeletes, casts e relacionamentos funcionando.
+- [x] Testes básicos e Pint passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 
