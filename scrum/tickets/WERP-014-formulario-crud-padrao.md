@@ -37,12 +37,12 @@ Criar um componente reutilizável de formulário (em dialog/drawer) para criar e
 
 ## Critérios de aceite
 
-- [ ] Formulário renderiza campos dinamicamente a partir da definição do módulo retornada pela API.
-- [ ] Campos em `hiddenColumns` não são exibidos nem enviados.
-- [ ] Validação básica e erros `422` da API aparecem nos campos corretos.
-- [ ] Suporta criação e edição com estados de loading/erro.
-- [ ] `npm run build` e `npm run lint` passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Formulário renderiza campos dinamicamente a partir da definição do módulo retornada pela API.
+- [x] Campos em `hiddenColumns` não são exibidos nem enviados.
+- [x] Validação básica e erros `422` da API aparecem nos campos corretos.
+- [x] Suporta criação e edição com estados de loading/erro.
+- [x] `npm run build` e `npm run lint` passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 
