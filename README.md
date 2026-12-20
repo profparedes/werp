@@ -4,7 +4,7 @@
 
 Instead of asking customers to build custom tables from scratch, WERP ships with a catalog of predefined welding-domain modules. Each tenant (company) can enable only the modules it needs, hide optional columns to keep the interface clean, and attach certificates, reports, and other files to any record through a built-in **File Center**.
 
-> **Project status:** **WERP-007 is complete.** The backend under `apps/api` is a **Laravel (PHP 8.3+)** API-only application with PostgreSQL connections for runtime (`pgsql`) and migrations (`pgsql_migration`), the core multi-tenant schema and Eloquent models (`tenants`, `users`, `tenant_module_settings`, `audit_log`), PostgreSQL RLS policies, `TenantContext`, `BelongsToTenant`, `AuditService`, Sanctum token authentication (`POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`) with tenant middleware and login rate limiting, the restricted `SECURITY DEFINER` auth lookup functions, the official static catalog of the 12 welding modules (`GET /api/catalog`) with a matching TypeScript contract in `packages/shared-types`, per-tenant module/column settings (`GET /api/settings/modules`, `PUT /api/settings/modules/{moduleKey}`, `PUT /api/settings/modules`) with admin-only writes and auditing, and `php artisan werp:db-check`. The frontend remains a **React 19 + Vite** placeholder under `apps/web`. The next step is **WERP-008** (frontend: Tailwind CSS, Shadcn/UI and visual tokens). See [`CONTEXT.md`](./CONTEXT.md) and [`architecture.md`](./architecture.md) for the full architecture and backlog.
+> **Project status:** **WERP-008 is complete.** The backend under `apps/api` is a **Laravel (PHP 8.3+)** API-only application with PostgreSQL connections for runtime (`pgsql`) and migrations (`pgsql_migration`), the core multi-tenant schema and Eloquent models (`tenants`, `users`, `tenant_module_settings`, `audit_log`), PostgreSQL RLS policies, `TenantContext`, `BelongsToTenant`, `AuditService`, Sanctum token authentication (`POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`) with tenant middleware and login rate limiting, the restricted `SECURITY DEFINER` auth lookup functions, the official static catalog of the 12 welding modules (`GET /api/catalog`) with a matching TypeScript contract in `packages/shared-types`, per-tenant module/column settings (`GET /api/settings/modules`, `PUT /api/settings/modules/{moduleKey}`, `PUT /api/settings/modules`) with admin-only writes and auditing, and `php artisan werp:db-check`. The frontend under `apps/web` is a **React 19 + TypeScript 6 + Vite 8** application with **Tailwind CSS v4**, **Shadcn/UI** components (`Button`, `Input`, `Card`, `Badge`, `Dialog`, `Sheet`) and light/dark design tokens. The next step is **WERP-009** (frontend: routing, TanStack Query, Zustand and HTTP client). See [`CONTEXT.md`](./CONTEXT.md) and [`architecture.md`](./architecture.md) for the full architecture and backlog.
 
 ## Table of Contents
 
@@ -63,7 +63,7 @@ The repository now contains the foundation created by WERP-001:
 | ------------------- | ----------------------------------------------------------------------------------------------- |
 | **Monorepo**        | npm workspaces for the frontend (`apps/web`, `packages/*`) + Composer-managed API in `apps/api` |
 | **API**             | Laravel (PHP 8.3+) API-only, routes under `/api`, JSON error envelope, CORS by `FRONTEND_URL`   |
-| **Web**             | React 19 + TypeScript 6 + Vite 8 (placeholder page)                                             |
+| **Web**             | React 19 + TypeScript 6 + Vite 8 + Tailwind CSS v4 + Shadcn/UI (base components and tokens)   |
 | **Shared packages** | TypeScript workspace package `@werp/shared-types`                                               |
 | **Code quality**    | PHPUnit + Laravel Pint (API); ESLint 9 (flat config) + Prettier + TypeScript strict mode (web)  |
 
@@ -203,7 +203,7 @@ The backlog is organized into 37 tickets (`WERP-001` through `WERP-037`) under [
 4. **File Center:** folder schema, object storage and signed URLs, file API, file explorer page, inline attachments/PDF drawer, linked-record navigation, quotas, and deletion rules.
 5. **Operations and delivery:** expiration alerts via cron, Data Book export, deployment/CI/observability, and final demo polish and smoke tests.
 
-See [`CONTEXT.md`](./CONTEXT.md) for the current state and the next recommended step (currently **WERP-008**).
+See [`CONTEXT.md`](./CONTEXT.md) for the current state and the next recommended step (currently **WERP-009**).
 
 ## Documentation
 

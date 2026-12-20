@@ -34,12 +34,12 @@ Preparar a base visual profissional do front-end com Tailwind CSS, Shadcn/UI e t
 
 ## Critérios de aceite
 
-- [ ] Tailwind e utilitários funcionando no `vite build`.
-- [ ] Shadcn/UI configurado com alias `@/` e componentes base em `components/ui`.
-- [ ] Tema visual definido via tokens, com aparência limpa e corporativa.
-- [ ] Página inicial renderiza sem estilos quebrados.
-- [ ] `npm run build` e `npm run lint` passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Tailwind e utilitários funcionando no `vite build`.
+- [x] Shadcn/UI configurado com alias `@/` e componentes base em `components/ui`.
+- [x] Tema visual definido via tokens, com aparência limpa e corporativa.
+- [x] Página inicial renderiza sem estilos quebrados.
+- [x] `npm run build` e `npm run lint` passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 
