@@ -1,7 +1,10 @@
-import { Flame } from "lucide-react";
-import { Link, NavLink, Outlet } from "react-router";
+import { useState } from "react";
+import { Flame, Loader2, LogOut } from "lucide-react";
+import { Link, NavLink, Outlet, useNavigate } from "react-router";
 
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/store/auth-store";
 
 const navigation = [
   { to: "/", label: "Início" },
@@ -10,6 +13,23 @@ const navigation = [
 ];
 
 export function RootLayout() {
+  const navigate = useNavigate();
+  const user = useAuthStore((state) => state.user);
+  const tenant = useAuthStore((state) => state.tenant);
+  const signOut = useAuthStore((state) => state.signOut);
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function handleSignOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await signOut();
+    } finally {
+      setSigningOut(false);
+      navigate("/entrar", { replace: true });
+    }
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="border-b bg-card">
@@ -42,12 +62,30 @@ export function RootLayout() {
                 {item.label}
               </NavLink>
             ))}
-            <NavLink
-              to="/entrar"
-              className="ml-2 rounded-md border px-3 py-1.5 font-medium text-foreground transition-colors hover:bg-secondary"
-            >
-              Entrar
-            </NavLink>
+
+            {/* Botão provisório de logout; será centralizado no AppShell em WERP-011. */}
+            <div className="ml-2 flex items-center gap-3 border-l pl-3">
+              {user && (
+                <div className="hidden text-right text-xs leading-tight sm:block">
+                  <div className="font-medium text-foreground">{user.name}</div>
+                  {tenant && <div className="text-muted-foreground">{tenant.name}</div>}
+                </div>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void handleSignOut()}
+                disabled={signingOut}
+              >
+                {signingOut ? (
+                  <Loader2 className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <LogOut aria-hidden="true" />
+                )}
+                Sair
+              </Button>
+            </div>
           </nav>
         </div>
       </header>

@@ -38,13 +38,13 @@ Implementar autenticação no front-end usando os endpoints Laravel Sanctum (`/a
 
 ## Critérios de aceite
 
-- [ ] `/entrar` permite login com e-mail/senha via API Laravel.
-- [ ] Rotas internas redirecionam para `/entrar` quando sem sessão.
-- [ ] Sessão persiste após reload e token é enviado nas requisições da API.
-- [ ] Logout revoga token na API, limpa sessão/cache e redireciona para `/entrar`.
-- [ ] Erros de login (credenciais inválidas, usuário inativo, validação) são exibidos claramente.
-- [ ] `npm run build` e `npm run lint` passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] `/entrar` permite login com e-mail/senha via API Laravel.
+- [x] Rotas internas redirecionam para `/entrar` quando sem sessão.
+- [x] Sessão persiste após reload e token é enviado nas requisições da API.
+- [x] Logout revoga token na API, limpa sessão/cache e redireciona para `/entrar`.
+- [x] Erros de login (credenciais inválidas, usuário inativo, validação) são exibidos claramente.
+- [x] `npm run build` e `npm run lint` passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 
