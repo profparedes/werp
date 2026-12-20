@@ -24,6 +24,13 @@ class CatalogEndpointTest extends TestCase
             ]);
     }
 
+    public function test_catalog_endpoint_returns_json_401_even_without_accept_header(): void
+    {
+        $this->get('/api/catalog')
+            ->assertUnauthorized()
+            ->assertJsonPath('error.code', 'UNAUTHENTICATED');
+    }
+
     public function test_authenticated_user_receives_the_full_catalog(): void
     {
         $user = User::factory()->create();
