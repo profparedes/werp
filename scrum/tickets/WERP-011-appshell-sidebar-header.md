@@ -34,12 +34,12 @@ Criar o layout autenticado principal (`AppShell`) com sidebar gerada dinamicamen
 
 ## Critérios de aceite
 
-- [ ] Sidebar exibe apenas módulos habilitados para o tenant.
-- [ ] Layout funciona em desktop e mobile, com navegação ativa destacada.
-- [ ] Header mostra tenant/usuário e permite logout.
-- [ ] Configurações ficam restritas a admin (ou escondidas para não-admin).
-- [ ] `npm run build` e `npm run lint` passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Sidebar exibe apenas módulos habilitados para o tenant.
+- [x] Layout funciona em desktop e mobile, com navegação ativa destacada.
+- [x] Header mostra tenant/usuário e permite logout.
+- [x] Configurações ficam restritas a admin (ou escondidas para não-admin).
+- [x] `npm run build` e `npm run lint` passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

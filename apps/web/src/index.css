@@ -47,7 +47,7 @@
   --chart-4: oklch(0.58 0.16 152);
   --chart-5: oklch(0.6 0.19 25);
 
-  /* Sidebar (preparação para WERP-011) */
+  /* Sidebar do AppShell (WERP-011) */
   --sidebar: oklch(0.99 0.003 250);
   --sidebar-foreground: oklch(0.21 0.03 256);
   --sidebar-primary: oklch(0.38 0.12 253);
