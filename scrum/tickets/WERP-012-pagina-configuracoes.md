@@ -35,12 +35,12 @@ Implementar a página `/configuracoes` onde o administrador ativa/desativa módu
 
 ## Critérios de aceite
 
-- [ ] Admin consegue ativar/desativar cada módulo e salvar.
-- [ ] Admin consegue ocultar/exibir colunas opcionais; obrigatórias não são ocultáveis.
-- [ ] Sidebar reflete alterações após salvar (cache invalidado).
-- [ ] Erros da API são exibidos de forma clara.
-- [ ] `npm run build` e `npm run lint` passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Admin consegue ativar/desativar cada módulo e salvar.
+- [x] Admin consegue ocultar/exibir colunas opcionais; obrigatórias não são ocultáveis.
+- [x] Sidebar reflete alterações após salvar (cache invalidado).
+- [x] Erros da API são exibidos de forma clara.
+- [x] `npm run build` e `npm run lint` passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 
