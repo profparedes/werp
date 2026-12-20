@@ -38,12 +38,12 @@ Criar a infraestrutura do front-end: React Router, TanStack Query, Zustand, clie
 
 ## Critérios de aceite
 
-- [ ] Rotas placeholder funcionam com React Router.
-- [ ] TanStack Query e Zustand configurados.
-- [ ] Cliente HTTP tipado com tratamento de erros Laravel (`error` envelope e `422` por campo) e token Bearer.
-- [ ] `VITE_API_URL` documentada em `.env.example`.
-- [ ] `npm run build` e `npm run lint` passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Rotas placeholder funcionam com React Router.
+- [x] TanStack Query e Zustand configurados.
+- [x] Cliente HTTP tipado com tratamento de erros Laravel (`error` envelope e `422` por campo) e token Bearer.
+- [x] `VITE_API_URL` documentada em `.env.example`.
+- [x] `npm run build` e `npm run lint` passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 
