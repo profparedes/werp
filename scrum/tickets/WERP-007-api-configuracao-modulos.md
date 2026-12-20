@@ -37,12 +37,12 @@ Expor endpoints autenticados Laravel para o tenant consultar e atualizar quais m
 
 ## Critérios de aceite
 
-- [ ] `GET /api/settings/modules` retorna os 12 módulos com estado efetivo do tenant.
-- [ ] Atualização persiste em `tenant_module_settings` e gera auditoria.
-- [ ] Tentativa de ocultar coluna obrigatória ou inexistente retorna `422`.
-- [ ] Usuário não-admin recebe `403` ao tentar alterar configurações.
-- [ ] Testes de feature e Pint passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] `GET /api/settings/modules` retorna os 12 módulos com estado efetivo do tenant.
+- [x] Atualização persiste em `tenant_module_settings` e gera auditoria.
+- [x] Tentativa de ocultar coluna obrigatória ou inexistente retorna `422`.
+- [x] Usuário não-admin recebe `403` ao tentar alterar configurações.
+- [x] Testes de feature e Pint passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

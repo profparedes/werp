@@ -2,9 +2,12 @@
 
 namespace App\Providers;
 
+use App\Enums\UserRole;
+use App\Models\User;
 use App\Services\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -29,6 +32,10 @@ class AppServiceProvider extends ServiceProvider
             $key = $email !== '' ? $email.'|'.$request->ip() : (string) $request->ip();
 
             return Limit::perMinute(5)->by($key);
+        });
+
+        Gate::define('manage-module-settings', static function (User $user): bool {
+            return $user->role === UserRole::Admin;
         });
     }
 }
