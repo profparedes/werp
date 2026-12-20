@@ -4,7 +4,7 @@
 
 Instead of asking customers to build custom tables from scratch, WERP ships with a catalog of predefined welding-domain modules. Each tenant (company) can enable only the modules it needs, hide optional columns to keep the interface clean, and attach certificates, reports, and other files to any record through a built-in **File Center**.
 
-> **Project status:** **WERP-005 is complete.** The backend under `apps/api` is a **Laravel (PHP 8.3+)** API-only application with PostgreSQL connections for runtime (`pgsql`) and migrations (`pgsql_migration`), the core multi-tenant schema and Eloquent models (`tenants`, `users`, `tenant_module_settings`, `audit_log`), PostgreSQL RLS policies, `TenantContext`, `BelongsToTenant`, `AuditService`, Sanctum token authentication (`POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`) with tenant middleware and login rate limiting, the restricted `SECURITY DEFINER` auth lookup functions and `php artisan werp:db-check`. The frontend remains a **React 19 + Vite** placeholder under `apps/web`. The next step is **WERP-006** (official module/column catalog in Laravel and TypeScript contract). See [`CONTEXT.md`](./CONTEXT.md) and [`architecture.md`](./architecture.md) for the full architecture and backlog.
+> **Project status:** **WERP-006 is complete.** The backend under `apps/api` is a **Laravel (PHP 8.3+)** API-only application with PostgreSQL connections for runtime (`pgsql`) and migrations (`pgsql_migration`), the core multi-tenant schema and Eloquent models (`tenants`, `users`, `tenant_module_settings`, `audit_log`), PostgreSQL RLS policies, `TenantContext`, `BelongsToTenant`, `AuditService`, Sanctum token authentication (`POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`) with tenant middleware and login rate limiting, the restricted `SECURITY DEFINER` auth lookup functions, the official static catalog of the 12 welding modules (`GET /api/catalog`) with a matching TypeScript contract in `packages/shared-types`, and `php artisan werp:db-check`. The frontend remains a **React 19 + Vite** placeholder under `apps/web`. The next step is **WERP-007** (module/column configuration API per tenant). See [`CONTEXT.md`](./CONTEXT.md) and [`architecture.md`](./architecture.md) for the full architecture and backlog.
 
 ## Table of Contents
 
@@ -203,7 +203,7 @@ The backlog is organized into 37 tickets (`WERP-001` through `WERP-037`) under [
 4. **File Center:** folder schema, object storage and signed URLs, file API, file explorer page, inline attachments/PDF drawer, linked-record navigation, quotas, and deletion rules.
 5. **Operations and delivery:** expiration alerts via cron, Data Book export, deployment/CI/observability, and final demo polish and smoke tests.
 
-See [`CONTEXT.md`](./CONTEXT.md) for the current state and the next recommended step (currently **WERP-006**).
+See [`CONTEXT.md`](./CONTEXT.md) for the current state and the next recommended step (currently **WERP-007**).
 
 ## Documentation
 
