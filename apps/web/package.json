@@ -14,6 +14,7 @@
     "@radix-ui/react-slot": "^1.5.4",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.108.9",
+    "@tanstack/react-table": "^8.21.3",
     "@werp/shared-types": "*",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

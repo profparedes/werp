@@ -40,12 +40,12 @@ Criar a tabela genérica do sistema com TanStack Table v8, preparada para os mó
 
 ## Critérios de aceite
 
-- [ ] `DataTable` é reutilizável e tipado com generics.
-- [ ] Busca, ordenação, paginação e `columnVisibility` controlada funcionam.
-- [ ] Estados de loading, vazio e erro são suportados.
-- [ ] Layout funcional em telas menores.
-- [ ] `npm run build` e `npm run lint` passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] `DataTable` é reutilizável e tipado com generics.
+- [x] Busca, ordenação, paginação e `columnVisibility` controlada funcionam.
+- [x] Estados de loading, vazio e erro são suportados.
+- [x] Layout funcional em telas menores.
+- [x] `npm run build` e `npm run lint` passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 
