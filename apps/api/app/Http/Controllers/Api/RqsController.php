@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Api\Concerns\AppliesDateRangeFilters;
+use App\Http\Requests\Rqs\StoreRqsRequest;
+use App\Http\Requests\Rqs\UpdateRqsRequest;
+use App\Http\Resources\RqsResource;
+use App\Models\Rqs;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
+
+/**
+ * CRUD do módulo RQS (`/api/rqs`).
+ */
+final class RqsController extends BaseCrudController
+{
+    use AppliesDateRangeFilters;
+
+    protected function modelClass(): string
+    {
+        return Rqs::class;
+    }
+
+    protected function resourceClass(): string
+    {
+        return RqsResource::class;
+    }
+
+    protected function storeRequestClass(): string
+    {
+        return StoreRqsRequest::class;
+    }
+
+    protected function updateRequestClass(): string
+    {
+        return UpdateRqsRequest::class;
+    }
+
+    protected function searchableColumns(): array
+    {
+        return ['code'];
+    }
+
+    protected function filterableColumns(): array
+    {
+        return [
+            'welder_id' => 'welder_id',
+            'status' => 'status',
+            'process' => 'process',
+            'standard' => 'standard',
+            'position' => 'position',
+        ];
+    }
+
+    protected function sortableColumns(): array
+    {
+        return [
+            'welder_id',
+            'code',
+            'process',
+            'standard',
+            'position',
+            'issue_date',
+            'expiration_date',
+            'status',
+            'created_at',
+            'updated_at',
+        ];
+    }
+
+    protected function defaultSortColumn(): string
+    {
+        return 'code';
+    }
+
+    protected function defaultSortDirection(): string
+    {
+        return 'asc';
+    }
+
+    protected function applyFilters(Builder $query, Request $request): void
+    {
+        parent::applyFilters($query, $request);
+
+        $this->applyDateRangeFilter($query, $request, 'expiration_from', 'expiration_to', 'expiration_date');
+    }
+}

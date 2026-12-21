@@ -42,13 +42,13 @@ Implementar no Laravel os CRUDs dos documentos técnicos `rqs`, `rqps`, `eps` e 
 
 ## Critérios de aceite
 
-- [ ] Rotas CRUD funcionam para os 4 módulos com autenticação/tenant.
-- [ ] Vínculos inválidos ou de outro tenant retornam `422`/`404` sem vazamento de dados.
-- [ ] Códigos duplicados retornam erro de conflito/validação documentado.
-- [ ] Exclusão com dependentes retorna `409` quando aplicável.
-- [ ] Filtros essenciais funcionam.
-- [ ] Testes de feature e Pint passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Rotas CRUD funcionam para os 4 módulos com autenticação/tenant.
+- [x] Vínculos inválidos ou de outro tenant retornam `422`/`404` sem vazamento de dados.
+- [x] Códigos duplicados retornam erro de conflito/validação documentado.
+- [x] Exclusão com dependentes retorna `409` quando aplicável.
+- [x] Filtros essenciais funcionam.
+- [x] Testes de feature e Pint passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

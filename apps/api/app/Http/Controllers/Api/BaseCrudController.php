@@ -123,6 +123,12 @@ abstract class BaseCrudController extends Controller
         return (new $modelClass)->getTable();
     }
 
+    /**
+     * Validação de dependentes antes do soft delete (ex.: documentos que não
+     * podem ser excluídos enquanto tiverem registros vinculados ativos).
+     */
+    protected function beforeDestroy(Model $record): void {}
+
     public function index(Request $request): JsonResponse
     {
         $this->ensureTenantContext();
@@ -238,6 +244,7 @@ abstract class BaseCrudController extends Controller
         $this->ensureTenantContext();
         $record = $this->findRecord($id);
         Gate::authorize('delete', $record);
+        $this->beforeDestroy($record);
 
         $before = $this->snapshot($record);
 
