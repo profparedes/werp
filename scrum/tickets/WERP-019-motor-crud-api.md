@@ -40,12 +40,12 @@ Construir uma camada reutilizável e idiomática no Laravel para os CRUDs dos m�
 
 ## Critérios de aceite
 
-- [ ] Camada base de CRUD reutilizável, tipada e testável em Laravel.
-- [ ] Listagem com paginação/busca/filtros/ordenação seguras.
-- [ ] Tenant, soft delete, validação, erros e auditoria aplicados de forma centralizada.
-- [ ] Autorização por perfil via Policies/Gates aplicada.
-- [ ] Teste de feature da camada base e Pint passam.
-- [ ] `CONTEXT.md` atualizado com o contrato.
+- [x] Camada base de CRUD reutilizável, tipada e testável em Laravel.
+- [x] Listagem com paginação/busca/filtros/ordenação seguras.
+- [x] Tenant, soft delete, validação, erros e auditoria aplicados de forma centralizada.
+- [x] Autorização por perfil via Policies/Gates aplicada.
+- [x] Teste de feature da camada base e Pint passam.
+- [x] `CONTEXT.md` atualizado com o contrato.
 
 ## Arquivos/áreas esperadas
 

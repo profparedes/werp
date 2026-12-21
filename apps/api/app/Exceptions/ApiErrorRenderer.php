@@ -6,6 +6,7 @@ namespace App\Exceptions;
 
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,6 +37,14 @@ final class ApiErrorRenderer
 
         $exceptions->render(fn (AuthorizationException $e, Request $request) => self::isApiRequest($request)
             ? self::error('FORBIDDEN', 'Acesso negado.', 403)
+            : null);
+
+        $exceptions->render(fn (ModelNotFoundException $e, Request $request) => self::isApiRequest($request)
+            ? self::error('NOT_FOUND', 'Recurso não encontrado.', 404)
+            : null);
+
+        $exceptions->render(fn (ConflictException $e, Request $request) => self::isApiRequest($request)
+            ? self::error('CONFLICT', $e->getMessage(), 409, $e->details())
             : null);
 
         $exceptions->render(fn (HttpExceptionInterface $e, Request $request) => self::isApiRequest($request)
