@@ -10,7 +10,9 @@ use App\Http\Controllers\Api\EpsController;
 use App\Http\Controllers\Api\EquipmentController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\IeisController;
+use App\Http\Controllers\Api\InspectionController;
 use App\Http\Controllers\Api\InspectorController;
+use App\Http\Controllers\Api\JointController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\RqpsController;
 use App\Http\Controllers\Api\RqsController;
@@ -58,6 +60,10 @@ Route::middleware([EstablishTenantContext::class, 'auth:sanctum', ResolveTenant:
             ->parameters(['eps' => 'id']);
         Route::apiResource('ieis', IeisController::class)
             ->parameters(['ieis' => 'id']);
+        Route::apiResource('joints', JointController::class)
+            ->parameters(['joints' => 'id']);
+        Route::apiResource('inspections', InspectionController::class)
+            ->parameters(['inspections' => 'id']);
 
         Route::prefix('settings')->group(function (): void {
             Route::get('/modules', [SettingsModuleController::class, 'index'])

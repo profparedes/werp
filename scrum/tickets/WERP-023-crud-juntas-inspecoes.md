@@ -38,12 +38,12 @@ Implementar no Laravel os CRUDs de `joints` (Juntas / Mapa de Solda) e `inspecti
 
 ## Critérios de aceite
 
-- [ ] Rotas CRUD funcionam para `joints` e `inspections` com autenticação/tenant.
-- [ ] FKs são validadas contra o tenant e registros deletados são rejeitados.
-- [ ] Uniques e enums retornam erros adequados.
-- [ ] Filtros essenciais funcionam.
-- [ ] Testes de feature e Pint passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Rotas CRUD funcionam para `joints` e `inspections` com autenticação/tenant.
+- [x] FKs são validadas contra o tenant e registros deletados são rejeitados.
+- [x] Uniques e enums retornam erros adequados.
+- [x] Filtros essenciais funcionam.
+- [x] Testes de feature e Pint passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 
