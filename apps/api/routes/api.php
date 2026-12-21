@@ -4,8 +4,11 @@ use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\CatalogController;
+use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\HealthController;
+use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\SettingsModuleController;
+use App\Http\Controllers\Api\WelderController;
 use App\Http\Middleware\EstablishTenantContext;
 use App\Http\Middleware\ResolveTenant;
 use Illuminate\Support\Facades\Route;
@@ -27,6 +30,13 @@ Route::prefix('auth')->group(function (): void {
 Route::middleware([EstablishTenantContext::class, 'auth:sanctum', ResolveTenant::class])
     ->group(function (): void {
         Route::get('/catalog', CatalogController::class)->name('api.catalog');
+
+        Route::apiResource('companies', CompanyController::class)
+            ->parameters(['companies' => 'id']);
+        Route::apiResource('projects', ProjectController::class)
+            ->parameters(['projects' => 'id']);
+        Route::apiResource('welders', WelderController::class)
+            ->parameters(['welders' => 'id']);
 
         Route::prefix('settings')->group(function (): void {
             Route::get('/modules', [SettingsModuleController::class, 'index'])

@@ -40,12 +40,12 @@ Implementar no Laravel os CRUDs dos módulos `companies` (Empresas), `projects` 
 
 ## Critérios de aceite
 
-- [ ] Rotas CRUD funcionam para os 3 módulos com autenticação/tenant.
-- [ ] Validações e regras específicas retornam erros claros no envelope padrão.
-- [ ] Conflito de sinete duplicado em welders retorna erro de conflito/validação documentado.
-- [ ] Filtros/busca configurados funcionam.
-- [ ] Testes de feature e Pint passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Rotas CRUD funcionam para os 3 módulos com autenticação/tenant.
+- [x] Validações e regras específicas retornam erros claros no envelope padrão.
+- [x] Conflito de sinete duplicado em welders retorna erro de conflito/validação documentado.
+- [x] Filtros/busca configurados funcionam.
+- [x] Testes de feature e Pint passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 
