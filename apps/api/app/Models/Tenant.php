@@ -126,6 +126,22 @@ class Tenant extends Model
     }
 
     /**
+     * @return HasMany<Joint, $this>
+     */
+    public function joints(): HasMany
+    {
+        return $this->hasMany(Joint::class);
+    }
+
+    /**
+     * @return HasMany<Inspection, $this>
+     */
+    public function inspections(): HasMany
+    {
+        return $this->hasMany(Inspection::class);
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

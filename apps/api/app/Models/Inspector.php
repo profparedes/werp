@@ -8,6 +8,7 @@ use App\Enums\InspectionType;
 use App\Enums\InspectorCertificationLevel;
 use App\Enums\InspectorStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'tenant_id',
@@ -21,6 +22,14 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 ])]
 class Inspector extends DomainModel
 {
+    /**
+     * @return HasMany<Inspection, $this>
+     */
+    public function inspections(): HasMany
+    {
+        return $this->hasMany(Inspection::class);
+    }
+
     /**
      * @return array<string, string>
      */

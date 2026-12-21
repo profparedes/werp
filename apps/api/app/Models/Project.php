@@ -39,6 +39,14 @@ class Project extends DomainModel
     }
 
     /**
+     * @return HasMany<Joint, $this>
+     */
+    public function joints(): HasMany
+    {
+        return $this->hasMany(Joint::class);
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

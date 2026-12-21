@@ -38,12 +38,12 @@ Criar migrations, policies RLS e models Eloquent de rastreabilidade `joints` (Ju
 
 ## Critérios de aceite
 
-- [ ] Tabelas `joints` e `inspections` criadas com FKs, checks e RLS.
-- [ ] Constraints de integridade e unicidade adequadas.
-- [ ] Soft delete e timestamps presentes.
-- [ ] Models com UUID, tenant scope, casts e relacionamentos funcionando.
-- [ ] Testes básicos e Pint passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Tabelas `joints` e `inspections` criadas com FKs, checks e RLS.
+- [x] Constraints de integridade e unicidade adequadas.
+- [x] Soft delete e timestamps presentes.
+- [x] Models com UUID, tenant scope, casts e relacionamentos funcionando.
+- [x] Testes básicos e Pint passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

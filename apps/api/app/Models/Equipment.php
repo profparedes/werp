@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\EquipmentStatus;
 use App\Enums\EquipmentType;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'tenant_id',
@@ -23,6 +24,14 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 class Equipment extends DomainModel
 {
     protected $table = 'equipments';
+
+    /**
+     * @return HasMany<Joint, $this>
+     */
+    public function joints(): HasMany
+    {
+        return $this->hasMany(Joint::class);
+    }
 
     /**
      * @return array<string, string>
