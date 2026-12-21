@@ -5,7 +5,10 @@ use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\CompanyController;
+use App\Http\Controllers\Api\ConsumableController;
+use App\Http\Controllers\Api\EquipmentController;
 use App\Http\Controllers\Api\HealthController;
+use App\Http\Controllers\Api\InspectorController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\SettingsModuleController;
 use App\Http\Controllers\Api\WelderController;
@@ -37,6 +40,12 @@ Route::middleware([EstablishTenantContext::class, 'auth:sanctum', ResolveTenant:
             ->parameters(['projects' => 'id']);
         Route::apiResource('welders', WelderController::class)
             ->parameters(['welders' => 'id']);
+        Route::apiResource('inspectors', InspectorController::class)
+            ->parameters(['inspectors' => 'id']);
+        Route::apiResource('equipments', EquipmentController::class)
+            ->parameters(['equipments' => 'id']);
+        Route::apiResource('consumables', ConsumableController::class)
+            ->parameters(['consumables' => 'id']);
 
         Route::prefix('settings')->group(function (): void {
             Route::get('/modules', [SettingsModuleController::class, 'index'])

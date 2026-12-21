@@ -39,11 +39,11 @@ Implementar no Laravel os CRUDs dos módulos `inspectors` (Inspetores), `equipme
 
 ## Critérios de aceite
 
-- [ ] Rotas CRUD funcionam para os 3 módulos com autenticação/tenant.
-- [ ] Validações e coerência de datas aplicadas.
-- [ ] Busca/filtros essenciais funcionam.
-- [ ] Testes de feature e Pint passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Rotas CRUD funcionam para os 3 módulos com autenticação/tenant.
+- [x] Validações e coerência de datas aplicadas.
+- [x] Busca/filtros essenciais funcionam.
+- [x] Testes de feature e Pint passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 
