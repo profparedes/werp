@@ -37,12 +37,12 @@ Validar todas as migrations (incluindo RLS) em banco limpo e criar seeders/facto
 
 ## Critérios de aceite
 
-- [ ] Migrations aplicam do zero em PostgreSQL limpo sem erros.
-- [ ] RLS habilitada e validada nas tabelas de núcleo e domínio.
-- [ ] Seed cria tenant demo com dados realistas e relacionados, com reset/idempotência documentada.
-- [ ] Credenciais demo e forma de login documentadas no `CONTEXT.md`.
-- [ ] Testes de seed (se viável no ambiente de testes) e Pint passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Migrations aplicam do zero em PostgreSQL limpo sem erros.
+- [x] RLS habilitada e validada nas tabelas de núcleo e domínio.
+- [x] Seed cria tenant demo com dados realistas e relacionados, com reset/idempotência documentada.
+- [x] Credenciais demo e forma de login documentadas no `CONTEXT.md`.
+- [x] Testes de seed (se viável no ambiente de testes) e Pint passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

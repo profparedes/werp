@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
@@ -11,6 +13,6 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Seed de demonstração será implementado no WERP-027.
+        $this->call(DemoSeeder::class);
     }
 }
