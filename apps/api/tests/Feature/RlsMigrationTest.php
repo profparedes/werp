@@ -32,6 +32,10 @@ class RlsMigrationTest extends TestCase
             'inspectors',
             'equipments',
             'consumables',
+            'rqs',
+            'rqps',
+            'eps',
+            'ieis',
         ] as $table) {
             $relation = DB::selectOne(
                 'select relrowsecurity from pg_class where relname = ? and relnamespace = ?::regnamespace',

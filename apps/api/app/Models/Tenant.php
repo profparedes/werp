@@ -94,6 +94,38 @@ class Tenant extends Model
     }
 
     /**
+     * @return HasMany<Rqs, $this>
+     */
+    public function rqs(): HasMany
+    {
+        return $this->hasMany(Rqs::class);
+    }
+
+    /**
+     * @return HasMany<Rqps, $this>
+     */
+    public function rqps(): HasMany
+    {
+        return $this->hasMany(Rqps::class);
+    }
+
+    /**
+     * @return HasMany<Eps, $this>
+     */
+    public function eps(): HasMany
+    {
+        return $this->hasMany(Eps::class);
+    }
+
+    /**
+     * @return HasMany<Ieis, $this>
+     */
+    public function ieis(): HasMany
+    {
+        return $this->hasMany(Ieis::class);
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

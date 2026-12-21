@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\ProjectStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'tenant_id',
@@ -27,6 +28,14 @@ class Project extends DomainModel
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    /**
+     * @return HasMany<Ieis, $this>
+     */
+    public function ieis(): HasMany
+    {
+        return $this->hasMany(Ieis::class);
     }
 
     /**

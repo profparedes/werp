@@ -25,7 +25,7 @@ $$;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 GRANT USAGE ON SCHEMA public TO werp_app;
 
--- DML nas tabelas de núcleo e nos cadastros base (RLS continua filtrando as linhas por tenant).
+-- DML nas tabelas de núcleo, cadastros base e documentos técnicos (RLS continua filtrando as linhas por tenant).
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
     tenants,
     users,
@@ -36,7 +36,11 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
     welders,
     inspectors,
     equipments,
-    consumables
+    consumables,
+    rqs,
+    rqps,
+    eps,
+    ieis
 TO werp_app;
 
 -- Tokens Sanctum (WERP-005): sem RLS (lookup do token acontece antes do TenantContext).

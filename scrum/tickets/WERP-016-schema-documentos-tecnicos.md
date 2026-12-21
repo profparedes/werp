@@ -36,12 +36,12 @@ Criar as migrations, policies RLS e models Eloquent dos documentos técnicos de 
 
 ## Critérios de aceite
 
-- [ ] As 4 tabelas existem com FKs, constraints e RLS coerentes.
-- [ ] Soft delete e timestamps presentes em todas.
-- [ ] Uniques por tenant definidos para códigos.
-- [ ] Models com tenant scope, SoftDeletes, casts e relacionamentos funcionando.
-- [ ] Testes básicos e Pint passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] As 4 tabelas existem com FKs, constraints e RLS coerentes.
+- [x] Soft delete e timestamps presentes em todas.
+- [x] Uniques por tenant definidos para códigos.
+- [x] Models com tenant scope, SoftDeletes, casts e relacionamentos funcionando.
+- [x] Testes básicos e Pint passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

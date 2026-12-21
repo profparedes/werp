@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Enums\RqsStatus;
+use App\Enums\WeldingPosition;
+use App\Enums\WeldingProcess;
+use App\Enums\WeldingStandard;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+#[Fillable([
+    'tenant_id',
+    'welder_id',
+    'code',
+    'process',
+    'standard',
+    'position',
+    'thickness_range',
+    'diameter_range',
+    'issue_date',
+    'expiration_date',
+    'status',
+    'notes',
+])]
+class Rqs extends DomainModel
+{
+    protected $table = 'rqs';
+
+    /**
+     * @return BelongsTo<Welder, $this>
+     */
+    public function welder(): BelongsTo
+    {
+        return $this->belongsTo(Welder::class);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'process' => WeldingProcess::class,
+            'standard' => WeldingStandard::class,
+            'position' => WeldingPosition::class,
+            'issue_date' => 'date:Y-m-d',
+            'expiration_date' => 'date:Y-m-d',
+            'status' => RqsStatus::class,
+        ];
+    }
+}
