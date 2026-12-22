@@ -4,7 +4,9 @@ import type { ModuleDefinition } from "@werp/shared-types";
 import { api } from "@/lib/api";
 import {
   moduleListQuery,
+  moduleRecordPath,
   moduleResourcePath,
+  type ModuleItemResponse,
   type ModuleListParams,
   type ModuleListResponse,
 } from "@/lib/module-endpoints";
@@ -28,5 +30,27 @@ export function useModuleList(
         query: moduleListQuery(params),
       }),
     placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * Carrega um registro específico do módulo (`GET /api/<recurso>/{id}`).
+ *
+ * Usado pelo atalho de referências (`?record=<id>`) para abrir o registro
+ * relacionado direto no formulário de edição (ou filtrar a listagem para
+ * perfis somente leitura).
+ */
+export function useModuleRecord(
+  module: Pick<ModuleDefinition, "key" | "api_endpoint">,
+  id: string | null | undefined,
+) {
+  const normalizedId = id?.trim() ?? "";
+
+  return useQuery({
+    queryKey: queryKeys.modules.detail(module.key, normalizedId),
+    queryFn: async (): Promise<ModuleItemResponse> =>
+      api.get<ModuleItemResponse>(moduleRecordPath(module, normalizedId)),
+    enabled: normalizedId.length > 0,
+    staleTime: 60_000,
   });
 }

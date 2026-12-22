@@ -22,6 +22,7 @@ import { Switch } from "@/components/ui/switch";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
+import { ReferenceSelect } from "./ReferenceSelect";
 import {
   buildModuleFormPayload,
   formFieldMessage,
@@ -52,9 +53,10 @@ export interface ModuleFormDialogProps {
   /** Valores iniciais para edição (ex.: registro carregado da API). */
   initialValues?: ModuleFormInitialValues;
   /**
-   * Opções para colunas `reference` por módulo referenciado. Enquanto a busca
-   * entre módulos não existir (WERP-025), o componente usa `column.options`
-   * (vazio no catálogo atual) e mostra o campo desabilitado.
+   * Opções estáticas para colunas `reference` por módulo referenciado. Por
+   * padrão (sem esta prop) o `ReferenceSelect` busca as opções reais na API
+   * Laravel com busca debounced e mantém o registro selecionado carregado por
+   * ID (WERP-025).
    */
   referenceOptions?: Partial<Record<ModuleKey, readonly ModuleColumnOption[]>>;
 
@@ -253,11 +255,7 @@ export function ModuleFormDialog({
     const errorId = `${id}-error`;
     const options = selectOptions(column, referenceOptions);
     const message = formFieldMessage(errors, column.key);
-    const hint =
-      column.type === "reference" && options.length === 0
-        ? "Nenhuma opção de referência disponível no momento."
-        : undefined;
-    const describedBy = [hint ? hintId : null, message ? errorId : null].filter(Boolean).join(" ");
+    const describedBy = message ? errorId : undefined;
 
     const rules = {
       validate: (value: ModuleFormValues[string]) =>
@@ -302,6 +300,54 @@ export function ModuleFormDialog({
               )}
             />
           </div>
+
+          {message && (
+            <p id={errorId} role="alert" className="text-sm text-destructive">
+              {message}
+            </p>
+          )}
+        </div>
+      );
+    }
+
+    if (column.type === "reference" && column.reference_module) {
+      const referenceModule = column.reference_module;
+
+      return (
+        <div key={column.key} className="space-y-1.5">
+          <label htmlFor={id} className="text-sm font-medium">
+            {column.label}
+            {column.required && (
+              <span className="ml-1 text-destructive" aria-hidden="true">
+                *
+              </span>
+            )}
+          </label>
+
+          <Controller
+            control={control}
+            name={column.key}
+            rules={rules}
+            render={({ field }) => (
+              <ReferenceSelect
+                id={id}
+                moduleKey={referenceModule}
+                value={typeof field.value === "string" ? field.value : ""}
+                onChange={(nextValue) => {
+                  field.onChange(nextValue);
+                  clearServerError(column.key);
+                }}
+                onBlur={field.onBlur}
+                inputRef={field.ref}
+                disabled={pending}
+                required={column.required}
+                staticOptions={referenceOptions?.[referenceModule]}
+                aria-required={column.required || undefined}
+                aria-invalid={message ? true : undefined}
+                aria-describedby={describedBy}
+              />
+            )}
+          />
 
           {message && (
             <p id={errorId} role="alert" className="text-sm text-destructive">
@@ -369,21 +415,6 @@ export function ModuleFormDialog({
           </select>
         )}
 
-        {column.type === "reference" && (
-          <select
-            className={cn(CONTROL_CLASSNAME, "pr-8")}
-            {...commonProps}
-            disabled={pending || options.length === 0}
-          >
-            <option value="">{column.required ? "Selecione..." : "Não informado"}</option>
-            {options.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        )}
-
         {(column.type === "text" || column.type === "date" || column.type === "number") && (
           <Input
             type={column.type === "date" ? "date" : column.type === "number" ? "number" : "text"}
@@ -391,12 +422,6 @@ export function ModuleFormDialog({
             step={column.type === "number" ? "any" : undefined}
             {...commonProps}
           />
-        )}
-
-        {hint && (
-          <p id={hintId} className="text-xs text-muted-foreground">
-            {hint}
-          </p>
         )}
 
         {message && (

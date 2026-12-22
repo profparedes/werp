@@ -232,6 +232,62 @@ class BaseCrudTest extends TestCase
             ->assertJsonPath('data.2.code', 'OS-002');
     }
 
+    public function test_index_supports_batch_ids_filter_with_tenant_and_soft_delete_isolation(): void
+    {
+        $tenantA = Tenant::factory()->create();
+        $tenantB = Tenant::factory()->create();
+        $tokenA = $this->tokenFor($tenantA);
+
+        $projectA1 = $this->createProject($tenantA, ['code' => 'OS-A1', 'name' => 'Projeto A1']);
+        $projectA2 = $this->createProject($tenantA, ['code' => 'OS-A2', 'name' => 'Projeto A2']);
+        $projectA3 = $this->createProject($tenantA, ['code' => 'OS-A3', 'name' => 'Projeto A3']);
+        $projectB = $this->createProject($tenantB, ['code' => 'OS-B1', 'name' => 'Projeto B1']);
+
+        $projectA3->delete();
+
+        // Lista separada por vírgula, com outro tenant, soft-deleted e ID inválido.
+        $this->asToken($tokenA)
+            ->getJson('/api/_test/projects?ids='.implode(',', [
+                $projectA1->id,
+                $projectA2->id,
+                $projectA3->id,
+                $projectB->id,
+                'not-a-uuid',
+            ]))
+            ->assertOk()
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.code', 'OS-A1')
+            ->assertJsonPath('data.1.code', 'OS-A2');
+
+        // Formato array (`ids[]=...`) também é aceito.
+        $this->asToken($tokenA)
+            ->getJson('/api/_test/projects?ids[]='.$projectA1->id.'&ids[]='.$projectA2->id)
+            ->assertOk()
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('data.0.code', 'OS-A1')
+            ->assertJsonPath('data.1.code', 'OS-A2');
+
+        // IDs inválidos/vazios não quebram a consulta.
+        $this->asToken($tokenA)
+            ->getJson('/api/_test/projects?ids=not-a-uuid')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 0)
+            ->assertJsonCount(0, 'data');
+
+        $this->asToken($tokenA)
+            ->getJson('/api/_test/projects?ids=')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 2);
+
+        // Combina com os demais filtros da listagem.
+        $this->asToken($tokenA)
+            ->getJson('/api/_test/projects?ids='.$projectA1->id.','.$projectA2->id.'&search=A2')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.code', 'OS-A2');
+    }
+
     public function test_show_returns_an_item_and_404_for_unknown_other_tenant_or_deleted_records(): void
     {
         $tenantA = Tenant::factory()->create();

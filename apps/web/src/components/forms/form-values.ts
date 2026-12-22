@@ -78,10 +78,14 @@ export function validateModuleField(
     case "number":
       return Number.isFinite(Number(text)) ? undefined : "Informe um número válido.";
     case "select":
-    case "reference":
       if (options.length > 0 && !options.some((option) => option.value === text)) {
         return "Selecione uma opção válida.";
       }
+      return undefined;
+    case "reference":
+      // Referências dinâmicas são validadas pela API (existência no tenant e
+      // não deletado); as opções carregadas podem ser apenas um subconjunto
+      // (busca paginada), então não restringimos o valor a elas aqui.
       return undefined;
     default:
       return undefined;

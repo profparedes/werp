@@ -213,7 +213,7 @@ final class ModuleCatalog
                     ModuleColumnDefinition::reference('welder_id', 'Soldador', ModuleKey::Welders, required: true),
                     ModuleColumnDefinition::text('code', 'Código', required: true),
                     ModuleColumnDefinition::select('process', 'Processo', $processOptions, required: true),
-                    ModuleColumnDefinition::select('standard', 'Norma', $standardOptions),
+                    ModuleColumnDefinition::select('standard', 'Norma', $standardOptions, required: true),
                     ModuleColumnDefinition::select('position', 'Posição', $positionOptions),
                     ModuleColumnDefinition::text('thickness_range', 'Faixa de espessura'),
                     ModuleColumnDefinition::text('diameter_range', 'Faixa de diâmetro'),

@@ -41,6 +41,8 @@ export interface ModuleListParams {
   sort?: string;
   direction?: ModuleSortDirection;
   filters?: Record<string, string>;
+  /** Lista de IDs para buscar registros específicos em lote (ex.: rótulos de referências). */
+  ids?: string[];
 }
 
 /**
@@ -84,6 +86,9 @@ export function moduleListQuery(params: ModuleListParams): Record<string, string
   if (sort) query.sort = sort;
 
   if (params.direction) query.direction = params.direction;
+
+  const ids = params.ids?.map((id) => id.trim()).filter(Boolean);
+  if (ids && ids.length > 0) query.ids = ids.join(",");
 
   for (const [key, value] of Object.entries(params.filters ?? {})) {
     const trimmed = value.trim();

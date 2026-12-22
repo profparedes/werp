@@ -1,38 +1,39 @@
 import type { ReactNode } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import type { ModuleColumnDefinition, ModuleDefinition } from "@werp/shared-types";
+import type { ModuleColumnDefinition, ModuleDefinition, ModuleKey } from "@werp/shared-types";
+import { Link } from "react-router";
 
 import type { ModuleRecord } from "@/lib/module-endpoints";
+import { formatModuleDate } from "@/lib/module-format";
+import { referenceFallbackLabel } from "@/lib/reference-labels";
 import { cn } from "@/lib/utils";
 
-const DATE_PREFIX = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/;
-const dateFormatter = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
-
-/** Formata uma data `YYYY-MM-DD`/ISO como `DD/MM/AAAA` (mantém valores inválidos). */
-export function formatModuleDate(value: string): string {
-  const match = DATE_PREFIX.exec(value.trim());
-  if (!match) return value;
-
-  const [, year, month, day] = match;
-  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
-
-  if (Number.isNaN(date.getTime())) return value;
-
-  return dateFormatter.format(date);
-}
+import { RqsValidityBadge } from "./RqsValidityBadge";
 
 function optionLabel(column: ModuleColumnDefinition, value: string): string {
   return column.options.find((option) => option.value === value)?.label ?? value;
 }
 
+export interface ModuleColumnRenderOptions {
+  /** Resolve o rótulo amigável de uma referência (ex.: nome + sinete do soldador). */
+  getReferenceLabel?: (moduleKey: ModuleKey, id: string) => string | undefined;
+  /** Permite desabilitar o link para módulos desativados no tenant. */
+  canNavigateToReference?: (moduleKey: ModuleKey) => boolean;
+}
+
 /**
  * Renderiza um valor de célula conforme o tipo do catálogo.
  *
- * Referências ainda exibem o UUID curto (rótulos amigáveis/cache por query
- * ficam em WERP-025); datas são formatadas em PT-BR e selects usam o rótulo
- * da opção.
+ * Referências usam o rótulo amigável quando resolvido (com link para o
+ * registro relacionado via `/modulos/<módulo>?record=<id>`), caindo para o
+ * UUID curto enquanto o rótulo não foi carregado; datas são formatadas em
+ * PT-BR e selects usam o rótulo da opção.
  */
-export function renderModuleCell(column: ModuleColumnDefinition, value: unknown): ReactNode {
+export function renderModuleCell(
+  column: ModuleColumnDefinition,
+  value: unknown,
+  options?: ModuleColumnRenderOptions,
+): ReactNode {
   if (value === null || value === undefined || value === "") {
     return <span className="text-muted-foreground">—</span>;
   }
@@ -52,11 +53,35 @@ export function renderModuleCell(column: ModuleColumnDefinition, value: unknown)
 
   if (column.type === "reference") {
     const text = String(value);
-    return (
+    const referenceModule = column.reference_module;
+    const label = referenceModule ? options?.getReferenceLabel?.(referenceModule, text) : undefined;
+    const display = label ?? referenceFallbackLabel(text);
+    const canNavigate =
+      referenceModule !== null && options?.canNavigateToReference?.(referenceModule) !== false;
+
+    const content = label ? (
+      <span className="whitespace-nowrap">{display}</span>
+    ) : (
       <span className="font-mono text-xs text-muted-foreground" title={text}>
-        {text.length > 8 ? `${text.slice(0, 8)}…` : text}
+        {display}
       </span>
     );
+
+    if (referenceModule && canNavigate) {
+      return (
+        <Link
+          to={`/modulos/${referenceModule}?record=${encodeURIComponent(text)}`}
+          className="text-primary underline-offset-4 outline-none hover:underline focus-visible:underline"
+          title={
+            label ? `${label} — abrir ${referenceModule}` : `Abrir registro relacionado (${text})`
+          }
+        >
+          {content}
+        </Link>
+      );
+    }
+
+    return content;
   }
 
   const text = String(value);
@@ -74,17 +99,40 @@ export function renderModuleCell(column: ModuleColumnDefinition, value: unknown)
  * - Colunas `hideable` podem ser ocultadas pelo menu (as obrigatórias não).
  * - A ordenação só é habilitada nas colunas aceitas pela allowlist da API
  *   (`module.sortable_columns`).
+ * - RQS ganha uma coluna calculada "Vigência" com badge (WERP-025).
  */
-export function buildModuleColumns(module: ModuleDefinition): ColumnDef<ModuleRecord>[] {
+export function buildModuleColumns(
+  module: ModuleDefinition,
+  options: ModuleColumnRenderOptions = {},
+): ColumnDef<ModuleRecord>[] {
   const sortable = new Set(module.sortable_columns);
-
-  return module.columns.map((column) => ({
+  const columns: ColumnDef<ModuleRecord>[] = module.columns.map((column) => ({
     id: column.key,
     accessorFn: (row) => row[column.key],
     header: column.label,
     meta: { label: column.label },
     enableSorting: sortable.has(column.key),
     enableHiding: column.hideable,
-    cell: ({ getValue }) => renderModuleCell(column, getValue()),
+    cell: ({ getValue }) => renderModuleCell(column, getValue(), options),
   }));
+
+  if (module.key === "rqs") {
+    const validityColumn: ColumnDef<ModuleRecord> = {
+      id: "__rqs_validity",
+      header: "Vigência",
+      meta: { label: "Vigência" },
+      enableSorting: false,
+      enableHiding: false,
+      cell: ({ row }) => <RqsValidityBadge expirationDate={row.original.expiration_date} />,
+    };
+    const expirationIndex = columns.findIndex((column) => column.id === "expiration_date");
+
+    if (expirationIndex >= 0) {
+      columns.splice(expirationIndex + 1, 0, validityColumn);
+    } else {
+      columns.push(validityColumn);
+    }
+  }
+
+  return columns;
 }

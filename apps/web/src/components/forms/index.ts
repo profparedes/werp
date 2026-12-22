@@ -1,5 +1,7 @@
 export { ModuleFormDialog } from "./ModuleFormDialog";
 export type { ModuleFormDialogProps, ModuleFormMode } from "./ModuleFormDialog";
+export { ReferenceSelect } from "./ReferenceSelect";
+export type { ReferenceSelectProps } from "./ReferenceSelect";
 export {
   buildModuleFormPayload,
   formFieldMessage,

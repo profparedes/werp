@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { PaginationState, SortingState, VisibilityState } from "@tanstack/react-table";
 import type { ModuleDefinition } from "@werp/shared-types";
 import { CheckCircle2, CircleAlert, Loader2, Pencil, Trash2, X } from "lucide-react";
+import { useSearchParams } from "react-router";
 
 import { DataTable } from "@/components/data-table";
 import { visibilityFromHiddenColumns } from "@/components/data-table/visibility";
@@ -16,15 +17,18 @@ import { buildModuleColumns } from "@/components/modules/module-columns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import { useModuleList } from "@/hooks/useModuleList";
+import { useModuleList, useModuleRecord } from "@/hooks/useModuleList";
 import { useModuleMutations } from "@/hooks/useModuleMutations";
-import type { ModuleSetting } from "@/hooks/useModuleSettings";
+import { useModuleSettings, type ModuleSetting } from "@/hooks/useModuleSettings";
+import { useReferenceLabels } from "@/hooks/useReferenceOptions";
 import type { ModuleListParams, ModuleRecord } from "@/lib/module-endpoints";
 import { moduleIcon } from "@/lib/module-icons";
 import { canWriteModule } from "@/lib/permissions";
+import { collectReferenceIds, referenceSearchTerm } from "@/lib/reference-labels";
 import { useAuthStore } from "@/store/auth-store";
 
 const EMPTY_INITIAL_VALUES: ModuleFormInitialValues = {};
+const EMPTY_ROWS: ModuleRecord[] = [];
 const PAGE_SIZE_OPTIONS = [10, 20, 25, 50, 100] as const;
 
 type FormState = { mode: "create" } | { mode: "edit"; record: ModuleRecord };
@@ -90,6 +94,8 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
   const [formState, setFormState] = useState<FormState | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ModuleRecord | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const recordIdParam = searchParams.get("record");
 
   const listParams = useMemo<ModuleListParams>(
     () => ({
@@ -105,9 +111,33 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
 
   const list = useModuleList(module, listParams);
   const { create, update, remove } = useModuleMutations(module);
+  const recordLookup = useModuleRecord(module, recordIdParam);
+  const handledRecordParam = useRef<string | null>(null);
 
-  const columns = useMemo(() => buildModuleColumns(module), [module]);
-  const rows = list.data?.data ?? [];
+  const rows = list.data?.data ?? EMPTY_ROWS;
+
+  // Rótulos amigáveis das referências da página atual: agrupa IDs por módulo e
+  // busca em lote (uma consulta por módulo, não por linha).
+  const referenceRequests = useMemo(
+    () => collectReferenceIds(module.columns, rows),
+    [module.columns, rows],
+  );
+  const { getLabel: getReferenceLabel } = useReferenceLabels(referenceRequests);
+
+  const { data: settingsModules = [] } = useModuleSettings();
+  const enabledModules = useMemo(
+    () => new Set(settingsModules.filter((item) => item.is_enabled).map((item) => item.key)),
+    [settingsModules],
+  );
+
+  const columns = useMemo(
+    () =>
+      buildModuleColumns(module, {
+        getReferenceLabel,
+        canNavigateToReference: (moduleKey) => enabledModules.has(moduleKey),
+      }),
+    [module, getReferenceLabel, enabledModules],
+  );
   const total = list.data?.meta.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / pagination.pageSize));
   const hasActiveFilters = Object.keys(filters).length > 0;
@@ -120,6 +150,70 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
         : EMPTY_INITIAL_VALUES,
     [formState, module],
   );
+
+  // Atalho vindo de uma referência (`/modulos/<módulo>?record=<id>`): abre o
+  // registro no formulário de edição quando o perfil pode escrever; para
+  // somente leitura, filtra a listagem pelo termo pesquisável do registro.
+  useEffect(() => {
+    if (!recordIdParam) {
+      handledRecordParam.current = null;
+      return;
+    }
+
+    if (handledRecordParam.current === recordIdParam) return;
+
+    if (recordLookup.isError) {
+      handledRecordParam.current = recordIdParam;
+      setFeedback({
+        type: "error",
+        message: "Registro relacionado não encontrado ou sem acesso.",
+      });
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.delete("record");
+          return next;
+        },
+        { replace: true },
+      );
+      return;
+    }
+
+    const record = recordLookup.data?.data;
+    if (!record) return;
+
+    handledRecordParam.current = recordIdParam;
+    create.reset();
+    update.reset();
+    setFeedback(null);
+
+    if (writable) {
+      setFormState({ mode: "edit", record });
+    } else {
+      setSearch(referenceSearchTerm(module.key, record));
+      setPagination((current) =>
+        current.pageIndex === 0 ? current : { ...current, pageIndex: 0 },
+      );
+    }
+
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete("record");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [
+    recordIdParam,
+    recordLookup.isError,
+    recordLookup.data,
+    writable,
+    module.key,
+    create,
+    update,
+    setSearchParams,
+  ]);
 
   function resetToFirstPage() {
     setPagination((current) => (current.pageIndex === 0 ? current : { ...current, pageIndex: 0 }));

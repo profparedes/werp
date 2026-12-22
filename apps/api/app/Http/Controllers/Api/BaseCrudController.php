@@ -19,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use LogicException;
 
 /**
@@ -40,6 +41,8 @@ abstract class BaseCrudController extends Controller
     public const DEFAULT_PAGE_SIZE = 20;
 
     public const MAX_PAGE_SIZE = 100;
+
+    public const MAX_IDS_FILTER = 100;
 
     public function __construct(
         protected readonly AuditService $auditService,
@@ -135,6 +138,7 @@ abstract class BaseCrudController extends Controller
         Gate::authorize('viewAny', $this->modelClass());
 
         $query = $this->newQuery();
+        $this->applyIdsFilter($query, $request);
         $this->applySearch($query, $request);
         $this->applyFilters($query, $request);
         $this->applySorting($query, $request);
@@ -267,6 +271,58 @@ abstract class BaseCrudController extends Controller
         }
 
         return response()->json(['data' => null]);
+    }
+
+    /**
+     * Filtra registros por uma lista de IDs (`?ids=uuid1,uuid2` ou `?ids[]=...`).
+     *
+     * Usado pelo front-end para resolver rótulos de referências em lote sem
+     * disparar uma requisição por linha. IDs inválidos são ignorados (evita
+     * erro de cast UUID no PostgreSQL); o limite de {@see self::MAX_IDS_FILTER}
+     * evita URLs/consultas excessivamente grandes. Tenant e soft delete
+     * continuam garantidos pelos global scopes do model e pela RLS.
+     */
+    protected function applyIdsFilter(Builder $query, Request $request): void
+    {
+        $raw = $request->query('ids');
+
+        if ($raw === null || (is_string($raw) && trim($raw) === '') || $raw === []) {
+            return;
+        }
+
+        $values = [];
+
+        if (is_string($raw)) {
+            $values = explode(',', $raw);
+        } elseif (is_array($raw)) {
+            foreach ($raw as $item) {
+                if (is_scalar($item)) {
+                    foreach (explode(',', (string) $item) as $part) {
+                        $values[] = $part;
+                    }
+                }
+            }
+        }
+
+        $ids = [];
+
+        foreach ($values as $value) {
+            $trimmed = trim((string) $value);
+
+            if ($trimmed !== '' && Str::isUuid($trimmed)) {
+                $ids[] = $trimmed;
+            }
+        }
+
+        $ids = array_slice(array_values(array_unique($ids)), 0, self::MAX_IDS_FILTER);
+
+        if ($ids === []) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        $query->whereIn($query->getModel()->getQualifiedKeyName(), $ids);
     }
 
     protected function applyFilters(Builder $query, Request $request): void

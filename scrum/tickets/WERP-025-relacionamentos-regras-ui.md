@@ -38,12 +38,12 @@ Melhorar a usabilidade dos módulos com vínculos: selects pesquisáveis de regi
 
 ## Critérios de aceite
 
-- [ ] Campos de referência carregam opções reais da API Laravel filtradas por tenant.
-- [ ] Tabelas exibem rótulos legíveis para referências e badges de vigência de RQS.
-- [ ] Formulários de RQS/EPS/IEIS/Juntas/Inspeções permitem selecionar vínculos corretamente.
-- [ ] Nenhuma regressão nos CRUDs existentes.
-- [ ] `npm run build` e `npm run lint` passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Campos de referência carregam opções reais da API Laravel filtradas por tenant.
+- [x] Tabelas exibem rótulos legíveis para referências e badges de vigência de RQS.
+- [x] Formulários de RQS/EPS/IEIS/Juntas/Inspeções permitem selecionar vínculos corretamente.
+- [x] Nenhuma regressão nos CRUDs existentes.
+- [x] `npm run build` e `npm run lint` passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

@@ -198,7 +198,7 @@ class ModuleCatalogTest extends TestCase
         $this->assertTrue($welder->column('sinete')?->required);
 
         $rqs = $catalog->get('rqs');
-        foreach (['code', 'process', 'issue_date', 'expiration_date', 'welder_id'] as $key) {
+        foreach (['code', 'process', 'standard', 'issue_date', 'expiration_date', 'welder_id'] as $key) {
             $this->assertTrue($rqs->column($key)?->required, sprintf('rqs.%s deve ser obrigatória.', $key));
         }
     }

@@ -1,6 +1,7 @@
 import type { ModuleColumnDefinition, ModuleDefinition } from "@werp/shared-types";
 import { ListFilter, X } from "lucide-react";
 
+import { ReferenceSelect } from "@/components/forms";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -18,15 +19,19 @@ export interface ModuleFiltersProps {
 /**
  * Filtros exatos suportados pela API (`module.filterable_columns`).
  *
- * Só são exibidos filtros do tipo `select` com opções estáticas no catálogo;
- * filtros por referência dependem dos selects dinâmicos de WERP-025.
+ * Exibe selects estáticos (`select` com opções do catálogo) e selects
+ * pesquisáveis para colunas `reference` (WERP-025), carregando as opções reais
+ * da API apenas quando o filtro é aberto e mantendo o rótulo do valor
+ * selecionado (ex.: filtro de junta em Inspeções exibe projeto + junta).
  */
 export function ModuleFilters({ module, values, onChange, onClear }: ModuleFiltersProps) {
   const columns = module.filterable_columns
     .map((key) => module.columns.find((column) => column.key === key))
     .filter(
       (column): column is ModuleColumnDefinition =>
-        column !== undefined && column.type === "select" && column.options.length > 0,
+        column !== undefined &&
+        ((column.type === "select" && column.options.length > 0) ||
+          (column.type === "reference" && column.reference_module !== null)),
     );
 
   if (columns.length === 0) return null;
@@ -40,22 +45,34 @@ export function ModuleFilters({ module, values, onChange, onClear }: ModuleFilte
         Filtrar
       </span>
 
-      {columns.map((column) => (
-        <select
-          key={column.key}
-          value={values[column.key] ?? ""}
-          onChange={(event) => onChange(column.key, event.target.value)}
-          aria-label={`Filtrar por ${column.label}`}
-          className={cn(SELECT_CLASSNAME, values[column.key] && "border-primary/60")}
-        >
-          <option value="">{column.label}: todos</option>
-          {column.options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      ))}
+      {columns.map((column) =>
+        column.type === "reference" && column.reference_module ? (
+          <ReferenceSelect
+            key={column.key}
+            moduleKey={column.reference_module}
+            value={values[column.key] ?? ""}
+            onChange={(value) => onChange(column.key, value)}
+            aria-label={`Filtrar por ${column.label}`}
+            placeholder={`${column.label}: todos`}
+            className="w-56"
+          />
+        ) : (
+          <select
+            key={column.key}
+            value={values[column.key] ?? ""}
+            onChange={(event) => onChange(column.key, event.target.value)}
+            aria-label={`Filtrar por ${column.label}`}
+            className={cn(SELECT_CLASSNAME, values[column.key] && "border-primary/60")}
+          >
+            <option value="">{column.label}: todos</option>
+            {column.options.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        ),
+      )}
 
       {hasActiveFilter && (
         <Button type="button" variant="ghost" size="sm" onClick={onClear}>
