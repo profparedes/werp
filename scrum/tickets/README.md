@@ -60,6 +60,7 @@ Tickets pequenos e sequenciais, pensados para serem executados em solicitações
 | [WERP-031](./WERP-031-anexos-linha-pdf-drawer.md) | Anexos nas linhas e PdfPreviewDrawer | 013, 024, 029 |
 | [WERP-032](./WERP-032-navegacao-vinculado-a.md) | Navegação "Vinculado a" e vínculo bidirecional | 030, 031 |
 | [WERP-033](./WERP-033-cota-exclusao-arquivos.md) | Cota de armazenamento e proteção de exclusão de arquivos em uso | 029, 032 |
+| [WERP-038](./WERP-038-drag-drop-anexos-modal-pasta-modulo.md) | Drag-and-drop de arquivos no modal de cadastro e pasta automática por módulo | 024, 029, 030, 031, 033 |
 
 ### Fase 4 — Rastreabilidade, alertas e entrega
 
@@ -68,11 +69,11 @@ Tickets pequenos e sequenciais, pensados para serem executados em solicitações
 | [WERP-034](./WERP-034-alertas-vencimento-cron.md) | Alertas de vencimento (endpoint protegido + comando Artisan + cron GitHub Actions) | 004, 018, 019, 023, 026 |
 | [WERP-035](./WERP-035-exportacao-data-book.md) | Exportação básica de Data Book por Projeto | 022, 023, 029, 031 |
 | [WERP-036](./WERP-036-deploy-ci-observabilidade.md) | Deploy, CI/CD e observabilidade (Laravel + Vercel + Render) | 001, 010, 018, 028, 030 |
-| [WERP-037](./WERP-037-polimento-demo-smoke.md) | Polimento final da demo e smoke test | 032, 033, 034, 035, 036 |
+| [WERP-037](./WERP-037-polimento-demo-smoke.md) | Polimento final da demo e smoke test | 032, 033, 034, 035, 036, 038 |
 
 ## Sugestão de execução paralela
 
 - **Trilha banco/Laravel:** 001 → 002 → 003 → 004 → 005 → 006 → 007 → 019 → 015–018 → 020–023.
 - **Trilha front-end:** 008 → 009 → 010 → 013 → 014 (podem avançar em paralelo usando mocks até 011/024).
-- **Central de Arquivos:** iniciar após 019 e 027; front depende de 011/013.
+- **Central de Arquivos:** iniciar após 019 e 027; front depende de 011/013; WERP-038 (drag-and-drop no modal + pasta por módulo) após 024 e 029–031/033.
 - **Entrega:** 036 pode ser preparado após 001/010/028/030 e finalizado antes de 037.

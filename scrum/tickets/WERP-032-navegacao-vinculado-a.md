@@ -2,7 +2,7 @@
 
 - **Fase:** 3 — Central de Arquivos
 - **Depende de:** WERP-030, WERP-031
-- **Bloqueia:** WERP-033, WERP-037
+- **Bloqueia:** WERP-033, WERP-037, WERP-038
 - **Prioridade:** Média
 
 ## Regras obrigatórias para o agente

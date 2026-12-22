@@ -2,7 +2,7 @@
 
 - **Fase:** 3 — Central de Arquivos
 - **Depende de:** WERP-008, WERP-011, WERP-029
-- **Bloqueia:** WERP-032, WERP-036
+- **Bloqueia:** WERP-032, WERP-036, WERP-038
 - **Prioridade:** Alta
 
 ## Regras obrigatórias para o agente
@@ -20,7 +20,7 @@ Criar a tela `/arquivos` com navegação por pastas recursivas, upload de arquiv
 
 - Criar `apps/web/src/pages/FilesPage.tsx` com layout de duas áreas: árvore/lista de pastas à esquerda (ou breadcrumb responsivo) e conteúdo da pasta atual à direita.
 - Implementar criação, renomeação e exclusão de pastas conforme API Laravel (WERP-029), com modais/confirmações.
-- Listar arquivos da pasta atual com nome, tipo, tamanho, data de upload e ações (visualizar, renomear/mover se API suportar, excluir).
+- Listar arquivos da pasta atual com nome, tipo, tamanho, data de upload e ações (visualizar, renomear/mover via `PATCH /api/files/{id}`, excluir).
 - Fluxo de upload em lote:
   - Validar tipo/tamanho no cliente antes de solicitar URL.
   - Chamar `POST /api/files/upload-url`, fazer upload direto no storage (PUT/POST conforme URL assinada retornada, com headers), depois `POST /api/files` para confirmar metadados.
@@ -34,6 +34,7 @@ Criar a tela `/arquivos` com navegação por pastas recursivas, upload de arquiv
 - Visualizador lateral de PDF e vínculos na linha do módulo (WERP-031).
 - Seção "Vinculado a" completa (WERP-032).
 - Drag-and-drop avançado ou upload resumable.
+- Tornar itens de arquivo arrastáveis para o modal de cadastro e pasta automática por módulo (WERP-038).
 
 ## Critérios de aceite
 

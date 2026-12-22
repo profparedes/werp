@@ -2,7 +2,7 @@
 
 - **Fase:** 3 — Central de Arquivos
 - **Depende de:** WERP-029, WERP-032
-- **Bloqueia:** WERP-037
+- **Bloqueia:** WERP-037, WERP-038
 - **Prioridade:** Média
 
 ## Regras obrigatórias para o agente
@@ -25,7 +25,7 @@ Garantir integridade da cota de armazenamento do tenant (1 GiB no MVP) e bloquea
   - Alternativa: endpoint/ação para excluir arquivo removendo vínculos explicitamente ou bloquear até desvincular; escolher e documentar.
   - Após soft delete de arquivo sem vínculos, remover objeto do storage via `StorageService` e debitar cota; se a remoção do storage falhar, registrar log e manter consistência documentada.
 - Expor uso/cota do tenant em endpoint existente (`GET /api/auth/me` ou `GET /api/tenant/usage`) e documentar contrato.
-- Exibir na UI (`/arquivos`) mensagem clara quando a cota for atingida e ao tentar excluir arquivo em uso, mostrando vínculos existentes.
+- Exibir na UI (`/arquivos` e componentes de anexo de WERP-031/038) mensagem clara quando a cota for atingida e ao tentar excluir arquivo em uso, mostrando vínculos existentes.
 - Criar testes de feature para cenários de borda (arquivo exatamente no limite, exclusão com vínculo, upload que excede cota, consistência de `storage_used_bytes` em rollback).
 
 ## Fora de escopo

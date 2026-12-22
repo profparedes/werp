@@ -1,7 +1,7 @@
 # WERP-037 — Polimento final da demo e smoke test
 
 - **Fase:** 4 — Rastreabilidade, alertas e entrega
-- **Depende de:** WERP-032, WERP-033, WERP-034, WERP-035, WERP-036
+- **Depende de:** WERP-032, WERP-033, WERP-034, WERP-035, WERP-036, WERP-038
 - **Bloqueia:** Nenhum
 - **Prioridade:** Média
 
@@ -23,6 +23,7 @@ Validar o fluxo completo Laravel + React de ponta a ponta com dados de demonstra
   - Dashboard carregando contadores e vencimentos.
   - Criar/editar/excluir registros em módulos representativos (Empresas, Projetos, Soldadores, RQS, Equipamentos, EPS, IEIS, Juntas, Inspeções).
   - Configurações: desativar/ativar módulo e ocultar coluna opcional, verificando sidebar, tabela e formulário.
+  - Módulos/anexos: abrir `+ <Singular>` (ex.: `+ Soldador`) e criar registro com drag-and-drop de arquivo do computador (verificando que foi salvo na pasta `Soldadores` da Central de Arquivos) e de arquivo existente arrastado de `/arquivos` (vinculado ao registro e movido para a pasta do módulo); conferir edição/remoção de vínculo.
   - Central de Arquivos: criar pasta, upload de PDF/imagem via URL assinada, vincular a registro, visualizar no drawer, ver "Vinculado a", tentar excluir arquivo em uso e upload acima da cota.
   - Exportar Data Book de um projeto.
   - Rodar endpoint/comando de alertas manualmente e verificar registro.

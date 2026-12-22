@@ -105,7 +105,7 @@ werp/
 │   └── web/                    # React 19 + Vite 8 + TypeScript frontend
 ├── packages/
 │   └── shared-types/           # TypeScript API contract types (frontend)
-├── scrum/tickets/              # Development backlog: WERP-001 to WERP-037
+├── scrum/tickets/              # Development backlog: WERP-001 to WERP-038
 ├── architecture.md             # Full target architecture (Portuguese)
 ├── CONTEXT.md                  # Current project context and progress log (Portuguese)
 ├── README.md                   # This file
@@ -200,12 +200,12 @@ Inside `apps/web`:
 
 ## Development Roadmap
 
-The backlog is organized into 37 tickets (`WERP-001` through `WERP-037`) under [`scrum/tickets`](./scrum/tickets/README.md), covering:
+The backlog is organized into 38 tickets (`WERP-001` through `WERP-038`) under [`scrum/tickets`](./scrum/tickets/README.md), covering:
 
 1. **Foundation:** Laravel bootstrap, Supabase/PostgreSQL setup, core migrations and models, RLS and auditing, Sanctum authentication.
 2. **Catalog and configuration:** module/column catalog, module configuration API, frontend infrastructure with Tailwind and Shadcn/UI, login, app shell, settings page.
 3. **CRUD engine:** generic data table, standard CRUD form, schemas for base registries, technical documents, and traceability, demo seed, generic module pages, relationships, and dashboard.
-4. **File Center:** folder schema, object storage and signed URLs, file API, file explorer page, inline attachments/PDF drawer, linked-record navigation, quotas, and deletion rules.
+4. **File Center:** folder schema, object storage and signed URLs, file API, file explorer page, inline attachments/PDF drawer, linked-record navigation, quotas and deletion rules, and drag-and-drop attachments in the module create/edit modal with automatic per-module folders.
 5. **Operations and delivery:** expiration alerts via cron, Data Book export, deployment/CI/observability, and final demo polish and smoke tests.
 
 See [`CONTEXT.md`](./CONTEXT.md) for the current state and the next recommended step (currently **WERP-024**).

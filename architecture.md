@@ -296,6 +296,7 @@ Antes de cada request autenticada (e em jobs por tenant), o Laravel executa `set
 ### 6.3 Acesso Duplo aos Arquivos
 
 * **Pela Linha da Tabela:** cada linha exibe um ícone de clipe/PDF com a contagem de anexos obtida de `file_links`. Ao clicar, abre o painel de anexos e o `PdfPreviewDrawer` (gaveta lateral) usando uma URL assinada temporária (expira em 15 min) gerada pela API via Laravel Storage. Também permite anexar um arquivo novo ou escolher um já existente na Central de Arquivos.
+* **Pelo Modal de Cadastro/Edição:** o botão contextual `+ <Singular>` de cada tabela abre o `ModuleFormDialog` com os mesmos campos visíveis da tabela e uma área de drag-and-drop. O usuário pode arrastar arquivos do computador (enviados via URL assinada e armazenados automaticamente na pasta raiz do módulo na Central de Arquivos, ex.: `Soldadores`) ou arquivos já existentes de `/arquivos` (vinculados sem reenvio e movidos para a pasta do módulo quando necessário). A pasta do módulo é criada de forma idempotente por tenant (`WERP-038`).
 * **Pela Aba de Arquivos (`/arquivos`):** o usuário navega pelas pastas, faz upload em lote de certificados (upload direto via URL assinada) e, ao selecionar um arquivo, visualiza a seção **"Vinculado a"** (consultando `file_links`) com atalhos diretos para abrir o registro correspondente.
 
 ### 6.4 Alertas e Data Book
@@ -325,6 +326,7 @@ A meta é ter um produto **navegável, bonito e com dados reais de demonstraçã
 * Integração com Supabase Storage / Cloudflare R2 via Laravel Filesystem S3 e *presigned URLs*.
 * Tela `/arquivos` com árvore de pastas, upload e controle de cota.
 * Vínculo de arquivos às linhas das tabelas (`file_links`) + visualizador lateral de PDF (`PdfPreviewDrawer`).
+* Drag-and-drop de arquivos no modal de criação/edição dos módulos (do computador ou da Central de Arquivos), com pasta raiz automática por módulo (`WERP-038`).
 
 ### Fase 4 — Rastreabilidade & Diferenciais de Venda (Semana 6)
 

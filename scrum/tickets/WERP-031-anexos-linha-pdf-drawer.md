@@ -2,7 +2,7 @@
 
 - **Fase:** 3 — Central de Arquivos
 - **Depende de:** WERP-013, WERP-024, WERP-029
-- **Bloqueia:** WERP-032, WERP-035
+- **Bloqueia:** WERP-032, WERP-035, WERP-038
 - **Prioridade:** Alta
 
 ## Regras obrigatórias para o agente
@@ -27,6 +27,7 @@ Adicionar acesso a arquivos diretamente nas linhas das tabelas dos módulos: íc
 - Implementar `PdfPreviewDrawer` como drawer empilhável sobre o drawer de anexos/registro, mantendo contexto da tela; suportar fechar e voltar.
 - Invalidar caches de anexos/arquivos após upload/vínculo/remoção.
 - Respeitar permissões (viewer pode ver/baixar; não pode anexar/remover); tratar erros `403`/`409`/`422` da API.
+- Reutilizar `FilePickerModal`, hooks de upload (`useFiles`) e de vínculos (`useFileLinks`) no drag-and-drop do modal de cadastro/pasta por módulo (WERP-038), evitando duplicar lógica.
 
 ## Fora de escopo
 

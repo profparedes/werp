@@ -2,7 +2,7 @@
 
 - **Fase:** 3 — Central de Arquivos
 - **Depende de:** WERP-019, WERP-027, WERP-028
-- **Bloqueia:** WERP-030, WERP-031, WERP-032, WERP-033, WERP-035
+- **Bloqueia:** WERP-030, WERP-031, WERP-032, WERP-033, WERP-035, WERP-038
 - **Prioridade:** Alta
 
 ## Regras obrigatórias para o agente
@@ -24,6 +24,7 @@ Expor endpoints autenticados no Laravel para gerenciar pastas, registrar arquivo
   - `POST /api/files/upload-url`: valida nome, MIME, tamanho; gera `file_id`/`storage_key`; retorna URL assinada de upload e dados para confirmação (expiração, método, headers).
   - `POST /api/files`: confirma metadados após upload bem-sucedido (nome, `file_id`/`storage_key`, `folder_id`, mime, size), cria linha em `files` e atualiza `storage_used_bytes` do tenant (validação básica de cota pode ser feita aqui ou refinada em WERP-033).
   - `GET /api/files`: lista com filtros por pasta, busca por nome, paginação.
+  - `PATCH /api/files/{id}`: renomear (`name`) e/ou mover (`folder_id`) arquivo do tenant, validando pasta de destino do mesmo tenant e registrando auditoria (necessário para WERP-030 e WERP-038).
   - `GET /api/files/{id}/url`: retorna URL assinada temporária de visualização (15 min) e metadados do arquivo.
   - `DELETE /api/files/{id}`: soft delete; se houver vínculos ativos, retornar `409` (regra detalhada em WERP-033).
 - **Vínculos:**
@@ -43,6 +44,7 @@ Expor endpoints autenticados no Laravel para gerenciar pastas, registrar arquivo
 ## Critérios de aceite
 
 - [ ] Fluxo upload-url → upload direto → confirmação de metadados funciona.
+- [ ] Renomear/mover arquivo (`PATCH /api/files/{id}`) valida tenant/pasta e funciona.
 - [ ] URL de visualização expira e é gerada apenas para arquivo do tenant.
 - [ ] Vínculos validam tenant e existência da entidade nos 12 módulos.
 - [ ] Listagens de arquivos por pasta e por entidade funcionam.

@@ -2,7 +2,7 @@
 
 - **Fase:** 2 — Dados e CRUD
 - **Depende de:** WERP-006, WERP-007, WERP-011, WERP-013, WERP-014, WERP-020, WERP-021, WERP-022, WERP-023
-- **Bloqueia:** WERP-025, WERP-026, WERP-031
+- **Bloqueia:** WERP-025, WERP-026, WERP-031, WERP-038
 - **Prioridade:** Alta
 
 ## Regras obrigatórias para o agente
@@ -21,7 +21,8 @@ Criar a página genérica `/modulos/:moduleKey` que renderiza listagem e CRUD co
 - Criar `apps/web/src/pages/ModulePage.tsx` resolvendo o módulo pelo `moduleKey` nas configurações/catálogo da API (404/estado de erro se inválido ou desabilitado para o tenant).
 - Buscar dados do endpoint Laravel correspondente com TanStack Query (`useQuery`/`useMutation`), incluindo paginação/busca/filtros básicos suportados pela API (`page`, `pageSize`, `search`, filtros).
 - Montar colunas do `DataTable` a partir da definição do catálogo (API/`packages/shared-types`), aplicando `hidden_columns` do tenant em `columnVisibility` e formatando valores (datas, enums, booleanos, referências como ID ou rótulo quando disponível).
-- Ações por linha: editar (abre formulário padrão de WERP-014), excluir (com confirmação, chamando `DELETE /api/<recurso>/{id}` e invalidando cache) e criar registro no topo da página.
+- Ações por linha: editar (abre o `ModuleFormDialog` de WERP-014), excluir (com confirmação, chamando `DELETE /api/<recurso>/{id}` e invalidando cache).
+- **Adicionar registro no topo da tabela com botão contextual** no formato `+ <Singular>` derivado do módulo (ex.: `+ Soldador`, `+ Empresa`, `+ Projeto`, `+ RQS`, `+ Junta`, `+ Inspeção`), nunca um rótulo genérico como "Novo". Esses rótulos singulares devem vir do catálogo/contrato (`singular_label` ou `add_label` em `ModuleDefinition` no Laravel e em `packages/shared-types`, ou mapa equivalente documentado no front se não fizer sentido alterar o contrato). O clique abre o `ModuleFormDialog` em modo de criação (modal/dialog, sem navegar para outra página) com exatamente os mesmos campos/colunas visíveis da tabela do módulo (catálogo menos `hidden_columns`), respeitando tipos e validações de WERP-014.
 - Exibir apenas ações permitidas ao perfil do usuário (viewer não cria/edita/exclui); perfil obtido da sessão (`/api/auth/me`).
 - Exibir feedback de sucesso/erro em mutações, incluindo `409` de exclusão com dependentes e erros `422`; estados de loading/vazio/erro.
 - Criar hooks reutilizáveis em `apps/web/src/hooks/` (ex.: `useModuleList`, `useModuleMutations`) mapeando `moduleKey` para endpoint REST da API Laravel (`/api/companies`, `/api/projects`, `/api/welders`, `/api/rqs`, `/api/inspectors`, `/api/equipments`, `/api/consumables`, `/api/rqps`, `/api/eps`, `/api/ieis`, `/api/joints`, `/api/inspections`) e chaves de query.
@@ -38,6 +39,7 @@ Criar a página genérica `/modulos/:moduleKey` que renderiza listagem e CRUD co
 
 - [ ] Todas as rotas `/modulos/:moduleKey` válidas renderizam tabela com dados da API Laravel.
 - [ ] Criar, editar e excluir funcionam para os módulos com feedback e invalidação de cache.
+- [ ] Cada tabela exibe o botão contextual `+ <Singular>` (ex.: `+ Soldador`) que abre o modal de criação com os mesmos campos/colunas visíveis da tabela, sem navegação de página.
 - [ ] Colunas ocultas do tenant não aparecem na tabela nem no formulário.
 - [ ] Módulo desabilitado não é acessível pela URL direta.
 - [ ] Ações respeitam o perfil do usuário.
@@ -46,4 +48,6 @@ Criar a página genérica `/modulos/:moduleKey` que renderiza listagem e CRUD co
 
 ## Arquivos/áreas esperadas
 
-- `apps/web/src/pages/ModulePage.tsx`, `apps/web/src/hooks/useModule*.ts`, `apps/web/src/lib/module-endpoints.ts` (ou similar), `packages/shared-types` (ajustes de tipos), `apps/web/src/App.tsx`, `CONTEXT.md`.
+- `apps/web/src/pages/ModulePage.tsx`, `apps/web/src/hooks/useModule*.ts`, `apps/web/src/lib/module-endpoints.ts` (ou similar), `packages/shared-types` e catálogo Laravel (ajustes de tipos/metadados, ex.: rótulo singular), `apps/web/src/App.tsx`, `CONTEXT.md`.
+
+> **Nota de escopo (atualizado):** o envio de anexos por drag-and-drop dentro do modal de criação/edição (arquivos do computador ou da Central de Arquivos, com upload para a pasta do módulo) **não** faz parte deste ticket; será implementado em **WERP-038**, reutilizando este modal e os componentes de arquivos de WERP-029/030/031.
