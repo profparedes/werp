@@ -25,7 +25,7 @@ class DemoTenantSeeder extends Seeder
 
     public const TENANT_NAME = 'Solda Forte Engenharia';
 
-    public const DEMO_PASSWORD = 'WERP@Demo2026';
+    public const DEMO_PASSWORD = 'Werp123!';
 
     /**
      * @var list<array{name: string, email: string, role: UserRole}>
