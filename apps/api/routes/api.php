@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\ConsumableController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\EpsController;
 use App\Http\Controllers\Api\EquipmentController;
 use App\Http\Controllers\Api\HealthController;
@@ -39,6 +40,8 @@ Route::prefix('auth')->group(function (): void {
 Route::middleware([EstablishTenantContext::class, 'auth:sanctum', ResolveTenant::class])
     ->group(function (): void {
         Route::get('/catalog', CatalogController::class)->name('api.catalog');
+        Route::get('/dashboard/summary', DashboardController::class)
+            ->name('api.dashboard.summary');
 
         Route::apiResource('companies', CompanyController::class)
             ->parameters(['companies' => 'id']);

@@ -37,12 +37,12 @@ Transformar o Dashboard placeholder em uma visão executiva inicial com contador
 
 ## Critérios de aceite
 
-- [ ] Endpoint `GET /api/dashboard/summary` retorna dados corretos do tenant autenticado.
-- [ ] Dashboard exibe contadores e listas de vencimentos reais.
-- [ ] Links navegam para os módulos correspondentes.
-- [ ] Estados de loading, erro e vazio tratados.
-- [ ] Testes da API, Pint, build e lint do front passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Endpoint `GET /api/dashboard/summary` retorna dados corretos do tenant autenticado.
+- [x] Dashboard exibe contadores e listas de vencimentos reais.
+- [x] Links navegam para os módulos correspondentes.
+- [x] Estados de loading, erro e vazio tratados.
+- [x] Testes da API, Pint, build e lint do front passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 
