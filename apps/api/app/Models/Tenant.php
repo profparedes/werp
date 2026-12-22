@@ -142,6 +142,30 @@ class Tenant extends Model
     }
 
     /**
+     * @return HasMany<Folder, $this>
+     */
+    public function folders(): HasMany
+    {
+        return $this->hasMany(Folder::class);
+    }
+
+    /**
+     * @return HasMany<StoredFile, $this>
+     */
+    public function files(): HasMany
+    {
+        return $this->hasMany(StoredFile::class);
+    }
+
+    /**
+     * @return HasMany<FileLink, $this>
+     */
+    public function fileLinks(): HasMany
+    {
+        return $this->hasMany(FileLink::class);
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

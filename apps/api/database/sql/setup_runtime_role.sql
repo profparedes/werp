@@ -42,7 +42,10 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
     eps,
     ieis,
     joints,
-    inspections
+    inspections,
+    folders,
+    files,
+    file_links
 TO werp_app;
 
 -- Tokens Sanctum (WERP-005): sem RLS (lookup do token acontece antes do TenantContext).

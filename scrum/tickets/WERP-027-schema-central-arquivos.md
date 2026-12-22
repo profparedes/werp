@@ -34,11 +34,11 @@ Criar as migrations, policies RLS e models Eloquent da Central de Arquivos e ví
 
 ## Critérios de aceite
 
-- [ ] Tabelas `folders`, `files` e `file_links` criadas com FKs, uniques, índices e RLS.
-- [ ] Constraint de arquivo em uso (`ON DELETE RESTRICT`) garantida no banco.
-- [ ] Models com UUID, tenant scope, casts e relacionamentos funcionando (sem conflito com classes nativas do PHP).
-- [ ] Testes básicos e Pint passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Tabelas `folders`, `files` e `file_links` criadas com FKs, uniques, índices e RLS.
+- [x] Constraint de arquivo em uso (`ON DELETE RESTRICT`) garantida no banco.
+- [x] Models com UUID, tenant scope, casts e relacionamentos funcionando (sem conflito com classes nativas do PHP).
+- [x] Testes básicos e Pint passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

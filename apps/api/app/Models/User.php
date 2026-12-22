@@ -43,6 +43,14 @@ class User extends Authenticatable
     }
 
     /**
+     * @return HasMany<StoredFile, $this>
+     */
+    public function uploadedFiles(): HasMany
+    {
+        return $this->hasMany(StoredFile::class, 'uploaded_by');
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
