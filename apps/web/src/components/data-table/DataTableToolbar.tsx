@@ -25,6 +25,8 @@ export interface DataTableToolbarProps<TData> {
    * nenhuma ação de negócio por conta própria.
    */
   toolbarActions?: ReactNode;
+  /** Filtros extras da barra (ex.: selects de status do módulo). */
+  toolbarFilters?: ReactNode;
   className?: string;
 }
 
@@ -45,6 +47,7 @@ export function DataTableToolbar<TData>({
   showColumnVisibility = true,
   columnsButtonLabel = "Colunas",
   toolbarActions,
+  toolbarFilters,
   className,
 }: DataTableToolbarProps<TData>) {
   const globalFilter = String(table.getState().globalFilter ?? "");
@@ -83,6 +86,8 @@ export function DataTableToolbar<TData>({
             )}
           </div>
         )}
+
+        {toolbarFilters}
 
         {showColumnVisibility && (
           <DataTableColumnVisibility table={table} label={columnsButtonLabel} />

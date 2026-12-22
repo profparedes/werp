@@ -62,8 +62,16 @@ export interface ModuleColumnDefinition {
 export interface ModuleDefinition {
   key: ModuleKey;
   label: string;
+  /** Rótulo singular usado em ações contextuais (ex.: `+ Soldador`). */
+  singular_label: string;
   description: string;
   icon: string;
+  /** Segmento REST do módulo na API Laravel (ex.: `companies` → `/api/companies`). */
+  api_endpoint: string;
+  /** Colunas aceitas em `?sort=` (allowlist da API; pode incluir timestamps). */
+  sortable_columns: string[];
+  /** Query params de filtro exato suportados pela API (chaves de coluna). */
+  filterable_columns: string[];
   columns: ModuleColumnDefinition[];
 }
 

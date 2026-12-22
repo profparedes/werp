@@ -48,7 +48,7 @@ const settingsKeys = {
 const moduleKeys = {
   all: ["modules"] as const,
   root: (moduleKey: string) => ["modules", moduleKey] as const,
-  list: (moduleKey: string, params?: Record<string, unknown>) =>
+  list: (moduleKey: string, params?: unknown) =>
     ["modules", moduleKey, "list", params ?? {}] as const,
   detail: (moduleKey: string, id: string) => ["modules", moduleKey, "detail", id] as const,
 };

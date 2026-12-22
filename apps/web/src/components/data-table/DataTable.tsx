@@ -141,6 +141,8 @@ export interface DataTableProps<TData extends RowData> {
   // Toolbar e estilo
   /** Ações extras na toolbar (ex.: botão "Novo registro"). */
   toolbarActions?: ReactNode;
+  /** Filtros extras da toolbar (ex.: selects de status do módulo). */
+  toolbarFilters?: ReactNode;
   getRowClassName?: (row: Row<TData>) => string;
   /** Densidade das células: `"comfortable"` (padrão) ou `"compact"`. */
   density?: DataTableDensity;
@@ -293,6 +295,7 @@ export function DataTable<TData extends RowData>({
   renderRowActions,
   rowActionsHeader = "Ações",
   toolbarActions,
+  toolbarFilters,
   getRowClassName,
   density = "comfortable",
   className,
@@ -417,7 +420,10 @@ export function DataTable<TData extends RowData>({
     error instanceof Error ? error.message.trim() : typeof error === "string" ? error.trim() : "";
   const hasHideableColumns = table.getAllLeafColumns().some((column) => column.getCanHide());
   const showToolbar =
-    searchable || Boolean(toolbarActions) || (showColumnVisibility && hasHideableColumns);
+    searchable ||
+    Boolean(toolbarActions) ||
+    Boolean(toolbarFilters) ||
+    (showColumnVisibility && hasHideableColumns);
   const showPaginationFooter = showPagination && !isLoading && !hasError && rows.length > 0;
   const skeletonRowCount = Math.max(1, loadingRowCount);
 
@@ -455,6 +461,7 @@ export function DataTable<TData extends RowData>({
           showColumnVisibility={showColumnVisibility}
           columnsButtonLabel={columnsButtonLabel}
           toolbarActions={toolbarActions}
+          toolbarFilters={toolbarFilters}
           className={toolbarClassName}
         />
       )}

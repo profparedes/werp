@@ -53,8 +53,10 @@ class ModuleCatalogTest extends TestCase
 
         foreach ($catalog->all() as $module) {
             $this->assertNotSame('', $module->label, $module->key->value);
+            $this->assertNotSame('', $module->singularLabel, $module->key->value);
             $this->assertNotSame('', $module->description, $module->key->value);
             $this->assertNotSame('', $module->icon, $module->key->value);
+            $this->assertSame($module->key->value, $module->apiEndpoint, $module->key->value);
             $this->assertNotEmpty($module->columns, $module->key->value);
 
             $required = array_filter(
@@ -64,6 +66,38 @@ class ModuleCatalogTest extends TestCase
 
             $this->assertNotEmpty($required, sprintf('Módulo "%s" sem coluna obrigatória.', $module->key->value));
         }
+    }
+
+    public function test_every_module_exposes_sortable_and_filterable_metadata(): void
+    {
+        $catalog = new ModuleCatalog;
+
+        foreach ($catalog->all() as $module) {
+            $this->assertNotEmpty($module->sortableColumns, $module->key->value);
+            $this->assertSame(
+                array_values(array_unique($module->sortableColumns)),
+                array_values($module->sortableColumns),
+                $module->key->value,
+            );
+
+            $columnKeys = $module->columnKeys();
+
+            foreach ($module->filterableColumns as $filter) {
+                $this->assertContains($filter, $columnKeys, $module->key->value);
+            }
+        }
+    }
+
+    public function test_singular_labels_match_the_expected_contextual_actions(): void
+    {
+        $catalog = new ModuleCatalog;
+
+        $this->assertSame('Empresa', $catalog->get('companies')->singularLabel);
+        $this->assertSame('Projeto', $catalog->get('projects')->singularLabel);
+        $this->assertSame('Soldador', $catalog->get('welders')->singularLabel);
+        $this->assertSame('RQS', $catalog->get('rqs')->singularLabel);
+        $this->assertSame('Junta', $catalog->get('joints')->singularLabel);
+        $this->assertSame('Inspeção', $catalog->get('inspections')->singularLabel);
     }
 
     public function test_required_columns_are_never_hideable_and_optional_columns_are_hideable(): void
@@ -175,9 +209,24 @@ class ModuleCatalogTest extends TestCase
         $payload = $catalog->get('companies')->toArray();
 
         $this->assertSame(
-            ['key', 'label', 'description', 'icon', 'columns'],
+            [
+                'key',
+                'label',
+                'singular_label',
+                'description',
+                'icon',
+                'api_endpoint',
+                'sortable_columns',
+                'filterable_columns',
+                'columns',
+            ],
             array_keys($payload),
         );
+
+        $this->assertSame('Empresa', $payload['singular_label']);
+        $this->assertSame('companies', $payload['api_endpoint']);
+        $this->assertContains('name', $payload['sortable_columns']);
+        $this->assertSame(['type'], $payload['filterable_columns']);
 
         foreach ($payload['columns'] as $column) {
             $this->assertSame(

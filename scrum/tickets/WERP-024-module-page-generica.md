@@ -37,14 +37,22 @@ Criar a página genérica `/modulos/:moduleKey` que renderiza listagem e CRUD co
 
 ## Critérios de aceite
 
-- [ ] Todas as rotas `/modulos/:moduleKey` válidas renderizam tabela com dados da API Laravel.
-- [ ] Criar, editar e excluir funcionam para os módulos com feedback e invalidação de cache.
-- [ ] Cada tabela exibe o botão contextual `+ <Singular>` (ex.: `+ Soldador`) que abre o modal de criação com os mesmos campos/colunas visíveis da tabela, sem navegação de página.
-- [ ] Colunas ocultas do tenant não aparecem na tabela nem no formulário.
-- [ ] Módulo desabilitado não é acessível pela URL direta.
-- [ ] Ações respeitam o perfil do usuário.
-- [ ] `npm run build` e `npm run lint` passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Todas as rotas `/modulos/:moduleKey` válidas renderizam tabela com dados da API Laravel.
+- [x] Criar, editar e excluir funcionam para os módulos com feedback e invalidação de cache.
+- [x] Cada tabela exibe o botão contextual `+ <Singular>` (ex.: `+ Soldador`) que abre o modal de criação com os mesmos campos/colunas visíveis da tabela, sem navegação de página.
+- [x] Colunas ocultas do tenant não aparecem na tabela nem no formulário.
+- [x] Módulo desabilitado não é acessível pela URL direta.
+- [x] Ações respeitam o perfil do usuário.
+- [x] `npm run build` e `npm run lint` passam.
+- [x] `CONTEXT.md` atualizado.
+
+## Validações
+
+- `php artisan test` (Docker `werp-php:8.5`, SQLite em memória): 228 passaram, 4 skip (exclusivos de PostgreSQL), 6863 asserções.
+- `./vendor/bin/pint --test`: 235 arquivos, PASS.
+- `npm run build`: PASS (`@werp/shared-types` + `tsc -b && vite build`; JS 568,65 kB / CSS 51,04 kB, aviso de chunk > 500 kB do Vite).
+- `npm run lint`: PASS.
+- `prettier --check` nos arquivos criados/alterados: PASS.
 
 ## Arquivos/áreas esperadas
 

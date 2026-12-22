@@ -48,8 +48,12 @@ class CatalogEndpointTest extends TestCase
                     '*' => [
                         'key',
                         'label',
+                        'singular_label',
                         'description',
                         'icon',
+                        'api_endpoint',
+                        'sortable_columns',
+                        'filterable_columns',
                         'columns' => [
                             '*' => [
                                 'key',
@@ -69,6 +73,8 @@ class CatalogEndpointTest extends TestCase
         $welders = collect($response->json('data'))->firstWhere('key', 'welders');
 
         $this->assertIsArray($welders);
+        $this->assertSame('Soldador', $welders['singular_label']);
+        $this->assertSame('welders', $welders['api_endpoint']);
         $sinete = collect($welders['columns'])->firstWhere('key', 'sinete');
         $notes = collect($welders['columns'])->firstWhere('key', 'notes');
 

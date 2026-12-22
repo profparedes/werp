@@ -13,17 +13,35 @@ final readonly class ModuleDefinition
 {
     /**
      * @param  list<ModuleColumnDefinition>  $columns
+     * @param  list<string>  $sortableColumns
+     * @param  list<string>  $filterableColumns
      */
     public function __construct(
         public ModuleKey $key,
         public string $label,
+        public string $singularLabel,
         public string $description,
         public string $icon,
+        public string $apiEndpoint,
         public array $columns,
+        public array $sortableColumns = [],
+        public array $filterableColumns = [],
     ) {
         if ($this->columns === []) {
             throw new InvalidArgumentException(
                 sprintf('O módulo "%s" precisa de ao menos uma coluna.', $this->key->value)
+            );
+        }
+
+        if (trim($this->singularLabel) === '') {
+            throw new InvalidArgumentException(
+                sprintf('O módulo "%s" precisa de um rótulo singular.', $this->key->value)
+            );
+        }
+
+        if (preg_match('/^[a-z0-9-]+$/', $this->apiEndpoint) !== 1) {
+            throw new InvalidArgumentException(
+                sprintf('O endpoint do módulo "%s" deve conter apenas letras minúsculas, números e hífens.', $this->key->value)
             );
         }
 
@@ -33,6 +51,14 @@ final readonly class ModuleDefinition
             throw new InvalidArgumentException(
                 sprintf('O módulo "%s" possui chaves de coluna duplicadas.', $this->key->value)
             );
+        }
+
+        foreach ($this->filterableColumns as $columnKey) {
+            if (! in_array($columnKey, $keys, true)) {
+                throw new InvalidArgumentException(
+                    sprintf('O filtro "%s" do módulo "%s" não corresponde a uma coluna do catálogo.', $columnKey, $this->key->value)
+                );
+            }
         }
     }
 
@@ -76,8 +102,12 @@ final readonly class ModuleDefinition
      * @return array{
      *     key: string,
      *     label: string,
+     *     singular_label: string,
      *     description: string,
      *     icon: string,
+     *     api_endpoint: string,
+     *     sortable_columns: list<string>,
+     *     filterable_columns: list<string>,
      *     columns: list<array<string, mixed>>
      * }
      */
@@ -86,8 +116,12 @@ final readonly class ModuleDefinition
         return [
             'key' => $this->key->value,
             'label' => $this->label,
+            'singular_label' => $this->singularLabel,
             'description' => $this->description,
             'icon' => $this->icon,
+            'api_endpoint' => $this->apiEndpoint,
+            'sortable_columns' => array_values($this->sortableColumns),
+            'filterable_columns' => array_values($this->filterableColumns),
             'columns' => array_map(
                 static fn (ModuleColumnDefinition $column): array => $column->toArray(),
                 $this->columns,

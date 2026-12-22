@@ -55,8 +55,12 @@ class ModuleSettingsTest extends TestCase
                     '*' => [
                         'key',
                         'label',
+                        'singular_label',
                         'description',
                         'icon',
+                        'api_endpoint',
+                        'sortable_columns',
+                        'filterable_columns',
                         'columns' => [
                             '*' => [
                                 'key',

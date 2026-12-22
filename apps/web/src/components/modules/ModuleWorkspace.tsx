@@ -1,0 +1,411 @@
+import { useMemo, useState } from "react";
+import type { PaginationState, SortingState, VisibilityState } from "@tanstack/react-table";
+import type { ModuleDefinition } from "@werp/shared-types";
+import { CheckCircle2, CircleAlert, Loader2, Pencil, Trash2, X } from "lucide-react";
+
+import { DataTable } from "@/components/data-table";
+import { visibilityFromHiddenColumns } from "@/components/data-table/visibility";
+import {
+  ModuleFormDialog,
+  type ModuleFormInitialValues,
+  type ModuleFormPayload,
+} from "@/components/forms";
+import { DeleteModuleRecordDialog } from "@/components/modules/DeleteModuleRecordDialog";
+import { ModuleFilters } from "@/components/modules/ModuleFilters";
+import { buildModuleColumns } from "@/components/modules/module-columns";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useModuleList } from "@/hooks/useModuleList";
+import { useModuleMutations } from "@/hooks/useModuleMutations";
+import type { ModuleSetting } from "@/hooks/useModuleSettings";
+import type { ModuleListParams, ModuleRecord } from "@/lib/module-endpoints";
+import { moduleIcon } from "@/lib/module-icons";
+import { canWriteModule } from "@/lib/permissions";
+import { useAuthStore } from "@/store/auth-store";
+
+const EMPTY_INITIAL_VALUES: ModuleFormInitialValues = {};
+const PAGE_SIZE_OPTIONS = [10, 20, 25, 50, 100] as const;
+
+type FormState = { mode: "create" } | { mode: "edit"; record: ModuleRecord };
+
+interface Feedback {
+  type: "success" | "error";
+  message: string;
+}
+
+export interface ModuleWorkspaceProps {
+  module: ModuleSetting;
+  canWrite: boolean;
+}
+
+function initialValuesFromRecord(
+  module: ModuleDefinition,
+  record: ModuleRecord,
+): ModuleFormInitialValues {
+  const values: ModuleFormInitialValues = {};
+
+  for (const column of module.columns) {
+    const value = record[column.key];
+
+    if (
+      typeof value === "string" ||
+      typeof value === "number" ||
+      typeof value === "boolean" ||
+      value === null ||
+      value === undefined
+    ) {
+      values[column.key] = value;
+    }
+  }
+
+  return values;
+}
+
+/**
+ * Listagem + CRUD genérico de um módulo do catálogo (WERP-024).
+ *
+ * Busca paginação/busca/ordenação/filtros no servidor, monta as colunas do
+ * catálogo (respeitando `hidden_columns`), exibe o botão contextual
+ * `+ <Singular>` e integra o `ModuleFormDialog` e a confirmação de exclusão.
+ * A escrita é habilitada apenas para admin/engineer/inspector (mesma regra das
+ * Policies do Laravel); `viewer` vê somente a tabela.
+ */
+export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
+  const role = useAuthStore((state) => state.user?.role);
+  const writable = canWrite && canWriteModule(role);
+
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 300);
+  const [filters, setFilters] = useState<Record<string, string>>({});
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 20,
+  });
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() =>
+    visibilityFromHiddenColumns(module.hidden_columns),
+  );
+
+  const [formState, setFormState] = useState<FormState | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ModuleRecord | null>(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+
+  const listParams = useMemo<ModuleListParams>(
+    () => ({
+      page: pagination.pageIndex + 1,
+      pageSize: pagination.pageSize,
+      search: debouncedSearch.trim() || undefined,
+      sort: sorting[0]?.id,
+      direction: sorting[0] ? (sorting[0].desc ? "desc" : "asc") : undefined,
+      filters,
+    }),
+    [pagination.pageIndex, pagination.pageSize, debouncedSearch, sorting, filters],
+  );
+
+  const list = useModuleList(module, listParams);
+  const { create, update, remove } = useModuleMutations(module);
+
+  const columns = useMemo(() => buildModuleColumns(module), [module]);
+  const rows = list.data?.data ?? [];
+  const total = list.data?.meta.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / pagination.pageSize));
+  const hasActiveFilters = Object.keys(filters).length > 0;
+  const hasActiveSearch = search.trim().length > 0 || hasActiveFilters;
+
+  const formInitialValues = useMemo(
+    () =>
+      formState?.mode === "edit"
+        ? initialValuesFromRecord(module, formState.record)
+        : EMPTY_INITIAL_VALUES,
+    [formState, module],
+  );
+
+  function resetToFirstPage() {
+    setPagination((current) => (current.pageIndex === 0 ? current : { ...current, pageIndex: 0 }));
+  }
+
+  function openCreate() {
+    create.reset();
+    update.reset();
+    setFeedback(null);
+    setFormState({ mode: "create" });
+  }
+
+  function openEdit(record: ModuleRecord) {
+    create.reset();
+    update.reset();
+    setFeedback(null);
+    setFormState({ mode: "edit", record });
+  }
+
+  function openDelete(record: ModuleRecord) {
+    remove.reset();
+    setFeedback(null);
+    setDeleteTarget(record);
+  }
+
+  function closeForm(open: boolean) {
+    if (open) return;
+
+    setFormState(null);
+    create.reset();
+    update.reset();
+  }
+
+  function closeDelete(open: boolean) {
+    if (open) return;
+
+    setDeleteTarget(null);
+    remove.reset();
+  }
+
+  async function handleFormSubmit(payload: ModuleFormPayload) {
+    if (!formState) return;
+
+    if (formState.mode === "create") {
+      create.reset();
+      await create.mutateAsync(payload);
+    } else {
+      update.reset();
+      await update.mutateAsync({ id: formState.record.id, payload });
+    }
+
+    setFeedback({
+      type: "success",
+      message: `Registro de ${module.singular_label.toLowerCase()} salvo com sucesso.`,
+    });
+  }
+
+  async function handleDeleteConfirm() {
+    if (!deleteTarget) return;
+
+    remove.reset();
+
+    try {
+      await remove.mutateAsync(deleteTarget.id);
+    } catch {
+      // O erro (incluindo 409 com dependentes) permanece visível no dialog.
+      return;
+    }
+
+    const deletedLastRowOnPage = rows.length === 1 && pagination.pageIndex > 0;
+
+    setDeleteTarget(null);
+    remove.reset();
+    setFeedback({
+      type: "success",
+      message: `Registro de ${module.singular_label.toLowerCase()} excluído com sucesso.`,
+    });
+
+    if (deletedLastRowOnPage) {
+      setPagination((current) => ({ ...current, pageIndex: Math.max(0, current.pageIndex - 1) }));
+    }
+  }
+
+  function handleSearchChange(value: string) {
+    setSearch(value);
+    resetToFirstPage();
+  }
+
+  function handleFilterChange(columnKey: string, value: string) {
+    setFilters((current) => {
+      const next = { ...current };
+
+      if (value) {
+        next[columnKey] = value;
+      } else {
+        delete next[columnKey];
+      }
+
+      return next;
+    });
+    resetToFirstPage();
+  }
+
+  function clearFilters() {
+    setFilters({});
+    resetToFirstPage();
+  }
+
+  function handleSortingChange(next: SortingState) {
+    setSorting(next);
+    resetToFirstPage();
+  }
+
+  const Icon = moduleIcon(module.icon);
+  const singular = module.singular_label;
+  const emptyTitle = hasActiveSearch
+    ? "Nenhum resultado encontrado"
+    : `Nenhum ${singular.toLowerCase()} cadastrado`;
+  const emptyDescription = hasActiveSearch
+    ? "Ajuste a busca ou os filtros para encontrar os registros desejados."
+    : writable
+      ? `Use o botão “+ ${singular}” para cadastrar o primeiro registro.`
+      : "Ainda não há registros para exibir neste módulo.";
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-2">
+          <Badge variant="secondary">Módulo</Badge>
+          <h1 className="flex items-center gap-2 text-3xl font-semibold tracking-tight">
+            <Icon className="size-7 text-primary" aria-hidden="true" />
+            {module.label}
+          </h1>
+          <p className="max-w-2xl text-muted-foreground">{module.description}</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          {list.isFetching && !list.isPending && (
+            <Badge variant="outline" className="gap-1.5">
+              <Loader2 className="animate-spin" aria-hidden="true" />
+              Atualizando
+            </Badge>
+          )}
+          {list.data && (
+            <Badge variant="outline">{total === 1 ? "1 registro" : `${total} registros`}</Badge>
+          )}
+          {!writable && <Badge variant="info">Somente leitura</Badge>}
+        </div>
+      </div>
+
+      {feedback && (
+        <div
+          role={feedback.type === "success" ? "status" : "alert"}
+          className={
+            feedback.type === "success"
+              ? "flex items-start gap-2 rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-sm text-success"
+              : "flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          }
+        >
+          {feedback.type === "success" ? (
+            <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          ) : (
+            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          )}
+          <p className="flex-1">{feedback.message}</p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => setFeedback(null)}
+            aria-label="Fechar aviso"
+          >
+            <X aria-hidden="true" />
+          </Button>
+        </div>
+      )}
+
+      <DataTable
+        columns={columns}
+        data={rows}
+        getRowId={(row) => row.id}
+        caption={`${module.label} cadastrados`}
+        searchPlaceholder={`Buscar em ${module.label.toLowerCase()}...`}
+        searchAriaLabel={`Buscar em ${module.label.toLowerCase()}`}
+        globalFilter={search}
+        onGlobalFilterChange={handleSearchChange}
+        manualFiltering
+        toolbarFilters={
+          <ModuleFilters
+            module={module}
+            values={filters}
+            onChange={handleFilterChange}
+            onClear={clearFilters}
+          />
+        }
+        sorting={sorting}
+        onSortingChange={handleSortingChange}
+        manualSorting
+        pagination={pagination}
+        onPaginationChange={setPagination}
+        manualPagination
+        pageSizeOptions={PAGE_SIZE_OPTIONS}
+        pageCount={pageCount}
+        rowCount={total}
+        columnVisibility={columnVisibility}
+        onColumnVisibilityChange={setColumnVisibility}
+        isLoading={list.isPending}
+        error={list.isError ? list.error : null}
+        onRetry={() => void list.refetch()}
+        emptyTitle={emptyTitle}
+        emptyDescription={emptyDescription}
+        toolbarActions={
+          writable ? (
+            <Button
+              type="button"
+              onClick={openCreate}
+              title={`Adicionar ${singular.toLowerCase()}`}
+            >
+              + {singular}
+            </Button>
+          ) : undefined
+        }
+        renderRowActions={
+          writable
+            ? (row) => (
+                <div className="flex justify-end gap-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => openEdit(row.original)}
+                    aria-label={`Editar ${singular.toLowerCase()}`}
+                    title={`Editar ${singular.toLowerCase()}`}
+                  >
+                    <Pencil aria-hidden="true" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="text-destructive hover:text-destructive"
+                    onClick={() => openDelete(row.original)}
+                    aria-label={`Excluir ${singular.toLowerCase()}`}
+                    title={`Excluir ${singular.toLowerCase()}`}
+                  >
+                    <Trash2 aria-hidden="true" />
+                  </Button>
+                </div>
+              )
+            : undefined
+        }
+        rowActionsHeader="Ações"
+      />
+
+      <ModuleFormDialog
+        open={formState !== null}
+        onOpenChange={closeForm}
+        module={module}
+        hiddenColumns={module.hidden_columns}
+        mode={formState?.mode ?? "create"}
+        initialValues={formInitialValues}
+        onSubmit={handleFormSubmit}
+        isSubmitting={create.isPending || update.isPending}
+        error={formState?.mode === "edit" ? update.error : create.error}
+        title={
+          formState?.mode === "edit"
+            ? `Editar ${singular.toLowerCase()}`
+            : `Novo ${singular.toLowerCase()}`
+        }
+        description={
+          formState?.mode === "edit"
+            ? "Atualize os dados do registro. Campos com * são obrigatórios."
+            : "Preencha os dados do novo registro. Campos com * são obrigatórios."
+        }
+        submitLabel={formState?.mode === "edit" ? "Salvar alterações" : "Criar"}
+      />
+
+      <DeleteModuleRecordDialog
+        open={deleteTarget !== null}
+        onOpenChange={closeDelete}
+        module={module}
+        record={deleteTarget}
+        isPending={remove.isPending}
+        error={remove.error}
+        onConfirm={() => void handleDeleteConfirm()}
+      />
+    </div>
+  );
+}
