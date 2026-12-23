@@ -9,9 +9,11 @@ import {
   type AllowedFileMimeType,
   type FileListResponse,
   type FileResponse,
+  type FileSignedUrlData,
   type FileUpdatePayload,
   type Folder,
   type FolderResponse,
+  type StoredFileItem,
 } from "@/lib/files";
 import { useAuthStore } from "@/store/auth-store";
 
@@ -39,6 +41,8 @@ export interface UploadFilesInput {
 export interface UploadFilesResult {
   succeeded: number;
   failed: number;
+  /** Metadados confirmados dos arquivos criados (para vincular na sequência). */
+  uploadedFiles: StoredFileItem[];
 }
 
 /**
@@ -172,6 +176,7 @@ export function useUploadFiles() {
     }: UploadFilesInput): Promise<UploadFilesResult> => {
       let succeeded = 0;
       let failed = 0;
+      const uploadedFiles: StoredFileItem[] = [];
 
       for (const entry of entries) {
         try {
@@ -196,7 +201,7 @@ export function useUploadFiles() {
 
           onEntryChange(entry.id, { status: "confirming", progress: 100 });
 
-          await filesApi.confirm({
+          const confirmed = await filesApi.confirm({
             file_id: upload.file_id,
             storage_key: upload.storage_key,
             name: upload.name,
@@ -205,6 +210,7 @@ export function useUploadFiles() {
             size_bytes: upload.size_bytes,
           });
 
+          uploadedFiles.push(confirmed.data);
           onEntryChange(entry.id, { status: "success", progress: 100, error: null });
           succeeded += 1;
         } catch (error) {
@@ -216,12 +222,27 @@ export function useUploadFiles() {
         }
       }
 
-      return { succeeded, failed };
+      return { succeeded, failed, uploadedFiles };
     },
     onSuccess: (result) => {
       if (result.succeeded === 0) return;
       void queryClient.invalidateQueries({ queryKey: queryKeys.files.all });
       void refreshSession();
     },
+  });
+}
+
+/**
+ * URL assinada temporária de download (`GET /api/files/{id}/url`), usada pelo
+ * `PdfPreviewDrawer` para embutir PDF/imagem. O link expira em 15 min; o cache
+ * fica fresco por 10 min para evitar reutilizar uma URL prestes a expirar.
+ */
+export function useFileSignedUrl(fileId: string, enabled = true) {
+  return useQuery<FileSignedUrlData>({
+    queryKey: queryKeys.files.url(fileId),
+    queryFn: async () => (await filesApi.signedUrl(fileId)).data,
+    enabled: enabled && fileId.length > 0,
+    staleTime: 10 * 60_000,
+    gcTime: 15 * 60_000,
   });
 }

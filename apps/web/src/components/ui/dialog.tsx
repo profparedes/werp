@@ -35,17 +35,20 @@ function DialogOverlay({ className, ...props }: ComponentProps<typeof DialogPrim
 
 type DialogContentProps = ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
+  /** Classe adicional para o overlay (ex.: empilhar drawers/modais com z-index próprio). */
+  overlayClassName?: string;
 };
 
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  overlayClassName,
   ...props
 }: DialogContentProps) {
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(

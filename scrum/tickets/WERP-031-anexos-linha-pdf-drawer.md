@@ -37,12 +37,12 @@ Adicionar acesso a arquivos diretamente nas linhas das tabelas dos módulos: íc
 
 ## Critérios de aceite
 
-- [ ] Linhas dos módulos exibem contagem correta de anexos.
-- [ ] É possível anexar arquivo novo ou existente e removê-lo do registro.
-- [ ] `PdfPreviewDrawer` abre PDF em URL assinada sem sair da página e sem conflitar com o drawer pai.
-- [ ] Caches são invalidados após cada operação.
-- [ ] `npm run build` e `npm run lint` passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Linhas dos módulos exibem contagem correta de anexos.
+- [x] É possível anexar arquivo novo ou existente e removê-lo do registro.
+- [x] `PdfPreviewDrawer` abre PDF em URL assinada sem sair da página e sem conflitar com o drawer pai.
+- [x] Caches são invalidados após cada operação.
+- [x] `npm run build` e `npm run lint` passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

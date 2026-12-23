@@ -6,6 +6,7 @@ import { useSearchParams } from "react-router";
 
 import { DataTable } from "@/components/data-table";
 import { visibilityFromHiddenColumns } from "@/components/data-table/visibility";
+import { AttachmentCountButton } from "@/components/files/AttachmentCountButton";
 import {
   ModuleFormDialog,
   type ModuleFormInitialValues,
@@ -17,15 +18,26 @@ import { buildModuleColumns } from "@/components/modules/module-columns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useFileLinkCounts } from "@/hooks/useFileLinks";
 import { useModuleList, useModuleRecord } from "@/hooks/useModuleList";
 import { useModuleMutations } from "@/hooks/useModuleMutations";
 import { useModuleSettings, type ModuleSetting } from "@/hooks/useModuleSettings";
 import { useReferenceLabels } from "@/hooks/useReferenceOptions";
+import {
+  FILE_ATTACHMENTS_DRAWER_TYPE,
+  PDF_PREVIEW_DRAWER_TYPE,
+  type FileAttachmentsDrawerPayload,
+} from "@/lib/file-drawers";
 import type { ModuleListParams, ModuleRecord } from "@/lib/module-endpoints";
 import { moduleIcon } from "@/lib/module-icons";
 import { canWriteModule } from "@/lib/permissions";
-import { collectReferenceIds, referenceSearchTerm } from "@/lib/reference-labels";
+import {
+  collectReferenceIds,
+  formatReferenceLabel,
+  referenceSearchTerm,
+} from "@/lib/reference-labels";
 import { useAuthStore } from "@/store/auth-store";
+import { useUiStore } from "@/store/ui-store";
 
 const EMPTY_INITIAL_VALUES: ModuleFormInitialValues = {};
 const EMPTY_ROWS: ModuleRecord[] = [];
@@ -115,6 +127,8 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
   const handledRecordParam = useRef<string | null>(null);
 
   const rows = list.data?.data ?? EMPTY_ROWS;
+  const rowIds = useMemo(() => rows.map((row) => row.id), [rows]);
+  const attachmentCounts = useFileLinkCounts(module.key, rowIds);
 
   // Rótulos amigáveis das referências da página atual: agrupa IDs por módulo e
   // busca em lote (uma consulta por módulo, não por linha).
@@ -237,6 +251,27 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
     remove.reset();
     setFeedback(null);
     setDeleteTarget(record);
+  }
+
+  function openAttachments(record: ModuleRecord) {
+    const payload: FileAttachmentsDrawerPayload = {
+      moduleKey: module.key,
+      moduleLabel: module.label,
+      moduleSingularLabel: singular,
+      recordId: record.id,
+      recordLabel: formatReferenceLabel(module.key, record, getReferenceLabel),
+      canWrite: writable,
+    };
+    const store = useUiStore.getState();
+
+    // Substitui gavetas de arquivos anteriores para abrir a deste registro.
+    for (const drawer of store.drawers) {
+      if (drawer.type === FILE_ATTACHMENTS_DRAWER_TYPE || drawer.type === PDF_PREVIEW_DRAWER_TYPE) {
+        store.closeDrawer(drawer.id);
+      }
+    }
+
+    store.pushDrawer({ type: FILE_ATTACHMENTS_DRAWER_TYPE, payload });
   }
 
   function closeForm(open: boolean) {
@@ -436,6 +471,20 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
             </Button>
           ) : undefined
         }
+        renderRowExtra={(row) => {
+          const countState = attachmentCounts.get(row.original.id);
+
+          return (
+            <AttachmentCountButton
+              count={countState?.count ?? 0}
+              isPending={countState?.isPending ?? true}
+              isError={countState?.isError ?? false}
+              recordLabel={formatReferenceLabel(module.key, row.original, getReferenceLabel)}
+              onClick={() => openAttachments(row.original)}
+            />
+          );
+        }}
+        extraColumnLabel="Anexos"
         renderRowActions={
           writable
             ? (row) => (

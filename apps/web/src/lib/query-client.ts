@@ -62,6 +62,13 @@ const fileKeys = {
   folders: () => ["files", "folders"] as const,
   list: (params?: Record<string, unknown>) => ["files", "list", params ?? {}] as const,
   detail: (id: string) => ["files", "detail", id] as const,
+  url: (id: string) => ["files", "url", id] as const,
+};
+
+const fileLinkKeys = {
+  all: ["file-links"] as const,
+  entity: (entityType: string, entityId: string) =>
+    ["file-links", "entity", entityType, entityId] as const,
 };
 
 const dashboardKeys = {
@@ -79,5 +86,6 @@ export const queryKeys = {
   settings: settingsKeys,
   modules: moduleKeys,
   files: fileKeys,
+  fileLinks: fileLinkKeys,
   dashboard: dashboardKeys,
 } as const;

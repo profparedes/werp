@@ -1,3 +1,5 @@
+import type { ModuleKey } from "@werp/shared-types";
+
 import { ApiError, api } from "@/lib/api";
 
 /**
@@ -99,13 +101,44 @@ export interface FileUpdatePayload {
   folder_id?: string | null;
 }
 
+export interface FileSignedUrlData {
+  url: string;
+  expires_in: number;
+  expires_at: string;
+  file: StoredFileItem;
+}
+
 export interface FileSignedUrlResponse {
-  data: {
-    url: string;
-    expires_in: number;
-    expires_at: string;
-    file: StoredFileItem;
-  };
+  data: FileSignedUrlData;
+}
+
+export interface FileLinkItem {
+  id: string;
+  tenant_id: string;
+  file_id: string;
+  entity_type: ModuleKey;
+  module_label: string | null;
+  module_singular_label: string | null;
+  entity_id: string;
+  entity_label: string | null;
+  created_at: string | null;
+  /** Presente em `GET /api/file-links` (relação `file` carregada). */
+  file?: StoredFileItem | null;
+}
+
+export interface FileLinkListResponse {
+  data: FileLinkItem[];
+  meta: { total: number };
+}
+
+export interface FileLinkResponse {
+  data: FileLinkItem;
+}
+
+export interface CreateFileLinkPayload {
+  file_id: string;
+  entity_type: ModuleKey;
+  entity_id: string;
 }
 
 export interface FileListQueryParams {
@@ -147,6 +180,36 @@ export const filesApi = {
   remove: (id: string) => api.delete<{ data: null }>(`/files/${encodeURIComponent(id)}`),
   signedUrl: (id: string) => api.get<FileSignedUrlResponse>(`/files/${encodeURIComponent(id)}/url`),
 };
+
+export const fileLinksApi = {
+  listForEntity: (entityType: ModuleKey, entityId: string) =>
+    api.get<FileLinkListResponse>("/file-links", {
+      query: { entity_type: entityType, entity_id: entityId },
+    }),
+  create: (payload: CreateFileLinkPayload) => api.post<FileLinkResponse>("/file-links", payload),
+  remove: (id: string) => api.delete<{ data: null }>(`/file-links/${encodeURIComponent(id)}`),
+};
+
+/**
+ * Metadados do arquivo de um vínculo. A API embute `file` na listagem por
+ * entidade; o fallback mantém a UI resiliente caso a relação não venha no
+ * payload (ex.: respostas antigas em cache).
+ */
+export function storedFileFromLink(link: FileLinkItem): StoredFileItem {
+  if (link.file) return link.file;
+
+  return {
+    id: link.file_id,
+    tenant_id: link.tenant_id,
+    folder_id: null,
+    name: "Arquivo",
+    mime_type: "",
+    size_bytes: 0,
+    uploaded_by: null,
+    created_at: link.created_at,
+    updated_at: null,
+  };
+}
 
 export function normalizeMimeType(value: string | null | undefined): string {
   if (!value) return "";

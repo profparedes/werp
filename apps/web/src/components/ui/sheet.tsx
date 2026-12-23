@@ -52,6 +52,8 @@ const sheetVariants = cva(
 type SheetContentProps = ComponentProps<typeof SheetPrimitive.Content> &
   VariantProps<typeof sheetVariants> & {
     showCloseButton?: boolean;
+    /** Classe adicional para o overlay (ex.: empilhar drawers com z-index próprio). */
+    overlayClassName?: string;
   };
 
 function SheetContent({
@@ -59,11 +61,12 @@ function SheetContent({
   children,
   side = "right",
   showCloseButton = true,
+  overlayClassName,
   ...props
 }: SheetContentProps) {
   return (
     <SheetPrimitive.Portal>
-      <SheetOverlay />
+      <SheetOverlay className={overlayClassName} />
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(sheetVariants({ side }), className)}

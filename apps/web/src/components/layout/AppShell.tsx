@@ -3,6 +3,7 @@ import { Outlet } from "react-router";
 
 import { AppHeader } from "@/components/layout/AppHeader";
 import { SidebarNav } from "@/components/layout/SidebarNav";
+import { FileDrawerHost } from "@/components/files/FileDrawerHost";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/store/ui-store";
@@ -60,6 +61,8 @@ export function AppShell() {
           WERP — Gestão da qualidade e rastreabilidade em soldagem industrial.
         </footer>
       </div>
+
+      <FileDrawerHost />
     </div>
   );
 }

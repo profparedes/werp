@@ -41,7 +41,7 @@ export function ConfirmDeleteDialog({
         if (!next && !isPending) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="z-[70] sm:max-w-md" overlayClassName="z-[70]">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
