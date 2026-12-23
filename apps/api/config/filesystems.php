@@ -47,6 +47,25 @@ return [
             'report' => false,
         ],
 
+        /*
+        | Supabase Storage (S3-compatible). Endpoint/região credenciais são
+        | gerados em Project Settings → Storage → S3 Connection (ver CONTEXT.md,
+        | seção WERP-028). O bucket deve ser privado; o acesso ocorre por URLs
+        | assinadas emitidas pelo StorageService.
+        */
+        'supabase' => [
+            'driver' => 's3',
+            'key' => env('SUPABASE_STORAGE_ACCESS_KEY_ID'),
+            'secret' => env('SUPABASE_STORAGE_SECRET_ACCESS_KEY'),
+            'region' => env('SUPABASE_STORAGE_REGION', 'us-east-1'),
+            'bucket' => env('SUPABASE_STORAGE_BUCKET', 'werp-files'),
+            'endpoint' => env('SUPABASE_STORAGE_ENDPOINT'),
+            'use_path_style_endpoint' => env('SUPABASE_STORAGE_USE_PATH_STYLE_ENDPOINT', true),
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

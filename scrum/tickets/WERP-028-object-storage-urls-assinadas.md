@@ -38,12 +38,12 @@ Criar uma abstração de armazenamento de arquivos no Laravel (Supabase Storage 
 
 ## Critérios de aceite
 
-- [ ] Serviço de storage tipado criado com upload/download/delete.
-- [ ] URLs assinadas têm expiração configurável (padrão 15 min) e funcionam com o provedor escolhido.
-- [ ] Validação de MIME/extensão e montagem de `storage_key` padronizadas.
-- [ ] Variáveis documentadas no `.env.example` e `CONTEXT.md`.
-- [ ] Testes e Pint passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Serviço de storage tipado criado com upload/download/delete.
+- [x] URLs assinadas têm expiração configurável (padrão 15 min) e funcionam com o provedor escolhido.
+- [x] Validação de MIME/extensão e montagem de `storage_key` padronizadas.
+- [x] Variáveis documentadas no `.env.example` e `CONTEXT.md`.
+- [x] Testes e Pint passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 
