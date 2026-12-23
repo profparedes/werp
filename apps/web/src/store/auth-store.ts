@@ -64,6 +64,8 @@ export interface AuthStore {
   initialize: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Recarrega usuário/tenant (incluindo cota de armazenamento) via `GET /api/auth/me`. */
+  refreshSession: () => Promise<void>;
   dismissSessionNotice: () => void;
 }
 
@@ -228,6 +230,25 @@ export const useAuthStore = create<AuthStore>()((set, get) => {
         // Falhas de rede/token já revogado não impedem a limpeza da sessão local.
       } finally {
         clearLocalSession();
+      }
+    },
+
+    refreshSession: async () => {
+      const token = get().accessToken;
+      if (!token) return;
+
+      try {
+        const response = await api.get<MeResponse>("/auth/me");
+        // Ignora respostas de uma sessão que já foi substituída/encerrada.
+        if (get().accessToken !== token) return;
+        set({
+          user: response.data.user,
+          tenant: response.data.tenant,
+        });
+      } catch (error) {
+        if (error instanceof ApiError && error.isUnauthenticated) {
+          clearLocalSession("Sua sessão expirou. Entre novamente.");
+        }
       }
     },
 

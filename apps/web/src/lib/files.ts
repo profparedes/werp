@@ -1,0 +1,457 @@
+import { ApiError, api } from "@/lib/api";
+
+/**
+ * Contratos e helpers da Central de Arquivos (`/api/folders`, `/api/files`).
+ *
+ * Os limites de tipo/tamanho espelham a allowlist de `StorageKey` e o default
+ * de `config('storage.max_upload_bytes')` no Laravel (20 MiB). A API continua
+ * sendo a autoridade final: o cliente valida antes de pedir a URL assinada
+ * apenas para dar feedback imediato ao usuário.
+ */
+export const ALLOWED_FILE_MIME_TYPES = ["application/pdf", "image/png", "image/jpeg"] as const;
+export type AllowedFileMimeType = (typeof ALLOWED_FILE_MIME_TYPES)[number];
+
+export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+export const FOLDER_NAME_MAX_LENGTH = 150;
+export const FILE_NAME_MAX_LENGTH = 255;
+
+const EXTENSION_MIME_TYPES: Record<string, AllowedFileMimeType> = {
+  pdf: "application/pdf",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+};
+
+export interface Folder {
+  id: string;
+  tenant_id: string;
+  parent_id: string | null;
+  name: string;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface StoredFileItem {
+  id: string;
+  tenant_id: string;
+  folder_id: string | null;
+  name: string;
+  mime_type: string;
+  size_bytes: number;
+  uploaded_by: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface FolderListResponse {
+  data: Folder[];
+  meta: { page: number; pageSize: number; total: number };
+}
+
+export interface FolderResponse {
+  data: Folder;
+}
+
+export interface FileListResponse {
+  data: StoredFileItem[];
+  meta: { page: number; pageSize: number; total: number };
+}
+
+export interface FileResponse {
+  data: StoredFileItem;
+}
+
+export interface CreateUploadUrlPayload {
+  name: string;
+  mime_type: AllowedFileMimeType;
+  size_bytes: number;
+}
+
+export interface UploadUrlData {
+  file_id: string;
+  storage_key: string;
+  name: string;
+  mime_type: AllowedFileMimeType;
+  size_bytes: number;
+  url: string;
+  method: string;
+  headers: Record<string, string>;
+  expires_in: number;
+  expires_at: string;
+  max_size_bytes: number;
+}
+
+export interface UploadUrlResponse {
+  data: UploadUrlData;
+}
+
+export interface ConfirmFilePayload {
+  file_id: string;
+  storage_key: string;
+  name: string;
+  folder_id: string | null;
+  mime_type: string;
+  size_bytes: number;
+}
+
+export interface FileUpdatePayload {
+  name?: string;
+  folder_id?: string | null;
+}
+
+export interface FileSignedUrlResponse {
+  data: {
+    url: string;
+    expires_in: number;
+    expires_at: string;
+    file: StoredFileItem;
+  };
+}
+
+export interface FileListQueryParams {
+  folder_id?: string;
+  page?: number;
+  pageSize?: number;
+  search?: string;
+}
+
+export interface FolderTreeNode {
+  folder: Folder;
+  children: FolderTreeNode[];
+}
+
+export const foldersApi = {
+  list: () => api.get<FolderListResponse>("/folders"),
+  create: (payload: { name: string; parent_id?: string | null }) =>
+    api.post<FolderResponse>("/folders", payload),
+  update: (id: string, payload: { name?: string; parent_id?: string | null }) =>
+    api.patch<FolderResponse>(`/folders/${encodeURIComponent(id)}`, payload),
+  remove: (id: string) => api.delete<{ data: null }>(`/folders/${encodeURIComponent(id)}`),
+};
+
+export const filesApi = {
+  list: (query: FileListQueryParams) =>
+    api.get<FileListResponse>("/files", {
+      query: {
+        folder_id: query.folder_id,
+        page: query.page,
+        pageSize: query.pageSize,
+        search: query.search,
+      },
+    }),
+  uploadUrl: (payload: CreateUploadUrlPayload) =>
+    api.post<UploadUrlResponse>("/files/upload-url", payload),
+  confirm: (payload: ConfirmFilePayload) => api.post<FileResponse>("/files", payload),
+  update: (id: string, payload: FileUpdatePayload) =>
+    api.patch<FileResponse>(`/files/${encodeURIComponent(id)}`, payload),
+  remove: (id: string) => api.delete<{ data: null }>(`/files/${encodeURIComponent(id)}`),
+  signedUrl: (id: string) => api.get<FileSignedUrlResponse>(`/files/${encodeURIComponent(id)}/url`),
+};
+
+export function normalizeMimeType(value: string | null | undefined): string {
+  if (!value) return "";
+  return value.split(";", 1)[0].trim().toLowerCase();
+}
+
+export function isAllowedMimeType(value: string): value is AllowedFileMimeType {
+  return (ALLOWED_FILE_MIME_TYPES as readonly string[]).includes(value);
+}
+
+function extensionOf(name: string): string {
+  const index = name.lastIndexOf(".");
+  if (index < 0 || index === name.length - 1) return "";
+  return name
+    .slice(index + 1)
+    .trim()
+    .toLowerCase();
+}
+
+/**
+ * Resolve o MIME do arquivo a partir do tipo informado pelo navegador ou, se
+ * ausente, da extensão do nome (útil em alguns sistemas/arquivos).
+ */
+export function resolveUploadMimeType(file: File): AllowedFileMimeType | null {
+  const declared = normalizeMimeType(file.type);
+
+  if (isAllowedMimeType(declared)) return declared;
+
+  const inferred = EXTENSION_MIME_TYPES[extensionOf(file.name)];
+  return inferred ?? null;
+}
+
+export interface UploadFileValidation {
+  mimeType: AllowedFileMimeType | null;
+  error: string | null;
+}
+
+export function validateUploadFile(file: File): UploadFileValidation {
+  const name = file.name.trim();
+  const mimeType = resolveUploadMimeType(file);
+
+  if (!name) {
+    return { mimeType: null, error: "Arquivo sem nome." };
+  }
+
+  if (name.length > FILE_NAME_MAX_LENGTH) {
+    return {
+      mimeType: null,
+      error: `O nome deve ter no máximo ${FILE_NAME_MAX_LENGTH} caracteres.`,
+    };
+  }
+
+  if (!mimeType) {
+    return {
+      mimeType: null,
+      error: "Tipo de arquivo não permitido. Envie PDF, PNG ou JPG.",
+    };
+  }
+
+  if (file.size <= 0) {
+    return { mimeType: null, error: "O arquivo está vazio." };
+  }
+
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return {
+      mimeType: null,
+      error: `O arquivo excede o limite de ${formatBytes(MAX_UPLOAD_BYTES)}.`,
+    };
+  }
+
+  return { mimeType, error: null };
+}
+
+const numberFormatter = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+const integerFormatter = new Intl.NumberFormat("pt-BR");
+const dateTimeFormatter = new Intl.DateTimeFormat("pt-BR", {
+  dateStyle: "short",
+  timeStyle: "short",
+});
+
+const BYTE_UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
+
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes)) return "—";
+
+  const safe = Math.max(0, bytes);
+  let value = safe;
+  let unitIndex = 0;
+
+  while (value >= 1024 && unitIndex < BYTE_UNITS.length - 1) {
+    value /= 1024;
+    unitIndex += 1;
+  }
+
+  if (unitIndex === 0) {
+    return `${integerFormatter.format(value)} ${BYTE_UNITS[unitIndex]}`;
+  }
+
+  return `${numberFormatter.format(value)} ${BYTE_UNITS[unitIndex]}`;
+}
+
+export function formatFileDateTime(value: string | null | undefined): string {
+  if (!value) return "—";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return dateTimeFormatter.format(date);
+}
+
+export function fileTypeLabel(mimeType: string): string {
+  const normalized = normalizeMimeType(mimeType);
+
+  if (normalized === "application/pdf") return "PDF";
+  if (normalized === "image/png") return "PNG";
+  if (normalized === "image/jpeg") return "JPEG";
+
+  return normalized || "Arquivo";
+}
+
+export function fileKind(mimeType: string): "pdf" | "image" | "other" {
+  const normalized = normalizeMimeType(mimeType);
+
+  if (normalized === "application/pdf") return "pdf";
+  if (normalized === "image/png" || normalized === "image/jpeg") return "image";
+  return "other";
+}
+
+export function buildFolderTree(folders: readonly Folder[]): FolderTreeNode[] {
+  const nodes = new Map<string, FolderTreeNode>();
+
+  for (const folder of folders) {
+    nodes.set(folder.id, { folder, children: [] });
+  }
+
+  const roots: FolderTreeNode[] = [];
+
+  for (const folder of folders) {
+    const node = nodes.get(folder.id);
+    if (!node) continue;
+
+    const parent = folder.parent_id ? nodes.get(folder.parent_id) : undefined;
+    if (parent) {
+      parent.children.push(node);
+    } else {
+      roots.push(node);
+    }
+  }
+
+  const sortNodes = (list: FolderTreeNode[]) => {
+    list.sort((a, b) =>
+      a.folder.name.localeCompare(b.folder.name, "pt-BR", { sensitivity: "base" }),
+    );
+    for (const node of list) sortNodes(node.children);
+  };
+
+  sortNodes(roots);
+
+  return roots;
+}
+
+export function getFolderPath(folders: readonly Folder[], folderId: string | null): Folder[] {
+  if (!folderId) return [];
+
+  const byId = new Map(folders.map((folder) => [folder.id, folder]));
+  const path: Folder[] = [];
+  const visited = new Set<string>();
+  let current = byId.get(folderId);
+
+  while (current && !visited.has(current.id)) {
+    visited.add(current.id);
+    path.unshift(current);
+    current = current.parent_id ? byId.get(current.parent_id) : undefined;
+  }
+
+  return path;
+}
+
+export function getFolderLabel(folders: readonly Folder[], folderId: string | null): string {
+  if (!folderId) return "Raiz";
+
+  const path = getFolderPath(folders, folderId);
+  if (path.length === 0) return "Raiz";
+
+  return path.map((folder) => folder.name).join(" / ");
+}
+
+export interface FolderSelectOption {
+  id: string;
+  label: string;
+}
+
+export function buildFolderSelectOptions(folders: readonly Folder[]): FolderSelectOption[] {
+  return folders
+    .map((folder) => ({
+      id: folder.id,
+      label: getFolderLabel(folders, folder.id),
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, "pt-BR", { sensitivity: "base" }));
+}
+
+function quotaErrorSummary(error: ApiError): string | null {
+  if (error.status !== 409) return null;
+
+  const details = error.details;
+  if (!details) return null;
+
+  const used = details.used_bytes;
+  const requested = details.requested_bytes;
+  const limit = details.limit_bytes;
+
+  if (typeof used !== "number" || typeof requested !== "number" || typeof limit !== "number") {
+    return null;
+  }
+
+  return `Uso atual: ${formatBytes(used)}; solicitado: ${formatBytes(requested)}; limite: ${formatBytes(limit)}.`;
+}
+
+/**
+ * Mensagem legível para erros de upload/ações da Central de Arquivos,
+ * incluindo detalhes de cota (`409`) e erros de validação por campo (`422`).
+ */
+export function describeFileError(error: unknown, fallback: string): string {
+  if (error instanceof ApiError) {
+    const quota = quotaErrorSummary(error);
+    if (quota) return `${error.message} ${quota}`;
+
+    const fieldMessages = Object.values(error.fieldErrors).flat();
+    if (fieldMessages.length > 0) {
+      return `${error.message} ${fieldMessages.join(" ")}`;
+    }
+
+    return error.message;
+  }
+
+  if (error instanceof Error && error.message) return error.message;
+
+  return fallback;
+}
+
+export interface SignedUploadParams {
+  url: string;
+  method: string;
+  headers: Record<string, string>;
+  file: File;
+  onProgress?: (progress: number) => void;
+}
+
+/**
+ * Envia o binário diretamente para a URL assinada do Storage usando XHR para
+ * expor o progresso real de upload. Não envia o token Bearer da API: a
+ * autorização vem da própria assinatura da URL.
+ */
+export function uploadBinaryToSignedUrl({
+  url,
+  method,
+  headers,
+  file,
+  onProgress,
+}: SignedUploadParams): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method || "PUT", url, true);
+
+    for (const [key, value] of Object.entries(headers)) {
+      if (key.toLowerCase() === "host") continue;
+      xhr.setRequestHeader(key, value);
+    }
+
+    xhr.upload.onprogress = (event) => {
+      if (!event.lengthComputable || event.total <= 0) return;
+      onProgress?.(Math.min(100, Math.max(0, Math.round((event.loaded / event.total) * 100))));
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress?.(100);
+        resolve();
+        return;
+      }
+
+      const snippet = xhr.responseText?.trim().slice(0, 200);
+      reject(
+        new ApiError(
+          xhr.status,
+          "UPLOAD_FAILED",
+          `Falha ao enviar o arquivo para o armazenamento (HTTP ${xhr.status}).${snippet ? ` ${snippet}` : ""}`,
+        ),
+      );
+    };
+
+    xhr.onerror = () => {
+      reject(
+        new ApiError(
+          0,
+          "UPLOAD_NETWORK_ERROR",
+          "Não foi possível enviar o arquivo ao armazenamento. Verifique a conexão e a configuração de CORS do bucket.",
+        ),
+      );
+    };
+
+    xhr.onabort = () => {
+      reject(new ApiError(0, "UPLOAD_ABORTED", "Envio do arquivo cancelado."));
+    };
+
+    xhr.send(file);
+  });
+}

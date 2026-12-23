@@ -38,12 +38,12 @@ Criar a tela `/arquivos` com navegação por pastas recursivas, upload de arquiv
 
 ## Critérios de aceite
 
-- [ ] `/arquivos` lista pastas e arquivos do tenant e permite navegar entre pastas.
-- [ ] É possível criar/renomear/excluir pastas e fazer upload de um ou vários arquivos.
-- [ ] Metadados e cota são atualizados após upload/exclusão.
-- [ ] Erros de upload e cota são exibidos ao usuário.
-- [ ] `npm run build` e `npm run lint` passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] `/arquivos` lista pastas e arquivos do tenant e permite navegar entre pastas.
+- [x] É possível criar/renomear/excluir pastas e fazer upload de um ou vários arquivos.
+- [x] Metadados e cota são atualizados após upload/exclusão.
+- [x] Erros de upload e cota são exibidos ao usuário.
+- [x] `npm run build` e `npm run lint` passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

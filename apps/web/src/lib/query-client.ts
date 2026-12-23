@@ -59,6 +59,7 @@ const moduleKeys = {
 
 const fileKeys = {
   all: ["files"] as const,
+  folders: () => ["files", "folders"] as const,
   list: (params?: Record<string, unknown>) => ["files", "list", params ?? {}] as const,
   detail: (id: string) => ["files", "detail", id] as const,
 };
