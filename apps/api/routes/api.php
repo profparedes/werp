@@ -9,6 +9,9 @@ use App\Http\Controllers\Api\ConsumableController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\EpsController;
 use App\Http\Controllers\Api\EquipmentController;
+use App\Http\Controllers\Api\FileController;
+use App\Http\Controllers\Api\FileLinkController;
+use App\Http\Controllers\Api\FolderController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\IeisController;
 use App\Http\Controllers\Api\InspectionController;
@@ -42,6 +45,30 @@ Route::middleware([EstablishTenantContext::class, 'auth:sanctum', ResolveTenant:
         Route::get('/catalog', CatalogController::class)->name('api.catalog');
         Route::get('/dashboard/summary', DashboardController::class)
             ->name('api.dashboard.summary');
+
+        Route::prefix('folders')->group(function (): void {
+            Route::get('/', [FolderController::class, 'index'])->name('api.folders.index');
+            Route::post('/', [FolderController::class, 'store'])->name('api.folders.store');
+            Route::patch('/{id}', [FolderController::class, 'update'])->name('api.folders.update');
+            Route::delete('/{id}', [FolderController::class, 'destroy'])->name('api.folders.destroy');
+        });
+
+        Route::post('/files/upload-url', [FileController::class, 'uploadUrl'])
+            ->name('api.files.upload-url');
+        Route::get('/files', [FileController::class, 'index'])->name('api.files.index');
+        Route::post('/files', [FileController::class, 'store'])->name('api.files.store');
+        Route::patch('/files/{id}', [FileController::class, 'update'])->name('api.files.update');
+        Route::get('/files/{id}/url', [FileController::class, 'url'])->name('api.files.url');
+        Route::delete('/files/{id}', [FileController::class, 'destroy'])->name('api.files.destroy');
+        Route::get('/files/{id}/links', [FileLinkController::class, 'fileLinks'])
+            ->name('api.files.links.index');
+
+        Route::get('/file-links', [FileLinkController::class, 'index'])->name('api.file-links.index');
+        Route::post('/file-links', [FileLinkController::class, 'store'])->name('api.file-links.store');
+        Route::delete('/file-links', [FileLinkController::class, 'destroyByQuery'])
+            ->name('api.file-links.destroy-by-query');
+        Route::delete('/file-links/{id}', [FileLinkController::class, 'destroy'])
+            ->name('api.file-links.destroy');
 
         Route::apiResource('companies', CompanyController::class)
             ->parameters(['companies' => 'id']);

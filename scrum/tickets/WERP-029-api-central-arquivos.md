@@ -43,13 +43,13 @@ Expor endpoints autenticados no Laravel para gerenciar pastas, registrar arquivo
 
 ## Critérios de aceite
 
-- [ ] Fluxo upload-url → upload direto → confirmação de metadados funciona.
-- [ ] Renomear/mover arquivo (`PATCH /api/files/{id}`) valida tenant/pasta e funciona.
-- [ ] URL de visualização expira e é gerada apenas para arquivo do tenant.
-- [ ] Vínculos validam tenant e existência da entidade nos 12 módulos.
-- [ ] Listagens de arquivos por pasta e por entidade funcionam.
-- [ ] Testes de feature e Pint passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Fluxo upload-url → upload direto → confirmação de metadados funciona.
+- [x] Renomear/mover arquivo (`PATCH /api/files/{id}`) valida tenant/pasta e funciona.
+- [x] URL de visualização expira e é gerada apenas para arquivo do tenant.
+- [x] Vínculos validam tenant e existência da entidade nos 12 módulos.
+- [x] Listagens de arquivos por pasta e por entidade funcionam.
+- [x] Testes de feature e Pint passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

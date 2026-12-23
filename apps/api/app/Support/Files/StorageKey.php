@@ -139,10 +139,28 @@ final class StorageKey
      */
     public static function generate(string $tenantId, string $mimeType, ?string $extension = null): string
     {
+        return self::generateWithId($tenantId, strtolower((string) Str::uuid()), $mimeType, $extension);
+    }
+
+    /**
+     * Gera `tenants/{tenant_id}/{file_id}.{ext}` reutilizando um UUID já
+     * conhecido (ex.: `file_id` emitido em `POST /api/files/upload-url`).
+     */
+    public static function generateWithId(
+        string $tenantId,
+        string $fileId,
+        string $mimeType,
+        ?string $extension = null,
+    ): string {
         $tenantId = trim($tenantId);
+        $fileId = strtolower(trim($fileId));
 
         if (! Str::isUuid($tenantId)) {
             throw new InvalidArgumentException('O id do tenant deve ser um UUID válido.');
+        }
+
+        if (! Str::isUuid($fileId)) {
+            throw new InvalidArgumentException('O id do arquivo deve ser um UUID válido.');
         }
 
         $mimeType = self::normalizeMimeType($mimeType);
@@ -150,7 +168,7 @@ final class StorageKey
             ? self::assertAllowedExtensionForMimeType($extension, $mimeType)
             : self::extensionForMimeType($mimeType);
 
-        return sprintf('tenants/%s/%s.%s', $tenantId, strtolower((string) Str::uuid()), $extension);
+        return sprintf('tenants/%s/%s.%s', $tenantId, $fileId, $extension);
     }
 
     public static function isValidKey(string $key): bool
@@ -170,6 +188,11 @@ final class StorageKey
     public static function tenantIdFromKey(string $key): string
     {
         return self::matchKey($key)['tenant'];
+    }
+
+    public static function fileIdFromKey(string $key): string
+    {
+        return strtolower(self::matchKey($key)['file']);
     }
 
     public static function extensionFromKey(string $key): string
