@@ -60,7 +60,15 @@ final class TenantContext
                 if ($previous !== null) {
                     $this->set($previous);
                 } else {
-                    $this->clear();
+                    $this->tenantId = null;
+
+                    // No PostgreSQL o `set_config(..., true)` é local à transação
+                    // e expira no commit/rollback do nível mais externo. Só é
+                    // necessário limpar explicitamente se ainda houver uma
+                    // transação externa (ex.: `run()` aninhado em outra transação).
+                    if (DB::transactionLevel() > 1) {
+                        $this->applyToDatabase();
+                    }
                 }
             }
         });

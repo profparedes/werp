@@ -53,8 +53,8 @@ final class ResolveTenant
         }
 
         if ($currentTenantId === $tenantId) {
-            $this->context->set($tenantId);
-
+            // O EstablishTenantContext já aplicou o tenant na transação corrente;
+            // não repetir `set_config` (um round-trip a menos por requisição).
             return $next($request);
         }
 
