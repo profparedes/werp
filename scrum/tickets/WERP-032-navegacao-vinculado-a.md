@@ -35,12 +35,12 @@ Completar o acesso bidirecional aos arquivos: ao selecionar um arquivo na Centra
 
 ## Critérios de aceite
 
-- [ ] Selecionar arquivo mostra todos os vínculos com rótulos legíveis.
-- [ ] "Abrir registro" navega para o módulo correto e abre/destaca o registro.
-- [ ] É possível criar e remover vínculos a partir do painel do arquivo.
-- [ ] Registros excluídos são tratados sem quebrar a tela.
-- [ ] `npm run build` e `npm run lint` passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Selecionar arquivo mostra todos os vínculos com rótulos legíveis.
+- [x] "Abrir registro" navega para o módulo correto e abre/destaca o registro.
+- [x] É possível criar e remover vínculos a partir do painel do arquivo.
+- [x] Registros excluídos são tratados sem quebrar a tela.
+- [x] `npm run build` e `npm run lint` passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

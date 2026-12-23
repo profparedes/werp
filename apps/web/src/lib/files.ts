@@ -186,6 +186,9 @@ export const fileLinksApi = {
     api.get<FileLinkListResponse>("/file-links", {
       query: { entity_type: entityType, entity_id: entityId },
     }),
+  /** Vínculos de um arquivo com metadados prontos para a seção "Vinculado a". */
+  listForFile: (fileId: string) =>
+    api.get<FileLinkListResponse>(`/files/${encodeURIComponent(fileId)}/links`),
   create: (payload: CreateFileLinkPayload) => api.post<FileLinkResponse>("/file-links", payload),
   remove: (id: string) => api.delete<{ data: null }>(`/file-links/${encodeURIComponent(id)}`),
 };

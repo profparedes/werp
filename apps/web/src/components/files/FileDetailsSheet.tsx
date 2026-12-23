@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { ExternalLink, Loader2, Pencil, Trash2 } from "lucide-react";
+import { Eye, ExternalLink, Loader2, Pencil, Trash2 } from "lucide-react";
 
 import { FileErrorAlert } from "@/components/files/FileErrorAlert";
+import { FileLinkedRecordsSection } from "@/components/files/FileLinkedRecordsSection";
 import { FileTypeIcon } from "@/components/files/FileTypeIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { openPdfPreviewDrawer } from "@/lib/file-drawers";
 import {
   filesApi,
   fileTypeLabel,
@@ -35,9 +37,10 @@ export interface FileDetailsSheetProps {
 /**
  * Detalhes do arquivo selecionado na listagem (gaveta lateral).
  *
- * Exibe metadados e o botão "Abrir", que gera uma URL assinada temporária via
- * `GET /api/files/{id}/url` e abre o arquivo em uma nova aba. A pré-visualização
- * embutida e a seção "Vinculado a" ficam para tickets posteriores.
+ * Exibe metadados, pré-visualização embutida via `PdfPreviewDrawer` (pilha
+ * global de drawers), abertura em nova aba com URL assinada temporária e a
+ * seção "Vinculado a" (WERP-032) com os registros vinculados, atalhos para
+ * abri-los e gestão de vínculos pelo lado do arquivo.
  */
 export function FileDetailsSheet({
   file,
@@ -86,11 +89,11 @@ export function FileDetailsSheet({
         if (!next) onClose();
       }}
     >
-      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
+      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-lg">
         <SheetHeader>
           <SheetTitle>Detalhes do arquivo</SheetTitle>
           <SheetDescription>
-            Metadados do arquivo armazenado e acesso por URL assinada temporária.
+            Metadados, pré-visualização e registros vinculados ao arquivo armazenado.
           </SheetDescription>
         </SheetHeader>
 
@@ -126,8 +129,13 @@ export function FileDetailsSheet({
           </dl>
 
           <div className="space-y-2">
+            <Button type="button" onClick={() => openPdfPreviewDrawer(file)} className="w-full">
+              <Eye aria-hidden="true" />
+              Pré-visualizar
+            </Button>
             <Button
               type="button"
+              variant="outline"
               onClick={() => void handleOpen()}
               disabled={opening}
               className="w-full"
@@ -137,10 +145,11 @@ export function FileDetailsSheet({
               ) : (
                 <ExternalLink aria-hidden="true" />
               )}
-              {opening ? "Gerando link..." : "Abrir"}
+              {opening ? "Gerando link..." : "Abrir em nova aba"}
             </Button>
             <p className="text-xs text-muted-foreground">
-              O arquivo será aberto em uma nova aba com link assinado que expira em 15 minutos.
+              Pré-visualize PDFs e imagens na própria tela ou abra o arquivo em uma nova aba com
+              link assinado que expira em 15 minutos.
             </p>
           </div>
 
@@ -148,6 +157,8 @@ export function FileDetailsSheet({
             error={openError}
             fallback="Não foi possível gerar o link de visualização."
           />
+
+          <FileLinkedRecordsSection file={file} canWrite={canWrite} />
         </div>
 
         {canWrite && (

@@ -69,6 +69,7 @@ const fileLinkKeys = {
   all: ["file-links"] as const,
   entity: (entityType: string, entityId: string) =>
     ["file-links", "entity", entityType, entityId] as const,
+  file: (fileId: string) => ["file-links", "file", fileId] as const,
 };
 
 const dashboardKeys = {

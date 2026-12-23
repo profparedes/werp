@@ -106,6 +106,7 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
   const [formState, setFormState] = useState<FormState | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ModuleRecord | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [highlightedRecordId, setHighlightedRecordId] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const recordIdParam = searchParams.get("record");
 
@@ -165,9 +166,10 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
     [formState, module],
   );
 
-  // Atalho vindo de uma referência (`/modulos/<módulo>?record=<id>`): abre o
-  // registro no formulário de edição quando o perfil pode escrever; para
-  // somente leitura, filtra a listagem pelo termo pesquisável do registro.
+  // Atalho vindo de uma referência ou da seção "Vinculado a"
+  // (`/modulos/<módulo>?record=<id>`): abre o registro no formulário de edição
+  // quando o perfil pode escrever; para somente leitura, filtra a listagem pelo
+  // termo pesquisável e destaca a linha do registro.
   useEffect(() => {
     if (!recordIdParam) {
       handledRecordParam.current = null;
@@ -178,6 +180,7 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
 
     if (recordLookup.isError) {
       handledRecordParam.current = recordIdParam;
+      setHighlightedRecordId(null);
       setFeedback({
         type: "error",
         message: "Registro relacionado não encontrado ou sem acesso.",
@@ -202,8 +205,10 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
     setFeedback(null);
 
     if (writable) {
+      setHighlightedRecordId(null);
       setFormState({ mode: "edit", record });
     } else {
+      setHighlightedRecordId(record.id);
       setSearch(referenceSearchTerm(module.key, record));
       setPagination((current) =>
         current.pageIndex === 0 ? current : { ...current, pageIndex: 0 },
@@ -237,6 +242,7 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
     create.reset();
     update.reset();
     setFeedback(null);
+    setHighlightedRecordId(null);
     setFormState({ mode: "create" });
   }
 
@@ -244,6 +250,7 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
     create.reset();
     update.reset();
     setFeedback(null);
+    setHighlightedRecordId(null);
     setFormState({ mode: "edit", record });
   }
 
@@ -334,6 +341,7 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
 
   function handleSearchChange(value: string) {
     setSearch(value);
+    setHighlightedRecordId(null);
     resetToFirstPage();
   }
 
@@ -450,6 +458,9 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
         pagination={pagination}
         onPaginationChange={setPagination}
         manualPagination
+        getRowClassName={(row) =>
+          row.original.id === highlightedRecordId ? "bg-primary/10 hover:bg-primary/15" : ""
+        }
         pageSizeOptions={PAGE_SIZE_OPTIONS}
         pageCount={pageCount}
         rowCount={total}

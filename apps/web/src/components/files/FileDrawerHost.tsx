@@ -8,6 +8,7 @@ import {
   PDF_PREVIEW_DRAWER_TYPE,
   isFileAttachmentsDrawerPayload,
   isPdfPreviewDrawerPayload,
+  openPdfPreviewDrawer,
 } from "@/lib/file-drawers";
 import { useUiStore } from "@/store/ui-store";
 
@@ -23,7 +24,6 @@ import { useUiStore } from "@/store/ui-store";
 export function FileDrawerHost() {
   const drawers = useUiStore((state) => state.drawers);
   const closeDrawer = useUiStore((state) => state.closeDrawer);
-  const pushDrawer = useUiStore((state) => state.pushDrawer);
   const { pathname } = useLocation();
 
   useEffect(
@@ -40,16 +40,6 @@ export function FileDrawerHost() {
     },
     [pathname],
   );
-
-  function openPreview(file: Parameters<typeof PdfPreviewDrawer>[0]["file"]) {
-    const store = useUiStore.getState();
-
-    for (const drawer of store.drawers) {
-      if (drawer.type === PDF_PREVIEW_DRAWER_TYPE) store.closeDrawer(drawer.id);
-    }
-
-    pushDrawer({ type: PDF_PREVIEW_DRAWER_TYPE, payload: { file } });
-  }
 
   return (
     <>
@@ -68,7 +58,7 @@ export function FileDrawerHost() {
               recordLabel={entry.payload.recordLabel}
               canWrite={entry.payload.canWrite}
               onClose={() => closeDrawer(entry.id)}
-              onPreview={openPreview}
+              onPreview={openPdfPreviewDrawer}
             />
           );
         }
