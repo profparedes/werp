@@ -13,6 +13,16 @@ export interface RqsExpirationItem {
   status: string | null;
 }
 
+export interface InspectorExpirationItem {
+  id: string;
+  name: string;
+  registration_code: string | null;
+  certification_level: string | null;
+  expiration_date: string;
+  days_remaining: number;
+  status: string | null;
+}
+
 export interface EquipmentExpirationItem {
   id: string;
   name: string;
@@ -35,6 +45,7 @@ export interface DashboardSummary {
   counts: Record<ModuleKey, number>;
   expirations: {
     rqs: DashboardExpirationBucket<RqsExpirationItem>;
+    inspectors: DashboardExpirationBucket<InspectorExpirationItem>;
     equipments: DashboardExpirationBucket<EquipmentExpirationItem>;
   };
   joints_by_status: Record<string, number>;
@@ -48,8 +59,8 @@ interface DashboardSummaryResponse {
 /**
  * Indicadores agregados do tenant autenticado (`GET /api/dashboard/summary`).
  *
- * Contagens, vencimentos de RQS/calibrações e totais de juntas/inspeções vêm
- * sempre da API (nada hardcoded no front-end).
+ * Contagens, vencimentos de RQS/certificados/calibrações e totais de
+ * juntas/inspeções vêm sempre da API (nada hardcoded no front-end).
  */
 export function useDashboardSummary() {
   return useQuery({

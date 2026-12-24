@@ -28,18 +28,15 @@ use LogicException;
  *
  * Todas as consultas respeitam o `TenantContext` (filtro explícito por
  * `tenant_id` + RLS) e ignoram registros deletados (`deleted_at is null`).
- * As consultas são consolidadas para minimizar idas ao banco: em conexões
- * remotas (ex.: Supabase Session Pooler) cada round-trip custa centenas de ms,
- * então o resumo inteiro é resolvido em três queries.
- *
- * As contagens de vencimento usam janela inclusiva de 30 dias a partir de hoje
- * (UTC):
- * - vencida: data anterior a hoje;
- * - vencendo: de hoje até hoje + 30 dias (inclusive).
+ * As contagens dos 12 módulos, juntas e inspeções são consolidadas em uma
+ * única query; os vencimentos reutilizam os critérios de
+ * `ExpirationAlertService` (WERP-034), a mesma fonte do job de alertas:
+ * RQS, certificados de inspetores e calibrações de equipamentos vencidos ou
+ * vencendo na janela inclusiva configurável (padrão 30 dias, UTC).
  */
 final class DashboardService
 {
-    public const EXPIRATION_WINDOW_DAYS = 30;
+    public const EXPIRATION_WINDOW_DAYS = ExpirationAlertService::DEFAULT_WINDOW_DAYS;
 
     /** Quantidade máxima de itens retornada em cada lista de vencimentos. */
     public const EXPIRATION_ITEM_LIMIT = 5;
@@ -64,7 +61,10 @@ final class DashboardService
         'inspections' => Inspection::class,
     ];
 
-    public function __construct(private readonly TenantContext $tenantContext) {}
+    public function __construct(
+        private readonly TenantContext $tenantContext,
+        private readonly ExpirationAlertService $expirationAlertService,
+    ) {}
 
     /**
      * @return array<string, mixed>
@@ -73,23 +73,54 @@ final class DashboardService
     {
         $tenantId = $this->tenantId();
         $today = Carbon::today();
-        $windowEnd = $today->copy()->addDays(self::EXPIRATION_WINDOW_DAYS);
-        $todayDate = $today->toDateString();
-        $windowEndDate = $windowEnd->toDateString();
+        $windowDays = $this->expirationAlertService->windowDays();
 
         [$counts, $jointsByStatus, $inspectionsByResult] = $this->aggregates($tenantId);
+        $expirations = $this->expirationAlertService->tenantExpirations(
+            $tenantId,
+            $today,
+            $windowDays,
+        );
+        $modules = $expirations['modules'];
 
         return [
             'generated_at' => Carbon::now()->toIso8601String(),
-            'window_days' => self::EXPIRATION_WINDOW_DAYS,
+            'window_days' => $windowDays,
             'counts' => $counts,
             'expirations' => [
-                'rqs' => $this->rqsExpirations($tenantId, $today, $todayDate, $windowEndDate),
-                'equipments' => $this->equipmentExpirations(
-                    $tenantId,
-                    $today,
-                    $todayDate,
-                    $windowEndDate,
+                'rqs' => $this->dashboardBucket(
+                    $modules['rqs'],
+                    static fn (array $alert): array => [
+                        'id' => (string) $alert['id'],
+                        'code' => (string) $alert['code'],
+                        'welder_name' => $alert['welder_name'],
+                        'expiration_date' => (string) $alert['expiration_date'],
+                        'days_remaining' => (int) $alert['days_remaining'],
+                        'status' => $alert['status'],
+                    ],
+                ),
+                'inspectors' => $this->dashboardBucket(
+                    $modules['inspectors'],
+                    static fn (array $alert): array => [
+                        'id' => (string) $alert['id'],
+                        'name' => (string) $alert['name'],
+                        'registration_code' => $alert['registration_code'],
+                        'certification_level' => $alert['certification_level'],
+                        'expiration_date' => (string) $alert['expiration_date'],
+                        'days_remaining' => (int) $alert['days_remaining'],
+                        'status' => $alert['status'],
+                    ],
+                ),
+                'equipments' => $this->dashboardBucket(
+                    $modules['equipments'],
+                    static fn (array $alert): array => [
+                        'id' => (string) $alert['id'],
+                        'name' => (string) $alert['name'],
+                        'serial_number' => (string) $alert['serial_number'],
+                        'calibration_expiration_date' => (string) $alert['calibration_expiration_date'],
+                        'days_remaining' => (int) $alert['days_remaining'],
+                        'status' => $alert['status'],
+                    ],
                 ),
             ],
             'joints_by_status' => $jointsByStatus,
@@ -169,9 +200,11 @@ final class DashboardService
     }
 
     /**
-     * Busca em uma única query as contagens e os itens (até o limite) das
-     * janelas de vencimento/vencidas de RQS, já com o nome do soldador.
+     * Monta o bucket do Dashboard com contagens exatas e até 5 itens por
+     * lista, mantendo a ordenação calculada pelo serviço de vencimentos.
      *
+     * @param  array{expired: list<array<string, mixed>>, expiring_soon: list<array<string, mixed>>}  $module
+     * @param  callable(array<string, mixed>): array<string, mixed>  $mapper
      * @return array{
      *     expiring_soon: int,
      *     expired: int,
@@ -179,196 +212,19 @@ final class DashboardService
      *     expired_items: list<array<string, mixed>>
      * }
      */
-    private function rqsExpirations(
-        string $tenantId,
-        Carbon $today,
-        string $todayDate,
-        string $windowEndDate,
-    ): array {
-        $rows = DB::select(
-            sprintf(
-                <<<'SQL'
-                    with base as (
-                        select r.id, r.tenant_id, r.code, r.welder_id, r.expiration_date, r.status,
-                               case when r.expiration_date < ? then 'expired' else 'expiring_soon' end as bucket
-                        from "rqs" r
-                        where r.tenant_id = ?
-                          and r.deleted_at is null
-                          and r.expiration_date is not null
-                          and r.expiration_date <= ?
-                    ),
-                    ranked as (
-                        select base.id, base.tenant_id, base.code, base.welder_id,
-                               base.expiration_date, base.status, base.bucket,
-                               row_number() over (
-                                   partition by base.bucket
-                                   order by
-                                       case when base.bucket = 'expired' then base.expiration_date end desc,
-                                       case when base.bucket = 'expiring_soon' then base.expiration_date end asc,
-                                       base.code asc
-                               ) as rn,
-                               count(*) over (partition by base.bucket) as bucket_total
-                        from base
-                    )
-                    select ranked.id, ranked.code, ranked.expiration_date, ranked.status,
-                           ranked.bucket, ranked.bucket_total, w.name as welder_name
-                    from ranked
-                    left join "welders" w
-                      on w.id = ranked.welder_id
-                     and w.tenant_id = ranked.tenant_id
-                     and w.deleted_at is null
-                    where ranked.rn <= %d
-                    order by ranked.bucket, ranked.rn
-                    SQL,
-                self::EXPIRATION_ITEM_LIMIT,
-            ),
-            [$todayDate, $tenantId, $windowEndDate],
-        );
-
-        $result = [
-            'expiring_soon' => 0,
-            'expired' => 0,
-            'expiring_soon_items' => [],
-            'expired_items' => [],
-        ];
-
-        foreach ($rows as $row) {
-            $bucket = (string) $row->bucket;
-            $total = (int) $row->bucket_total;
-            $expirationDate = $this->dateString($row->expiration_date);
-            $item = [
-                'id' => (string) $row->id,
-                'code' => (string) $row->code,
-                'welder_name' => $row->welder_name !== null ? (string) $row->welder_name : null,
-                'expiration_date' => $expirationDate,
-                'days_remaining' => $this->daysRemaining($expirationDate, $today),
-                'status' => $row->status !== null ? (string) $row->status : null,
-            ];
-
-            if ($bucket === 'expired') {
-                $result['expired'] = $total;
-                $result['expired_items'][] = $item;
-            } elseif ($bucket === 'expiring_soon') {
-                $result['expiring_soon'] = $total;
-                $result['expiring_soon_items'][] = $item;
-            }
-        }
-
-        return $result;
-    }
-
-    /**
-     * Busca em uma única query as contagens e os itens (até o limite) das
-     * calibrações vencidas/vencendo de equipamentos.
-     *
-     * @return array{
-     *     expiring_soon: int,
-     *     expired: int,
-     *     expiring_soon_items: list<array<string, mixed>>,
-     *     expired_items: list<array<string, mixed>>
-     * }
-     */
-    private function equipmentExpirations(
-        string $tenantId,
-        Carbon $today,
-        string $todayDate,
-        string $windowEndDate,
-    ): array {
-        $rows = DB::select(
-            sprintf(
-                <<<'SQL'
-                    with base as (
-                        select e.id, e.name, e.serial_number, e.calibration_expiration_date, e.status,
-                               case when e.calibration_expiration_date < ? then 'expired' else 'expiring_soon' end as bucket
-                        from "equipments" e
-                        where e.tenant_id = ?
-                          and e.deleted_at is null
-                          and e.calibration_expiration_date is not null
-                          and e.calibration_expiration_date <= ?
-                    ),
-                    ranked as (
-                        select base.id, base.name, base.serial_number, base.calibration_expiration_date,
-                               base.status, base.bucket,
-                               row_number() over (
-                                   partition by base.bucket
-                                   order by
-                                       case when base.bucket = 'expired' then base.calibration_expiration_date end desc,
-                                       case when base.bucket = 'expiring_soon' then base.calibration_expiration_date end asc,
-                                       base.name asc
-                               ) as rn,
-                               count(*) over (partition by base.bucket) as bucket_total
-                        from base
-                    )
-                    select ranked.id, ranked.name, ranked.serial_number,
-                           ranked.calibration_expiration_date, ranked.status,
-                           ranked.bucket, ranked.bucket_total
-                    from ranked
-                    where ranked.rn <= %d
-                    order by ranked.bucket, ranked.rn
-                    SQL,
-                self::EXPIRATION_ITEM_LIMIT,
-            ),
-            [$todayDate, $tenantId, $windowEndDate],
-        );
-
-        $result = [
-            'expiring_soon' => 0,
-            'expired' => 0,
-            'expiring_soon_items' => [],
-            'expired_items' => [],
-        ];
-
-        foreach ($rows as $row) {
-            $bucket = (string) $row->bucket;
-            $total = (int) $row->bucket_total;
-            $expirationDate = $this->dateString($row->calibration_expiration_date);
-            $item = [
-                'id' => (string) $row->id,
-                'name' => (string) $row->name,
-                'serial_number' => (string) $row->serial_number,
-                'calibration_expiration_date' => $expirationDate,
-                'days_remaining' => $this->daysRemaining($expirationDate, $today),
-                'status' => $row->status !== null ? (string) $row->status : null,
-            ];
-
-            if ($bucket === 'expired') {
-                $result['expired'] = $total;
-                $result['expired_items'][] = $item;
-            } elseif ($bucket === 'expiring_soon') {
-                $result['expiring_soon'] = $total;
-                $result['expiring_soon_items'][] = $item;
-            }
-        }
-
-        return $result;
-    }
-
-    private function dateString(mixed $value): string
+    private function dashboardBucket(array $module, callable $mapper): array
     {
-        if ($value instanceof \DateTimeInterface) {
-            return $value->format('Y-m-d');
-        }
-
-        return $value === null ? '' : substr((string) $value, 0, 10);
-    }
-
-    /**
-     * Dias (UTC) entre hoje e a data informada; negativo quando já venceu.
-     */
-    private function daysRemaining(string $date, Carbon $today): int
-    {
-        if ($date === '') {
-            return 0;
-        }
-
-        $expiration = Carbon::createFromFormat('Y-m-d', $date, 'UTC');
-
-        if ($expiration === false) {
-            return 0;
-        }
-
-        return (int) round(
-            ($expiration->startOfDay()->getTimestamp() - $today->getTimestamp()) / 86_400,
-        );
+        return [
+            'expiring_soon' => count($module['expiring_soon']),
+            'expired' => count($module['expired']),
+            'expiring_soon_items' => array_map(
+                $mapper,
+                array_slice($module['expiring_soon'], 0, self::EXPIRATION_ITEM_LIMIT),
+            ),
+            'expired_items' => array_map(
+                $mapper,
+                array_slice($module['expired'], 0, self::EXPIRATION_ITEM_LIMIT),
+            ),
+        ];
     }
 }

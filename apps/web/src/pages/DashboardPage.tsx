@@ -9,6 +9,7 @@ import {
   LayoutGrid,
   RefreshCw,
   Settings2,
+  UserCheck,
   Wrench,
 } from "lucide-react";
 import { Link } from "react-router";
@@ -21,6 +22,7 @@ import {
   useDashboardSummary,
   type DashboardExpirationBucket,
   type EquipmentExpirationItem,
+  type InspectorExpirationItem,
   type RqsExpirationItem,
 } from "@/hooks/useDashboard";
 import { useEnabledModules } from "@/hooks/useModuleSettings";
@@ -95,6 +97,16 @@ function toRqsRow(item: RqsExpirationItem): ExpirationRow {
   };
 }
 
+function toInspectorRow(item: InspectorExpirationItem): ExpirationRow {
+  return {
+    id: item.id,
+    title: item.name,
+    subtitle: item.registration_code ? `Registro: ${item.registration_code}` : null,
+    date: item.expiration_date,
+    daysRemaining: item.days_remaining,
+  };
+}
+
 function toEquipmentRow(item: EquipmentExpirationItem): ExpirationRow {
   return {
     id: item.id,
@@ -113,6 +125,17 @@ function normalizeRqsExpirations(
     expired: bucket.expired,
     expiringSoonItems: bucket.expiring_soon_items.map(toRqsRow),
     expiredItems: bucket.expired_items.map(toRqsRow),
+  };
+}
+
+function normalizeInspectorExpirations(
+  bucket: DashboardExpirationBucket<InspectorExpirationItem>,
+): NormalizedExpiration {
+  return {
+    expiringSoon: bucket.expiring_soon,
+    expired: bucket.expired,
+    expiringSoonItems: bucket.expiring_soon_items.map(toInspectorRow),
+    expiredItems: bucket.expired_items.map(toInspectorRow),
   };
 }
 
@@ -332,6 +355,9 @@ export function DashboardPage() {
   };
 
   const rqsExpiration = summary ? normalizeRqsExpirations(summary.expirations.rqs) : null;
+  const inspectorExpiration = summary
+    ? normalizeInspectorExpirations(summary.expirations.inspectors)
+    : null;
   const equipmentExpiration = summary
     ? normalizeEquipmentExpirations(summary.expirations.equipments)
     : null;
@@ -345,15 +371,15 @@ export function DashboardPage() {
             {firstName ? `Olá, ${firstName}` : "Painel"}
           </h1>
           <p className="max-w-2xl text-muted-foreground">
-            Acompanhe os indicadores do seu tenant, os vencimentos de RQS e calibrações e o
-            andamento das juntas e inspeções.
+            Acompanhe os indicadores do seu tenant, os vencimentos de RQS, certificados e
+            calibrações e o andamento das juntas e inspeções.
           </p>
         </div>
       </section>
 
       {isPending ? (
         <DashboardSkeleton />
-      ) : isError || !summary || !rqsExpiration || !equipmentExpiration ? (
+      ) : isError || !summary || !rqsExpiration || !inspectorExpiration || !equipmentExpiration ? (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -453,11 +479,11 @@ export function DashboardPage() {
                 Vencimentos
               </h2>
               <p className="text-sm text-muted-foreground">
-                RQS e calibrações de equipamentos vencidas ou vencendo nos próximos{" "}
-                {summary.window_days} dias.
+                RQS, certificados de inspetores e calibrações de equipamentos vencidos ou vencendo
+                nos próximos {summary.window_days} dias.
               </p>
             </div>
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
               <ExpirationCard
                 title="RQS"
                 description="Qualificações de soldadores com validade próxima ou vencida."
@@ -468,6 +494,17 @@ export function DashboardPage() {
                 expiration={rqsExpiration}
                 upcomingEmptyMessage={`Nenhuma RQS vence nos próximos ${summary.window_days} dias.`}
                 expiredEmptyMessage="Nenhuma RQS vencida."
+              />
+              <ExpirationCard
+                title="Inspetores"
+                description="Certificados de inspetores vencendo ou vencidos."
+                icon={UserCheck}
+                moduleKey="inspectors"
+                linkLabel="Abrir inspetores"
+                windowDays={summary.window_days}
+                expiration={inspectorExpiration}
+                upcomingEmptyMessage={`Nenhum certificado vence nos próximos ${summary.window_days} dias.`}
+                expiredEmptyMessage="Nenhum certificado vencido."
               />
               <ExpirationCard
                 title="Equipamentos"

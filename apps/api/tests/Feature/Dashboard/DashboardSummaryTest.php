@@ -67,6 +67,12 @@ class DashboardSummaryTest extends TestCase
                             'expiring_soon_items',
                             'expired_items',
                         ],
+                        'inspectors' => [
+                            'expiring_soon',
+                            'expired',
+                            'expiring_soon_items',
+                            'expired_items',
+                        ],
                         'equipments' => [
                             'expiring_soon',
                             'expired',
@@ -87,6 +93,10 @@ class DashboardSummaryTest extends TestCase
             ->assertJsonPath('data.expirations.rqs.expired', 0)
             ->assertJsonPath('data.expirations.rqs.expiring_soon_items', [])
             ->assertJsonPath('data.expirations.rqs.expired_items', [])
+            ->assertJsonPath('data.expirations.inspectors.expiring_soon', 0)
+            ->assertJsonPath('data.expirations.inspectors.expired', 0)
+            ->assertJsonPath('data.expirations.inspectors.expiring_soon_items', [])
+            ->assertJsonPath('data.expirations.inspectors.expired_items', [])
             ->assertJsonPath('data.expirations.equipments.expiring_soon', 0)
             ->assertJsonPath('data.expirations.equipments.expired', 0)
             ->assertJsonPath('data.expirations.equipments.expiring_soon_items', [])
@@ -277,6 +287,46 @@ class DashboardSummaryTest extends TestCase
             ->assertJsonPath('data.expirations.equipments.expired_items.0.days_remaining', -1);
     }
 
+    public function test_expiration_window_includes_inspector_certificates_with_the_shared_criteria(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-06-15 12:00:00', 'UTC'));
+
+        [$tenant, $token] = $this->tenantAndToken();
+        $base = $this->baseRegisters($tenant);
+        $base['inspector']->update(['expiration_date' => '2027-01-01']);
+
+        $expiredInspector = $this->inspector($tenant, 'Inspetor Vencido', 'SNQC-EXP', '2026-06-14');
+        $this->inspector($tenant, 'Inspetor 31 dias', 'SNQC-31', '2026-07-16');
+        $todayInspector = $this->inspector($tenant, 'Inspetor Hoje', 'SNQC-TODAY', '2026-06-15');
+        $deletedInspector = $this->inspector($tenant, 'Inspetor Deletado', 'SNQC-DEL', '2026-06-01');
+        $deletedInspector->delete();
+
+        [$tenantB] = $this->tenantAndToken();
+        $baseB = $this->baseRegisters($tenantB);
+        $baseB['inspector']->update(['expiration_date' => '2026-06-10']);
+
+        $response = $this->asToken($token)->getJson('/api/dashboard/summary');
+
+        $response->assertOk()
+            ->assertJsonPath('data.expirations.inspectors.expiring_soon', 1)
+            ->assertJsonPath('data.expirations.inspectors.expired', 1)
+            ->assertJsonCount(1, 'data.expirations.inspectors.expiring_soon_items')
+            ->assertJsonPath('data.expirations.inspectors.expiring_soon_items.0.id', $todayInspector->id)
+            ->assertJsonPath('data.expirations.inspectors.expiring_soon_items.0.name', 'Inspetor Hoje')
+            ->assertJsonPath('data.expirations.inspectors.expiring_soon_items.0.registration_code', 'SNQC-TODAY')
+            ->assertJsonPath(
+                'data.expirations.inspectors.expiring_soon_items.0.certification_level',
+                $todayInspector->certification_level->value,
+            )
+            ->assertJsonPath('data.expirations.inspectors.expiring_soon_items.0.expiration_date', '2026-06-15')
+            ->assertJsonPath('data.expirations.inspectors.expiring_soon_items.0.days_remaining', 0)
+            ->assertJsonCount(1, 'data.expirations.inspectors.expired_items')
+            ->assertJsonPath('data.expirations.inspectors.expired_items.0.id', $expiredInspector->id)
+            ->assertJsonPath('data.expirations.inspectors.expired_items.0.name', 'Inspetor Vencido')
+            ->assertJsonPath('data.expirations.inspectors.expired_items.0.expiration_date', '2026-06-14')
+            ->assertJsonPath('data.expirations.inspectors.expired_items.0.days_remaining', -1);
+    }
+
     public function test_expiration_items_are_limited_to_five_records_per_list_in_ascending_order(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-06-15 00:00:00', 'UTC'));
@@ -384,6 +434,20 @@ class DashboardSummaryTest extends TestCase
             'issue_date' => '2025-01-01',
             'expiration_date' => $expirationDate,
             'status' => RqsStatus::Active,
+        ]);
+    }
+
+    private function inspector(
+        Tenant $tenant,
+        string $name,
+        string $registrationCode,
+        string $expirationDate,
+    ): Inspector {
+        return Inspector::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => $name,
+            'registration_code' => $registrationCode,
+            'expiration_date' => $expirationDate,
         ]);
     }
 

@@ -39,12 +39,12 @@ Automatizar a verificação diária de vencimentos (RQS de soldadores, certifica
 
 ## Critérios de aceite
 
-- [ ] Endpoint rejeita chamadas sem segredo válido (`401`/`403`).
-- [ ] Serviço/comando identifica corretamente vencidos e próximos do vencimento de RQS, inspetores e equipamentos.
-- [ ] Execução fica registrada (auditoria/log) e retorna resumo.
-- [ ] Workflow GitHub Actions criado com schedule + dispatch e documentado.
-- [ ] Testes e Pint passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Endpoint rejeita chamadas sem segredo válido (`401`/`403`).
+- [x] Serviço/comando identifica corretamente vencidos e próximos do vencimento de RQS, inspetores e equipamentos.
+- [x] Execução fica registrada (auditoria/log) e retorna resumo.
+- [x] Workflow GitHub Actions criado com schedule + dispatch e documentado.
+- [x] Testes e Pint passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

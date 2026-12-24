@@ -81,6 +81,28 @@ class RlsMigrationTest extends TestCase
         $this->assertStringContainsString('pg_temp', $config);
     }
 
+    public function test_job_tenant_list_function_is_security_definer_with_safe_search_path(): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('A função do job de alertas só existe no PostgreSQL; os testes padrão usam SQLite.');
+        }
+
+        $function = DB::selectOne(
+            "select prosecdef, proconfig from pg_proc where proname = 'werp_job_list_tenant_ids'"
+        );
+
+        $this->assertNotNull($function);
+        $this->assertTrue((bool) $function->prosecdef);
+
+        $config = is_array($function->proconfig)
+            ? implode(',', $function->proconfig)
+            : (string) $function->proconfig;
+
+        $this->assertStringContainsString('search_path=', $config);
+        $this->assertStringContainsString('public', $config);
+        $this->assertStringContainsString('pg_temp', $config);
+    }
+
     public function test_auth_lookup_function_returns_auth_columns_on_postgres(): void
     {
         if (DB::connection()->getDriverName() !== 'pgsql') {

@@ -57,6 +57,8 @@ GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO werp_app;
 -- Lookups de autenticação (SECURITY DEFINER) e futuras tabelas/sequências criadas pela role proprietária.
 GRANT EXECUTE ON FUNCTION werp_auth_lookup_user(TEXT) TO werp_app;
 GRANT EXECUTE ON FUNCTION werp_auth_lookup_tenant_id(UUID) TO werp_app;
+-- Listagem segura de tenants para o job de alertas de vencimento (WERP-034).
+GRANT EXECUTE ON FUNCTION werp_job_list_tenant_ids() TO werp_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO werp_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public

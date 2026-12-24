@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\IeisController;
 use App\Http\Controllers\Api\InspectionController;
 use App\Http\Controllers\Api\InspectorController;
+use App\Http\Controllers\Api\JobController;
 use App\Http\Controllers\Api\JointController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\RqpsController;
@@ -24,9 +25,14 @@ use App\Http\Controllers\Api\SettingsModuleController;
 use App\Http\Controllers\Api\WelderController;
 use App\Http\Middleware\EstablishTenantContext;
 use App\Http\Middleware\ResolveTenant;
+use App\Http\Middleware\VerifyCronSecret;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class)->name('api.health');
+
+Route::post('/jobs/expiration-alerts', JobController::class)
+    ->middleware(VerifyCronSecret::class)
+    ->name('api.jobs.expiration-alerts');
 
 Route::prefix('auth')->group(function (): void {
     Route::post('/login', LoginController::class)
