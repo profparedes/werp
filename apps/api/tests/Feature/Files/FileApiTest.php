@@ -628,9 +628,16 @@ class FileApiTest extends TestCase
         $blocked = $this->asToken($token)->deleteJson("/api/files/{$fileId}");
         $blocked->assertStatus(409)
             ->assertJsonPath('error.code', 'CONFLICT')
-            ->assertJsonPath('error.details.dependents.file_links', 1);
+            ->assertJsonPath('error.details.dependents.file_links', 1)
+            ->assertJsonPath('error.details.links.0.id', $linkId)
+            ->assertJsonPath('error.details.links.0.entity_type', 'companies')
+            ->assertJsonPath('error.details.links.0.module_label', 'Empresas')
+            ->assertJsonPath('error.details.links.0.entity_id', $company->id)
+            ->assertJsonPath('error.details.links.0.entity_label', $company->name);
 
         $this->assertDatabaseHas('files', ['id' => $fileId, 'deleted_at' => null]);
+        $this->assertTrue(Storage::disk('supabase')->exists($storageKey));
+        $this->assertSame(strlen($content), $tenant->refresh()->storage_used_bytes);
 
         $this->asToken($token)->deleteJson("/api/file-links/{$linkId}")->assertOk();
 
@@ -641,7 +648,7 @@ class FileApiTest extends TestCase
         $this->assertSoftDeleted('files', ['id' => $fileId]);
         $this->assertDatabaseCount('files', 1);
         $this->assertSame(0, $tenant->refresh()->storage_used_bytes);
-        $this->assertTrue(Storage::disk('supabase')->exists($storageKey));
+        $this->assertFalse(Storage::disk('supabase')->exists($storageKey));
 
         $audit = AuditLog::withoutGlobalScope('tenant')
             ->where('entity_type', 'files')
@@ -677,6 +684,23 @@ class FileApiTest extends TestCase
         ]);
         $token = $this->tokenFor($tenant);
 
+        // A própria emissão da URL assinada já é bloqueada quando excede a cota.
+        $blockedUploadUrl = $this->asToken($token)->postJson('/api/files/upload-url', [
+            'name' => 'grande.pdf',
+            'mime_type' => StorageKey::MIME_PDF,
+            'size_bytes' => 70,
+        ]);
+        $blockedUploadUrl->assertStatus(413)
+            ->assertJsonPath('error.code', 'STORAGE_QUOTA_EXCEEDED')
+            ->assertJsonPath('error.details.used_bytes', 40)
+            ->assertJsonPath('error.details.requested_bytes', 70)
+            ->assertJsonPath('error.details.limit_bytes', 100)
+            ->assertJsonPath('error.details.available_bytes', 60);
+
+        // A confirmação revalida a cota sob lock: simula consumo concorrente
+        // entre a emissão da URL e a confirmação do upload.
+        $tenant->update(['storage_used_bytes' => 0]);
+
         $uploadResponse = $this->asToken($token)->postJson('/api/files/upload-url', [
             'name' => 'grande.pdf',
             'mime_type' => StorageKey::MIME_PDF,
@@ -685,6 +709,7 @@ class FileApiTest extends TestCase
         $uploadResponse->assertOk();
         $upload = $uploadResponse->json('data');
         Storage::disk('supabase')->put($upload['storage_key'], str_repeat('x', 70));
+        $tenant->update(['storage_used_bytes' => 40]);
 
         $response = $this->asToken($token)->postJson('/api/files', [
             'file_id' => $upload['file_id'],
@@ -694,11 +719,12 @@ class FileApiTest extends TestCase
             'size_bytes' => 70,
         ]);
 
-        $response->assertStatus(409)
-            ->assertJsonPath('error.code', 'CONFLICT')
+        $response->assertStatus(413)
+            ->assertJsonPath('error.code', 'STORAGE_QUOTA_EXCEEDED')
             ->assertJsonPath('error.details.used_bytes', 40)
             ->assertJsonPath('error.details.requested_bytes', 70)
-            ->assertJsonPath('error.details.limit_bytes', 100);
+            ->assertJsonPath('error.details.limit_bytes', 100)
+            ->assertJsonPath('error.details.available_bytes', 60);
 
         $this->assertDatabaseCount('files', 0);
         $this->assertDatabaseCount('audit_log', 0);

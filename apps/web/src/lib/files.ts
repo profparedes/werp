@@ -16,6 +16,102 @@ export type AllowedFileMimeType = (typeof ALLOWED_FILE_MIME_TYPES)[number];
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 export const FOLDER_NAME_MAX_LENGTH = 150;
 export const FILE_NAME_MAX_LENGTH = 255;
+export const STORAGE_QUOTA_EXCEEDED_CODE = "STORAGE_QUOTA_EXCEEDED";
+export const STORAGE_QUOTA_EXCEEDED_MESSAGE = "Cota de armazenamento do tenant excedida.";
+
+export interface StorageQuotaSnapshot {
+  storage_used_bytes: number;
+  storage_limit_bytes: number;
+}
+
+export interface StorageQuotaStatus {
+  hasLimit: boolean;
+  usedBytes: number;
+  limitBytes: number;
+  availableBytes: number;
+  percentUsed: number;
+  isFull: boolean;
+  isNearLimit: boolean;
+}
+
+export interface StorageQuotaViolationDetails {
+  used_bytes: number;
+  requested_bytes: number;
+  limit_bytes: number;
+  available_bytes: number;
+}
+
+export interface StorageQuotaCheck {
+  allowed: boolean;
+  details: StorageQuotaViolationDetails | null;
+  message: string | null;
+}
+
+/**
+ * Calcula o estado da cota do tenant (`storage_used_bytes` ×
+ * `storage_limit_bytes`). `extraUsedBytes` permite projetar o uso durante um
+ * lote sequencial de uploads no cliente.
+ */
+export function getStorageQuotaStatus(
+  tenant: StorageQuotaSnapshot | null | undefined,
+  extraUsedBytes = 0,
+): StorageQuotaStatus {
+  const used = Math.max(0, (tenant?.storage_used_bytes ?? 0) + Math.max(0, extraUsedBytes));
+  const limit = Math.max(0, tenant?.storage_limit_bytes ?? 0);
+  const hasLimit = limit > 0;
+  const available = hasLimit ? Math.max(0, limit - used) : 0;
+  const percentUsed = hasLimit ? (used / limit) * 100 : 0;
+
+  return {
+    hasLimit,
+    usedBytes: used,
+    limitBytes: limit,
+    availableBytes: available,
+    percentUsed,
+    isFull: hasLimit && used >= limit,
+    isNearLimit: hasLimit && percentUsed >= 80 && used < limit,
+  };
+}
+
+/**
+ * Valida no cliente se o arquivo cabe na cota restante. A API revalida na
+ * emissão da URL e na confirmação sob lock do tenant (autoridade final).
+ */
+export function checkStorageQuota(
+  requestedBytes: number,
+  tenant: StorageQuotaSnapshot | null | undefined,
+  extraUsedBytes = 0,
+): StorageQuotaCheck {
+  const requested = Math.max(0, requestedBytes);
+  const status = getStorageQuotaStatus(tenant, extraUsedBytes);
+
+  if (!status.hasLimit || status.usedBytes + requested <= status.limitBytes) {
+    return { allowed: true, details: null, message: null };
+  }
+
+  const available = Math.max(0, status.limitBytes - status.usedBytes);
+
+  return {
+    allowed: false,
+    details: {
+      used_bytes: status.usedBytes,
+      requested_bytes: requested,
+      limit_bytes: status.limitBytes,
+      available_bytes: available,
+    },
+    message: `Cota de armazenamento insuficiente: uso atual ${formatBytes(status.usedBytes)}, solicitado ${formatBytes(requested)}, disponível ${formatBytes(available)}, limite ${formatBytes(status.limitBytes)}.`,
+  };
+}
+
+export function storageQuotaFullMessage(
+  tenant: StorageQuotaSnapshot | null | undefined,
+): string | null {
+  const status = getStorageQuotaStatus(tenant);
+
+  if (!status.hasLimit || !status.isFull) return null;
+
+  return `Cota de armazenamento atingida (${formatBytes(status.usedBytes)} de ${formatBytes(status.limitBytes)}). Exclua arquivos para liberar espaço antes de enviar novos arquivos.`;
+}
 
 const EXTENSION_MIME_TYPES: Record<string, AllowedFileMimeType> = {
   pdf: "application/pdf",
@@ -415,7 +511,10 @@ export function buildFolderSelectOptions(folders: readonly Folder[]): FolderSele
 }
 
 function quotaErrorSummary(error: ApiError): string | null {
-  if (error.status !== 409) return null;
+  const isQuotaError =
+    error.status === 413 || error.code === STORAGE_QUOTA_EXCEEDED_CODE || error.status === 409;
+
+  if (!isQuotaError) return null;
 
   const details = error.details;
   if (!details) return null;
@@ -423,17 +522,29 @@ function quotaErrorSummary(error: ApiError): string | null {
   const used = details.used_bytes;
   const requested = details.requested_bytes;
   const limit = details.limit_bytes;
+  const available =
+    typeof details.available_bytes === "number"
+      ? details.available_bytes
+      : typeof used === "number" && typeof limit === "number"
+        ? Math.max(0, limit - used)
+        : null;
 
-  if (typeof used !== "number" || typeof requested !== "number" || typeof limit !== "number") {
+  if (
+    typeof used !== "number" ||
+    typeof requested !== "number" ||
+    typeof limit !== "number" ||
+    available === null
+  ) {
     return null;
   }
 
-  return `Uso atual: ${formatBytes(used)}; solicitado: ${formatBytes(requested)}; limite: ${formatBytes(limit)}.`;
+  return `Uso atual: ${formatBytes(used)}; solicitado: ${formatBytes(requested)}; disponível: ${formatBytes(available)}; limite: ${formatBytes(limit)}.`;
 }
 
 /**
  * Mensagem legível para erros de upload/ações da Central de Arquivos,
- * incluindo detalhes de cota (`409`) e erros de validação por campo (`422`).
+ * incluindo detalhes de cota (`413 STORAGE_QUOTA_EXCEEDED`) e erros de
+ * validação por campo (`422`).
  */
 export function describeFileError(error: unknown, fallback: string): string {
   if (error instanceof ApiError) {

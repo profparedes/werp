@@ -3,6 +3,7 @@ import { CheckCircle2, CircleAlert, Clock, Loader2, Upload, X } from "lucide-rea
 
 import { FileErrorAlert } from "@/components/files/FileErrorAlert";
 import { FileTypeIcon } from "@/components/files/FileTypeIcon";
+import { StorageQuotaNotice } from "@/components/files/StorageQuotaNotice";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,12 +22,15 @@ import {
 } from "@/hooks/useFiles";
 import {
   ALLOWED_FILE_MIME_TYPES,
+  checkStorageQuota,
   fileTypeLabel,
   formatBytes,
+  getStorageQuotaStatus,
   MAX_UPLOAD_BYTES,
   validateUploadFile,
   type AllowedFileMimeType,
 } from "@/lib/files";
+import { useAuthStore } from "@/store/auth-store";
 
 interface UploadDialogItem {
   id: string;
@@ -76,9 +80,12 @@ export function UploadFilesDialog({
   onCompleted,
 }: UploadFilesDialogProps) {
   const upload = useUploadFiles();
+  const tenant = useAuthStore((state) => state.tenant);
   const idCounter = useRef(0);
   const [items, setItems] = useState<UploadDialogItem[]>([]);
 
+  const quotaStatus = getStorageQuotaStatus(tenant);
+  const quotaFull = quotaStatus.hasLimit && quotaStatus.isFull;
   const uploadable = items.filter((item) => item.mimeType !== null && item.status !== "success");
 
   function handleEntryChange(id: string, patch: UploadProgressPatch) {
@@ -103,13 +110,15 @@ export function UploadFilesDialog({
     const nextItems: UploadDialogItem[] = files.map((file) => {
       idCounter.current += 1;
       const validation = validateUploadFile(file);
+      const quotaCheck = validation.error ? null : checkStorageQuota(file.size, tenant);
+      const error = validation.error ?? quotaCheck?.message ?? null;
       return {
         id: `upload-${idCounter.current}`,
         file,
         mimeType: validation.mimeType,
-        status: validation.error ? "error" : "queued",
+        status: error ? "error" : "queued",
         progress: 0,
-        error: validation.error,
+        error,
       };
     });
 
@@ -165,6 +174,8 @@ export function UploadFilesDialog({
             Tipos permitidos: PDF, PNG e JPG, até {formatBytes(MAX_UPLOAD_BYTES)} por arquivo.
           </DialogDescription>
         </DialogHeader>
+
+        <StorageQuotaNotice />
 
         <div className="space-y-2">
           <label htmlFor="upload-files-input" className="text-sm font-medium">
@@ -298,7 +309,7 @@ export function UploadFilesDialog({
             {summary ? "Fechar" : "Cancelar"}
           </Button>
           {uploadable.length > 0 && (
-            <Button type="button" onClick={handleUpload} disabled={upload.isPending}>
+            <Button type="button" onClick={handleUpload} disabled={upload.isPending || quotaFull}>
               {upload.isPending ? (
                 <Loader2 className="animate-spin" aria-hidden="true" />
               ) : (

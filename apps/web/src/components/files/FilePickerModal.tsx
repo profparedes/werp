@@ -18,6 +18,7 @@ import {
 import { FileErrorAlert } from "@/components/files/FileErrorAlert";
 import { FileTypeIcon } from "@/components/files/FileTypeIcon";
 import { FolderTree } from "@/components/files/FolderTree";
+import { StorageQuotaNotice } from "@/components/files/StorageQuotaNotice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,17 +42,20 @@ import {
 import {
   ALLOWED_FILE_MIME_TYPES,
   buildFolderSelectOptions,
+  checkStorageQuota,
   describeFileError,
   fileTypeLabel,
   formatBytes,
   formatFileDateTime,
   getFolderLabel,
+  getStorageQuotaStatus,
   MAX_UPLOAD_BYTES,
   validateUploadFile,
   type AllowedFileMimeType,
   type Folder,
   type StoredFileItem,
 } from "@/lib/files";
+import { useAuthStore } from "@/store/auth-store";
 
 const PICKER_PAGE_SIZE = 8;
 const EMPTY_FOLDERS: Folder[] = [];
@@ -118,6 +122,7 @@ export function FilePickerModal({
   const folderSelectId = useId();
   const fileInputId = useId();
   const uploadIdCounter = useRef(0);
+  const tenant = useAuthStore((state) => state.tenant);
 
   const [tab, setTab] = useState<"existing" | "upload">("existing");
   const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
@@ -155,6 +160,8 @@ export function FilePickerModal({
     (item) => item.mimeType !== null && item.status !== "success",
   );
   const pending = upload.isPending || linking || creatingFileId !== null;
+  const quotaStatus = getStorageQuotaStatus(tenant);
+  const quotaFull = quotaStatus.hasLimit && quotaStatus.isFull;
 
   function handleEntryChange(id: string, patch: UploadProgressPatch) {
     setUploadItems((current) =>
@@ -208,13 +215,15 @@ export function FilePickerModal({
     const nextItems: PickerUploadItem[] = selected.map((file) => {
       uploadIdCounter.current += 1;
       const validation = validateUploadFile(file);
+      const quotaCheck = validation.error ? null : checkStorageQuota(file.size, tenant);
+      const error = validation.error ?? quotaCheck?.message ?? null;
       return {
         id: `picker-upload-${uploadIdCounter.current}`,
         file,
         mimeType: validation.mimeType,
-        status: validation.error ? "error" : "queued",
+        status: error ? "error" : "queued",
         progress: 0,
-        error: validation.error,
+        error,
       };
     });
 
@@ -547,6 +556,8 @@ export function FilePickerModal({
             aria-labelledby="file-picker-tab-upload"
             className="space-y-4"
           >
+            <StorageQuotaNotice />
+
             <div className="space-y-1.5">
               <label htmlFor={folderSelectId} className="text-sm font-medium">
                 Pasta de destino
@@ -718,7 +729,7 @@ export function FilePickerModal({
             <Button
               type="button"
               onClick={handleUpload}
-              disabled={pending || uploadable.length === 0}
+              disabled={pending || quotaFull || uploadable.length === 0}
             >
               {pending ? (
                 <Loader2 className="animate-spin" aria-hidden="true" />

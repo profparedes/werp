@@ -9,11 +9,12 @@ use App\Exceptions\ConflictException;
 use App\Http\Requests\File\CreateUploadUrlRequest;
 use App\Http\Requests\File\StoreFileRequest;
 use App\Http\Requests\File\UpdateFileRequest;
+use App\Http\Resources\FileLinkResource;
 use App\Http\Resources\FileResource;
 use App\Models\FileLink;
 use App\Models\StoredFile;
-use App\Models\Tenant;
 use App\Services\AuditService;
+use App\Services\StorageQuotaService;
 use App\Services\StorageService;
 use App\Services\TenantContext;
 use App\Support\Files\StorageKey;
@@ -25,17 +26,21 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * Arquivos da Central de Arquivos (`/api/files`).
  *
- * Fluxo de upload: `POST /api/files/upload-url` gera `file_id`/`storage_key`
- * e a URL assinada; após o PUT direto no Storage, `POST /api/files` confirma
- * os metadados, valida o objeto/tamanho, cria a linha e incrementa a cota
- * básica do tenant. A exclusão é soft delete e é bloqueada (`409`) quando há
- * vínculos ativos; a remoção física do objeto no bucket fica para WERP-033.
+ * Fluxo de upload: `POST /api/files/upload-url` valida a cota do tenant, gera
+ * `file_id`/`storage_key` e a URL assinada; após o PUT direto no Storage,
+ * `POST /api/files` confirma os metadados, valida objeto/tamanho e a cota sob
+ * lock do tenant, cria a linha e incrementa `storage_used_bytes`. A exclusão é
+ * bloqueada (`409`) quando há vínculos ativos; sem vínculos faz soft delete,
+ * debita a cota e remove o objeto do Storage (falha na remoção é logada sem
+ * desfazer o soft delete).
  */
 final class FileController extends BaseCrudController
 {
@@ -43,6 +48,7 @@ final class FileController extends BaseCrudController
         AuditService $auditService,
         TenantContext $tenantContext,
         private readonly StorageService $storageService,
+        private readonly StorageQuotaService $quotaService,
     ) {
         parent::__construct($auditService, $tenantContext);
     }
@@ -119,7 +125,8 @@ final class FileController extends BaseCrudController
     }
 
     /**
-     * Gera `file_id`, `storage_key` e URL assinada de upload direto (`PUT`).
+     * Valida a cota e gera `file_id`, `storage_key` e URL assinada de upload
+     * direto (`PUT`). A cota é revalidada na confirmação sob lock do tenant.
      */
     public function uploadUrl(Request $request): JsonResponse
     {
@@ -130,6 +137,12 @@ final class FileController extends BaseCrudController
         $data = app(CreateUploadUrlRequest::class)->validated();
         $mimeType = (string) $data['mime_type'];
         $sizeBytes = (int) $data['size_bytes'];
+
+        $this->quotaService->assertCanStore(
+            $this->quotaService->tenant($tenantId),
+            $sizeBytes,
+        );
+
         $fileId = strtolower((string) Str::uuid());
         $storageKey = StorageKey::generateWithId($tenantId, $fileId, $mimeType);
         $upload = $this->storageService->createUploadUrl($storageKey, $mimeType, $sizeBytes);
@@ -199,25 +212,9 @@ final class FileController extends BaseCrudController
 
         try {
             $file = DB::transaction(function () use ($data, $tenantId, $fileId, $storageKey, $sizeBytes): StoredFile {
-                /** @var Tenant $tenant */
-                $tenant = Tenant::query()
-                    ->whereKey($tenantId)
-                    ->lockForUpdate()
-                    ->firstOrFail();
+                $tenant = $this->quotaService->tenant($tenantId, lockForUpdate: true);
 
-                $usedBytes = (int) $tenant->storage_used_bytes;
-                $limitBytes = (int) $tenant->storage_limit_bytes;
-
-                if ($usedBytes + $sizeBytes > $limitBytes) {
-                    throw new ConflictException(
-                        'Cota de armazenamento do tenant excedida.',
-                        [
-                            'used_bytes' => $usedBytes,
-                            'requested_bytes' => $sizeBytes,
-                            'limit_bytes' => $limitBytes,
-                        ],
-                    );
-                }
+                $this->quotaService->assertCanStore($tenant, $sizeBytes);
 
                 /** @var StoredFile $file */
                 $file = new StoredFile;
@@ -234,8 +231,7 @@ final class FileController extends BaseCrudController
                 $file->save();
                 $file->refresh();
 
-                $tenant->storage_used_bytes = $usedBytes + $sizeBytes;
-                $tenant->save();
+                $this->quotaService->addUsage($tenant, $sizeBytes);
 
                 $this->auditService->record(
                     'files',
@@ -282,7 +278,11 @@ final class FileController extends BaseCrudController
     }
 
     /**
-     * Soft delete; bloqueia com `409` quando há vínculos ativos.
+     * Política de exclusão: bloqueia com `409` enquanto existirem vínculos
+     * ativos (retornando a contagem e os vínculos para a UI). Sem vínculos,
+     * em transação com lock do tenant, faz soft delete, debita a cota e
+     * audita; após o commit remove o objeto do Storage. Se a remoção física
+     * falhar, registra log e mantém o soft delete/cota consistentes.
      */
     public function destroy(string $id): JsonResponse
     {
@@ -292,54 +292,91 @@ final class FileController extends BaseCrudController
         $record = StoredFile::query()->findOrFail($id);
         Gate::authorize('delete', $record);
 
-        $linksCount = FileLink::query()
-            ->where('file_id', $record->id)
-            ->count();
-
-        if ($linksCount > 0) {
-            throw new ConflictException(
-                'Não é possível excluir o arquivo enquanto houver vínculos ativos.',
-                [
-                    'dependents' => [
-                        'file_links' => $linksCount,
-                    ],
-                ],
-            );
-        }
-
-        $before = $this->snapshot($record);
-
         try {
-            DB::transaction(function () use ($record, $before): void {
-                /** @var Tenant $tenant */
-                $tenant = Tenant::query()
-                    ->whereKey($record->tenant_id)
+            $deleted = DB::transaction(function () use ($record): StoredFile {
+                $tenant = $this->quotaService->tenant((string) $record->tenant_id, lockForUpdate: true);
+
+                // Relê o arquivo sob lock dentro da transação: duas exclusões
+                // concorrentes não podem debitar a cota duas vezes; a segunda
+                // encontra o registro já soft-deleted e responde 404.
+                /** @var StoredFile $locked */
+                $locked = StoredFile::query()
+                    ->whereKey($record->getKey())
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                $record->delete();
+                $before = $this->snapshot($locked);
 
-                $tenant->storage_used_bytes = max(
-                    0,
-                    (int) $tenant->storage_used_bytes - (int) $record->size_bytes,
-                );
-                $tenant->save();
+                $links = FileLink::query()
+                    ->where('file_id', $locked->id)
+                    ->orderBy('created_at', 'desc')
+                    ->orderBy('id', 'desc')
+                    ->get();
+
+                if ($links->isNotEmpty()) {
+                    throw new ConflictException(
+                        'Não é possível excluir o arquivo enquanto houver vínculos ativos. Remova os vínculos na seção "Vinculado a" antes de excluir.',
+                        [
+                            'dependents' => [
+                                'file_links' => $links->count(),
+                            ],
+                            'links' => FileLinkResource::collection($links)->resolve(request()),
+                        ],
+                    );
+                }
+
+                $locked->delete();
+
+                $this->quotaService->subtractUsage($tenant, (int) $locked->size_bytes);
 
                 $this->auditService->record(
                     'files',
-                    (string) $record->getKey(),
+                    (string) $locked->getKey(),
                     AuditAction::Delete,
                     [
                         'before' => $before,
                         'after' => null,
                     ],
                 );
+
+                return $locked;
             });
         } catch (QueryException $exception) {
             $this->rethrowAsConflict($exception);
         }
 
+        $this->deleteStorageObject($deleted);
+
         return response()->json(['data' => null]);
+    }
+
+    /**
+     * Remove o objeto do bucket após o commit do soft delete. Falhas (retorno
+     * falso ou exceção do driver) são apenas logadas: o registro já está
+     * soft-deleted e a cota já foi debitada, evitando inconsistência no banco;
+     * o objeto remanescente fica como órfão para limpeza futura.
+     */
+    private function deleteStorageObject(StoredFile $record): void
+    {
+        try {
+            $removed = $this->storageService->deleteObject($record->storage_key);
+
+            if (! $removed) {
+                Log::warning('Falha ao remover objeto do Storage após excluir arquivo.', [
+                    'file_id' => (string) $record->id,
+                    'tenant_id' => (string) $record->tenant_id,
+                    'storage_key' => (string) $record->storage_key,
+                    'reason' => 'delete_returned_false',
+                ]);
+            }
+        } catch (Throwable $exception) {
+            Log::warning('Falha ao remover objeto do Storage após excluir arquivo.', [
+                'file_id' => (string) $record->id,
+                'tenant_id' => (string) $record->tenant_id,
+                'storage_key' => (string) $record->storage_key,
+                'reason' => $exception->getMessage(),
+            ]);
+        }
     }
 
     private function tenantIdOrFail(): string

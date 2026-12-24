@@ -674,7 +674,7 @@ export function FilesPage() {
       {deleteFileTarget && (
         <ConfirmDeleteDialog
           title="Excluir arquivo?"
-          description={`O arquivo "${deleteFileTarget.name}" será removido da listagem (soft delete) e deixará de aparecer na pasta. Arquivos com vínculos ativos não podem ser excluídos.`}
+          description={`O arquivo "${deleteFileTarget.name}" será removido da listagem (soft delete), terá o objeto apagado do Storage e liberará espaço na cota. Arquivos com vínculos ativos não podem ser excluídos: remova os vínculos na seção "Vinculado a" antes de excluir.`}
           confirmLabel="Excluir arquivo"
           isPending={removeFile.isPending}
           error={removeFile.error}

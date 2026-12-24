@@ -72,7 +72,7 @@ export function StorageUsageCard() {
             </div>
             {isFull ? (
               <p className="text-xs font-medium text-destructive">
-                Cota atingida — novos uploads serão bloqueados.
+                Cota atingida — novos uploads serão bloqueados. Exclua arquivos para liberar espaço.
               </p>
             ) : isNearLimit ? (
               <p className="text-xs text-warning-foreground dark:text-warning">

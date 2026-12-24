@@ -36,12 +36,12 @@ Garantir integridade da cota de armazenamento do tenant (1 GiB no MVP) e bloquea
 
 ## Critérios de aceite
 
-- [ ] Upload que excede a cota é bloqueado com erro claro.
-- [ ] `storage_used_bytes` reflete uploads e exclusões sem valores negativos.
-- [ ] Arquivo com vínculos ativos não pode ser excluído silenciosamente (`409` + UI informativa).
-- [ ] Cota e uso visíveis na Central de Arquivos.
-- [ ] Testes de feature, Pint, build e lint passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Upload que excede a cota é bloqueado com erro claro.
+- [x] `storage_used_bytes` reflete uploads e exclusões sem valores negativos.
+- [x] Arquivo com vínculos ativos não pode ser excluído silenciosamente (`409` + UI informativa).
+- [x] Cota e uso visíveis na Central de Arquivos.
+- [x] Testes de feature, Pint, build e lint passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

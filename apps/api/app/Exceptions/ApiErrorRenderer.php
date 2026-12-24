@@ -47,6 +47,10 @@ final class ApiErrorRenderer
             ? self::error('CONFLICT', $e->getMessage(), 409, $e->details())
             : null);
 
+        $exceptions->render(fn (StorageQuotaExceededException $e, Request $request) => self::isApiRequest($request)
+            ? self::error(StorageQuotaExceededException::ERROR_CODE, $e->getMessage(), 413, $e->details())
+            : null);
+
         $exceptions->render(fn (HttpExceptionInterface $e, Request $request) => self::isApiRequest($request)
             ? self::fromHttpException($e)
             : null);

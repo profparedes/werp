@@ -1,10 +1,14 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { ApiError } from "@/lib/api";
 import { queryKeys } from "@/lib/query-client";
 import {
+  checkStorageQuota,
   describeFileError,
   filesApi,
   foldersApi,
+  STORAGE_QUOTA_EXCEEDED_CODE,
+  STORAGE_QUOTA_EXCEEDED_MESSAGE,
   uploadBinaryToSignedUrl,
   type AllowedFileMimeType,
   type FileListResponse,
@@ -161,8 +165,11 @@ export function useFileMutations() {
  * `POST /api/files/upload-url` → `PUT` direto no Storage → `POST /api/files`.
  *
  * Os arquivos são enviados sequencialmente para manter o progresso claro e
- * evitar rajadas simultâneas na verificação de cota. Falhas por arquivo ficam
- * isoladas no próprio item; ao final, lista e cota do tenant são atualizadas.
+ * evitar rajadas simultâneas na verificação de cota. Antes de pedir a URL
+ * assinada, o cliente valida a cota restante com o tenant da sessão (projetando
+ * o uso dos arquivos já confirmados no lote); a API revalida na emissão da URL
+ * e na confirmação. Falhas por arquivo ficam isoladas no próprio item; ao
+ * final, lista e cota do tenant são atualizadas.
  */
 export function useUploadFiles() {
   const queryClient = useQueryClient();
@@ -177,10 +184,25 @@ export function useUploadFiles() {
       let succeeded = 0;
       let failed = 0;
       const uploadedFiles: StoredFileItem[] = [];
+      const tenant = useAuthStore.getState().tenant;
+      let projectedUsedBytes = tenant ? Math.max(0, tenant.storage_used_bytes) : 0;
 
       for (const entry of entries) {
         try {
           onEntryChange(entry.id, { status: "requesting", progress: 0, error: null });
+
+          if (tenant) {
+            const quotaCheck = checkStorageQuota(entry.file.size, {
+              storage_used_bytes: projectedUsedBytes,
+              storage_limit_bytes: tenant.storage_limit_bytes,
+            });
+
+            if (!quotaCheck.allowed && quotaCheck.details) {
+              throw new ApiError(413, STORAGE_QUOTA_EXCEEDED_CODE, STORAGE_QUOTA_EXCEEDED_MESSAGE, {
+                ...quotaCheck.details,
+              });
+            }
+          }
 
           const uploadResponse = await filesApi.uploadUrl({
             name: entry.file.name,
@@ -211,6 +233,7 @@ export function useUploadFiles() {
           });
 
           uploadedFiles.push(confirmed.data);
+          projectedUsedBytes += confirmed.data.size_bytes;
           onEntryChange(entry.id, { status: "success", progress: 100, error: null });
           succeeded += 1;
         } catch (error) {
@@ -225,9 +248,12 @@ export function useUploadFiles() {
       return { succeeded, failed, uploadedFiles };
     },
     onSuccess: (result) => {
-      if (result.succeeded === 0) return;
-      void queryClient.invalidateQueries({ queryKey: queryKeys.files.all });
-      void refreshSession();
+      if (result.succeeded > 0) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.files.all });
+      }
+      if (result.succeeded > 0 || result.failed > 0) {
+        void refreshSession();
+      }
     },
   });
 }
