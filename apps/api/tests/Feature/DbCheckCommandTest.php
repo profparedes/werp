@@ -71,8 +71,8 @@ class DbCheckCommandTest extends TestCase
 
         $this->assertSame('pgsql', $runtime['driver']);
         $this->assertSame('require', $runtime['sslmode']);
-        $this->assertSame('public', $runtime['search_path']);
-        $this->assertSame('UTC', $runtime['timezone']);
+        $this->assertSame('public', $runtime['server_options']['search_path']);
+        $this->assertSame('UTC', $runtime['server_options']['timezone']);
 
         $this->assertSame('pgsql', $migration['driver']);
         $this->assertSame('require', $migration['sslmode']);

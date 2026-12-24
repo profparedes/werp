@@ -17,7 +17,7 @@ export type QueryParams = Record<string, QueryValue>;
 export type ApiErrorDetails = Record<string, unknown>;
 
 export const DEFAULT_API_URL = "http://localhost:8000/api";
-export const DEFAULT_TIMEOUT_MS = 15_000;
+export const DEFAULT_TIMEOUT_MS = 30_000;
 
 export type AuthTokenProvider = () =>
   string | null | undefined | Promise<string | null | undefined>;

@@ -95,9 +95,13 @@ return [
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
-            'search_path' => env('DB_SEARCH_PATH', 'public'),
             'sslmode' => env('DB_SSLMODE', 'require'),
-            'timezone' => env('DB_TIMEZONE', 'UTC'),
+            // Aplicados já na abertura da conexão (sem 2 round-trips extras
+            // de `set time zone`/`set search_path` em cada requisição).
+            'server_options' => [
+                'timezone' => env('DB_TIMEZONE', 'UTC'),
+                'search_path' => env('DB_SEARCH_PATH', 'public'),
+            ],
         ],
 
         // Conexão proprietária usada apenas por migrations/seeders controlados:
