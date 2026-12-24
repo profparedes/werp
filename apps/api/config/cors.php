@@ -30,7 +30,12 @@ return [
 
     'allowed_headers' => ['*'],
 
-    'exposed_headers' => [],
+    'exposed_headers' => [
+        'Content-Disposition',
+        'X-WERP-DataBook-Files-Included',
+        'X-WERP-DataBook-Files-Omitted',
+        'X-WERP-DataBook-Warnings',
+    ],
 
     'max_age' => 0,
 

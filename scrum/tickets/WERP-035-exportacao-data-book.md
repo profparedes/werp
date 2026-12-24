@@ -37,13 +37,13 @@ Entregar uma exportação básica de Data Book de um Projeto/OS no Laravel, cons
 
 ## Critérios de aceite
 
-- [ ] Projeto com dados do seed gera Data Book coerente com seus vínculos.
-- [ ] Acesso a projeto de outro tenant é negado.
-- [ ] Pendências relevantes são listadas no pacote/índice.
-- [ ] Ação de exportação funciona na UI com feedback.
-- [ ] Limitações documentadas no `CONTEXT.md`.
-- [ ] Testes, Pint, build e lint passam conforme aplicável.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Projeto com dados do seed gera Data Book coerente com seus vínculos.
+- [x] Acesso a projeto de outro tenant é negado.
+- [x] Pendências relevantes são listadas no pacote/índice.
+- [x] Ação de exportação funciona na UI com feedback.
+- [x] Limitações documentadas no `CONTEXT.md`.
+- [x] Testes, Pint, build e lint passam conforme aplicável.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

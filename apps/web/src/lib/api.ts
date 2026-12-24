@@ -209,7 +209,37 @@ export interface ApiRequestOptions extends Omit<
 
 type RequestOptions = Omit<ApiRequestOptions, "body" | "method">;
 
-export async function request<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+export interface ApiDownloadResult {
+  blob: Blob;
+  /** Nome sugerido extraído de `Content-Disposition` (quando presente). */
+  filename: string | null;
+  headers: Headers;
+}
+
+function filenameFromContentDisposition(value: string | null): string | null {
+  if (!value) return null;
+
+  const encodedMatch = /filename\*\s*=\s*(?:UTF-8'')?([^;]+)/i.exec(value);
+  if (encodedMatch?.[1]) {
+    try {
+      return decodeURIComponent(encodedMatch[1].trim().replace(/^"|"$/g, ""));
+    } catch {
+      // Cai para o formato simples abaixo.
+    }
+  }
+
+  const quotedMatch = /filename\s*=\s*"([^"]+)"/i.exec(value);
+  if (quotedMatch?.[1]) return quotedMatch[1];
+
+  const plainMatch = /filename\s*=\s*([^;\s]+)/i.exec(value);
+  return plainMatch?.[1] ?? null;
+}
+
+async function sendRequest<T>(
+  path: string,
+  options: ApiRequestOptions,
+  parseSuccess: (response: Response) => Promise<T>,
+): Promise<T> {
   const {
     method = "GET",
     body,
@@ -274,13 +304,12 @@ export async function request<T>(path: string, options: ApiRequestOptions = {}):
       signal: controller.signal,
     });
 
-    const parsedBody = await parseResponseBody(response);
-
     if (!response.ok) {
+      const parsedBody = await parseResponseBody(response);
       throw toApiError(response, parsedBody);
     }
 
-    return parsedBody as T;
+    return await parseSuccess(response);
   } catch (error) {
     if (error instanceof ApiError) throw error;
 
@@ -307,8 +336,36 @@ export async function request<T>(path: string, options: ApiRequestOptions = {}):
   }
 }
 
+export async function request<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  return sendRequest<T>(
+    path,
+    options,
+    async (response) => (await parseResponseBody(response)) as T,
+  );
+}
+
+/**
+ * Baixa uma resposta binária (ex.: ZIP do Data Book) preservando o tratamento
+ * de erros da API (`ApiError` com envelope JSON) e os headers da resposta.
+ */
+export async function download(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<ApiDownloadResult> {
+  return sendRequest(path, { ...options, method: "GET" }, async (response) => {
+    const blob = await response.blob();
+
+    return {
+      blob,
+      filename: filenameFromContentDisposition(response.headers.get("content-disposition")),
+      headers: response.headers,
+    };
+  });
+}
+
 export const api = {
   request,
+  download,
   get<T>(path: string, options?: RequestOptions): Promise<T> {
     return request<T>(path, { ...options, method: "GET" });
   },

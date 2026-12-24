@@ -12,6 +12,7 @@ import {
   type ModuleFormInitialValues,
   type ModuleFormPayload,
 } from "@/components/forms";
+import { DataBookExportButton } from "@/components/modules/DataBookExportButton";
 import { DeleteModuleRecordDialog } from "@/components/modules/DeleteModuleRecordDialog";
 import { ModuleFilters } from "@/components/modules/ModuleFilters";
 import { buildModuleColumns } from "@/components/modules/module-columns";
@@ -372,6 +373,7 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
 
   const Icon = moduleIcon(module.icon);
   const singular = module.singular_label;
+  const isProjectsModule = module.key === "projects";
   const emptyTitle = hasActiveSearch
     ? "Nenhum resultado encontrado"
     : `Nenhum ${singular.toLowerCase()} cadastrado`;
@@ -497,30 +499,45 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
         }}
         extraColumnLabel="Anexos"
         renderRowActions={
-          writable
+          writable || isProjectsModule
             ? (row) => (
                 <div className="flex justify-end gap-1">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => openEdit(row.original)}
-                    aria-label={`Editar ${singular.toLowerCase()}`}
-                    title={`Editar ${singular.toLowerCase()}`}
-                  >
-                    <Pencil aria-hidden="true" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className="text-destructive hover:text-destructive"
-                    onClick={() => openDelete(row.original)}
-                    aria-label={`Excluir ${singular.toLowerCase()}`}
-                    title={`Excluir ${singular.toLowerCase()}`}
-                  >
-                    <Trash2 aria-hidden="true" />
-                  </Button>
+                  {isProjectsModule && (
+                    <DataBookExportButton
+                      projectId={row.original.id}
+                      projectLabel={formatReferenceLabel(
+                        module.key,
+                        row.original,
+                        getReferenceLabel,
+                      )}
+                      onFeedback={setFeedback}
+                    />
+                  )}
+                  {writable && (
+                    <>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => openEdit(row.original)}
+                        aria-label={`Editar ${singular.toLowerCase()}`}
+                        title={`Editar ${singular.toLowerCase()}`}
+                      >
+                        <Pencil aria-hidden="true" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="text-destructive hover:text-destructive"
+                        onClick={() => openDelete(row.original)}
+                        aria-label={`Excluir ${singular.toLowerCase()}`}
+                        title={`Excluir ${singular.toLowerCase()}`}
+                      >
+                        <Trash2 aria-hidden="true" />
+                      </Button>
+                    </>
+                  )}
                 </div>
               )
             : undefined

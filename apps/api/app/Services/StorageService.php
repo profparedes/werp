@@ -127,6 +127,24 @@ final class StorageService
     }
 
     /**
+     * Lê o conteúdo binário de um objeto do bucket (usado na geração do Data
+     * Book, WERP-035). Retorna null quando o objeto não existe.
+     */
+    public function readObject(string $key): ?string
+    {
+        StorageKey::assertValidKey($key);
+        $disk = $this->disk();
+
+        if (! $disk->exists($key)) {
+            return null;
+        }
+
+        $contents = $disk->get($key);
+
+        return is_string($contents) ? $contents : null;
+    }
+
+    /**
      * Remove um objeto do bucket. Retorna o resultado do disk (true em sucesso).
      */
     public function deleteObject(string $key): bool

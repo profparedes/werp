@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\ConsumableController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DataBookController;
 use App\Http\Controllers\Api\EpsController;
 use App\Http\Controllers\Api\EquipmentController;
 use App\Http\Controllers\Api\FileController;
@@ -80,6 +81,8 @@ Route::middleware([EstablishTenantContext::class, 'auth:sanctum', ResolveTenant:
             ->parameters(['companies' => 'id']);
         Route::apiResource('projects', ProjectController::class)
             ->parameters(['projects' => 'id']);
+        Route::get('/projects/{id}/data-book', [DataBookController::class, 'export'])
+            ->name('api.projects.data-book');
         Route::apiResource('welders', WelderController::class)
             ->parameters(['welders' => 'id']);
         Route::apiResource('inspectors', InspectorController::class)
