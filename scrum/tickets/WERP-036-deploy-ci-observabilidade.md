@@ -42,14 +42,14 @@ Colocar o WERP em produção usando apenas planos gratuitos: API **Laravel** em 
 
 ## Critérios de aceite
 
-- [ ] Dockerfile e configuração de execução da API Laravel no Render documentados e funcionais.
-- [ ] Build de produção do front e configuração Vercel documentados.
-- [ ] `.github/workflows/ci.yml` valida testes/Pint da API e lint/build do front em push/PR.
-- [ ] Variáveis de ambiente de produção listadas e documentadas sem segredos no repositório.
-- [ ] Sentry/logs configurados de forma condicional e segura.
-- [ ] Checklist de deploy e smoke test no `CONTEXT.md`.
-- [ ] Validações locais e Pint/build/lint passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Dockerfile e configuração de execução da API Laravel no Render documentados e funcionais.
+- [x] Build de produção do front e configuração Vercel documentados.
+- [x] `.github/workflows/ci.yml` valida testes/Pint da API e lint/build do front em push/PR.
+- [x] Variáveis de ambiente de produção listadas e documentadas sem segredos no repositório.
+- [x] Sentry/logs configurados de forma condicional e segura.
+- [x] Checklist de deploy e smoke test no `CONTEXT.md`.
+- [x] Validações locais e Pint/build/lint passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

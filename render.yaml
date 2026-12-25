@@ -1,0 +1,86 @@
+# Blueprint opcional do Render (free tier) para a API Laravel em Docker.
+# Importe em Render → Blueprints ou use como referência para criar o Web Service
+# manualmente (Root Directory: apps/api, Dockerfile: ./Dockerfile).
+services:
+  - type: web
+    name: werp-api
+    runtime: docker
+    rootDir: apps/api
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: oregon
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        generateValue: true
+      - key: APP_URL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: LOG_CHANNEL
+        value: json
+      - key: LOG_LEVEL
+        value: info
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_DATABASE
+        value: postgres
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSLMODE
+        value: require
+      - key: DB_SEARCH_PATH
+        value: public
+      - key: DB_TIMEZONE
+        value: UTC
+      - key: DB_MIGRATION_HOST
+        sync: false
+      - key: DB_MIGRATION_PORT
+        value: "5432"
+      - key: DB_MIGRATION_DATABASE
+        value: postgres
+      - key: DB_MIGRATION_USERNAME
+        sync: false
+      - key: DB_MIGRATION_PASSWORD
+        sync: false
+      - key: DB_MIGRATION_SSLMODE
+        value: require
+      - key: FILE_STORAGE_DISK
+        value: supabase
+      - key: SUPABASE_STORAGE_ENDPOINT
+        sync: false
+      - key: SUPABASE_STORAGE_REGION
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: werp-files
+      - key: SUPABASE_STORAGE_ACCESS_KEY_ID
+        sync: false
+      - key: SUPABASE_STORAGE_SECRET_ACCESS_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_USE_PATH_STYLE_ENDPOINT
+        value: "true"
+      - key: CRON_SECRET
+        sync: false
+      - key: EXPIRATION_ALERT_WINDOW_DAYS
+        value: "30"
+      - key: SENTRY_LARAVEL_DSN
+        sync: false
+      - key: SENTRY_ENVIRONMENT
+        value: production
+      - key: SENTRY_RELEASE
+        sync: false
+      - key: RUN_MIGRATIONS
+        value: "false"
+      - key: RUN_OPTIMIZE
+        value: "true"
