@@ -10,10 +10,10 @@ use Illuminate\Support\Facades\Auth;
 use LogicException;
 
 /**
- * Gravação explícita de eventos em `audit_log` usando o tenant e o usuário atuais.
+ * Writes audit events to `audit_log` using the current tenant and user.
  *
- * Use sempre dentro de um contexto de tenant (`TenantContext::set()` em request
- * autenticada ou `TenantContext::run()` em jobs/seeders).
+ * Must run inside a tenant context (`TenantContext::set()` for authenticated
+ * requests or `TenantContext::run()` for jobs/seeders).
  */
 final class AuditService
 {

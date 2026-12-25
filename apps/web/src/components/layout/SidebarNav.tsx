@@ -21,13 +21,13 @@ import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
 
 interface SidebarNavProps {
-  /** Modo rail (somente ícones) usado no desktop recolhido. */
+  /** Icon-only rail mode used on collapsed desktop. */
   collapsed?: boolean;
-  /** Fecha o menu mobile após navegar. */
+  /** Closes the mobile menu after navigation. */
   onNavigate?: () => void;
-  /** Alterna entre rail e sidebar expandida (desktop). */
+  /** Toggles between rail and expanded sidebar (desktop). */
   onToggleCollapsed?: () => void;
-  /** Fecha a gaveta mobile. */
+  /** Closes the mobile drawer. */
   onRequestClose?: () => void;
 }
 
@@ -160,11 +160,11 @@ function ModulesError({ collapsed, retrying, onRetry }: ModulesErrorProps) {
 }
 
 /**
- * Conteúdo da navegação lateral (compartilhado entre desktop e gaveta mobile).
+ * Sidebar navigation content (shared between desktop and mobile drawer).
  *
- * A lista de módulos vem de `GET /api/settings/modules`: somente `is_enabled`
- * é renderizado. Configurações aparece apenas para `admin`, e a Central de
- * Arquivos respeita a feature flag `features.files`.
+ * The module list comes from `GET /api/settings/modules`: only `is_enabled`
+ * modules are rendered. Configurações appears only for `admin`, and Central de
+ * Arquivos respects the `features.files` feature flag.
  */
 export function SidebarNav({
   collapsed = false,

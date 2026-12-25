@@ -16,12 +16,12 @@ export interface DataBookExportResult {
 }
 
 /**
- * Exportação do Data Book de um projeto (`GET /api/projects/{id}/data-book`).
+ * Exports a project's Data Book (`GET /api/projects/{id}/data-book`).
  *
- * Baixa o ZIP como blob autenticado, inicia o download no navegador e devolve
- * os metadados dos headers (`X-WERP-DataBook-*`) para o feedback da UI. Erros
- * da API são propagados como `ApiError` para o componente tratar (`401`,
- * `403`, `404`, timeout e falha de rede).
+ * Downloads the ZIP as an authenticated blob, triggers the browser download,
+ * and returns the `X-WERP-DataBook-*` header metadata for UI feedback. API errors
+ * propagate as `ApiError` for the component to handle (`401`, `403`, `404`,
+ * timeout, and network failure).
  */
 export function useDataBookExport() {
   return useMutation<DataBookExportResult, Error, string>({

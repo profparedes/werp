@@ -18,12 +18,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Pastas da Central de Arquivos (`/api/folders`).
+ * Folders for the File Center (`/api/folders`).
  *
- * `GET /api/folders` retorna uma lista plana (não paginada) de todas as
- * pastas do tenant, ordenada por nome; o front monta a árvore usando
- * `parent_id`. A exclusão é bloqueada (`409`) quando a pasta possui subpastas
- * ou arquivos ativos (não soft-deleted).
+ * `GET /api/folders` returns a flat (unpaginated) list of all tenant folders
+ * sorted by name; the frontend builds the tree using `parent_id`. Deletion is
+ * blocked (`409`) when the folder has subfolders or active (non-soft-deleted)
+ * files.
  */
 final class FolderController extends BaseCrudController
 {

@@ -14,7 +14,7 @@ use App\Models\Joint;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * CRUD do módulo EPS (`/api/eps`).
+ * CRUD for the EPS module (`/api/eps`).
  */
 final class EpsController extends BaseCrudController
 {
@@ -76,7 +76,7 @@ final class EpsController extends BaseCrudController
     }
 
     /**
-     * EPS com IEIS ou juntas ativas (não soft-deleted) não pode ser excluída.
+     * EPS with active (non-soft-deleted) IEIS or joints cannot be deleted.
      */
     protected function beforeDestroy(Model $record): void
     {

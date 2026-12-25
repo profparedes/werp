@@ -30,8 +30,8 @@ async function fetchEntityLinks(entityType: ModuleKey, entityId: string): Promis
 }
 
 /**
- * Marca como desatualizadas as queries de vínculos por arquivo (usadas na
- * Central de Arquivos) sem invalidar todas as contagens de linhas dos módulos.
+ * Invalidates file-scoped link queries (used in the File Center) without
+ * invalidating all module row counts.
  */
 function invalidateFileScopedLinkQueries(queryClient: QueryClient) {
   void queryClient.invalidateQueries({
@@ -43,11 +43,11 @@ function invalidateFileScopedLinkQueries(queryClient: QueryClient) {
 }
 
 /**
- * Vínculos de um registro de módulo (`GET /api/file-links?entity_type=&entity_id=`).
+ * Links for a module record (`GET /api/file-links?entity_type=&entity_id=`).
  *
- * A mesma query key é compartilhada entre a contagem exibida na linha e a
- * gaveta de anexos: o cache do TanStack Query evita refazer a requisição ao
- * abrir o painel e mantém a contagem sincronizada após criar/remover vínculos.
+ * The same query key is shared by the row count and the attachments drawer:
+ * the TanStack Query cache avoids refetching when opening the panel and keeps
+ * the count synced after adding/removing links.
  */
 export function useFileLinks(entityType: ModuleKey, entityId: string) {
   return useQuery<FileLinkItem[]>({
@@ -59,8 +59,8 @@ export function useFileLinks(entityType: ModuleKey, entityId: string) {
 }
 
 /**
- * Vínculos de um arquivo para a seção "Vinculado a" da Central de Arquivos
- * (`GET /api/files/{id}/links`), com rótulos resolvidos pela API Laravel
+ * Links for a file for the File Center's "Linked to" section
+ * (`GET /api/files/{id}/links`), with labels resolved by the Laravel API
  * (`module_label`, `module_singular_label`, `entity_label`).
  */
 export function useFileLinksForFile(fileId: string) {
@@ -73,14 +73,13 @@ export function useFileLinksForFile(fileId: string) {
 }
 
 /**
- * Contagem de anexos de várias linhas da página atual.
+ * Attachment counts for multiple rows on the current page.
  *
- * A API de WERP-029 expõe a listagem de vínculos por entidade (sem endpoint de
- * contagem em lote). Para evitar refetches em cascata, as consultas são
- * deduplicadas por `(entity_type, entity_id)` no cache do TanStack Query com
- * `staleTime` de 60s e compartilham a chave usada pela gaveta — abrir o painel
- * não dispara uma nova requisição. Uma futura API de contagem em lote pode
- * substituir `fetchEntityLinks` sem alterar os componentes.
+ * The WERP-029 API exposes per-entity link listing (no batch count endpoint).
+ * To avoid cascading refetches, queries are deduplicated by `(entity_type, entity_id)`
+ * in the TanStack Query cache with a 60s `staleTime` and share the drawer's key —
+ * opening the panel does not trigger a new request. A future batch count API can
+ * replace `fetchEntityLinks` without changing components.
  */
 export function useFileLinkCounts(
   entityType: ModuleKey,
@@ -114,13 +113,13 @@ export function useFileLinkCounts(
 }
 
 /**
- * Criação/remoção de vínculos arquivo ↔ registro a partir do registro (linha
- * da tabela, `FileAttachmentsDrawer` e `FilePickerModal`).
+ * Creates/removes file ↔ record links from the record (table row,
+ * `FileAttachmentsDrawer`, and `FilePickerModal`).
  *
- * Cada sucesso invalida a query do registro atual (contagem da linha + lista
- * da gaveta compartilham a mesma chave), a raiz de arquivos e eventuais queries
- * de vínculos por arquivo já em cache (seção "Vinculado a"), mantendo o fluxo
- * bidirecional coerente sem refazer a contagem de todas as linhas visíveis.
+ * Each success invalidates the current record query (row count and drawer list
+ * share the same key), the files root, and any cached file-scoped link queries
+ * ("Linked to" section), keeping the bidirectional flow consistent without
+ * refetching counts for all visible rows.
  */
 export function useFileLinkMutations(entityType: ModuleKey, entityId: string) {
   const queryClient = useQueryClient();
@@ -156,13 +155,12 @@ export interface CreateFileRecordLinkPayload {
 }
 
 /**
- * Criação/remoção de vínculos a partir do arquivo (seção "Vinculado a" na
- * Central de Arquivos).
+ * Creates/removes links from the file ("Linked to" section in the File Center).
  *
- * Invalida a lista de vínculos do arquivo, a contagem/lista do registro de
- * destino (para refletir na linha do módulo ao navegar) e a raiz de arquivos
- * (para listagens/estado de exclusão). Usa os mesmos endpoints `POST`/`DELETE
- * `/api/file-links` do fluxo por registro.
+ * Invalidates the file's link list, the target record's count/list (to reflect
+ * on the module row when navigating), and the files root (for listings/deletion
+ * state). Uses the same `POST`/`DELETE /api/file-links` endpoints as the
+ * per-record flow.
  */
 export function useFileLinkMutationsForFile(fileId: string) {
   const queryClient = useQueryClient();

@@ -87,7 +87,6 @@ class ExpirationAlertsTest extends TestCase
         $expiringEquipment = $this->equipment($tenantA, 'Equipamento Próximo', 'EQ-NEXT', '2026-07-15');
         $this->equipment($tenantA, 'Equipamento Nulo', 'EQ-NULL', null);
 
-        // Outro tenant também é processado, mas com seus próprios alertas/auditoria.
         $tenantB = Tenant::factory()->create();
         $welderB = Welder::factory()->create(['tenant_id' => $tenantB->id]);
         $this->rqs($tenantB, $welderB, 'RQS-OTHER', '2026-06-01');
@@ -121,7 +120,6 @@ class ExpirationAlertsTest extends TestCase
 
         $alerts = $response->json('alerts');
         $this->assertIsArray($alerts);
-        // tenant A: 3 RQS + 2 inspetores + 2 equipamentos = 7; tenant B: 1 RQS = 1.
         $this->assertCount(8, $alerts);
 
         $tenantAAlerts = array_values(array_filter(
@@ -165,7 +163,6 @@ class ExpirationAlertsTest extends TestCase
         $this->assertSame('expired', $expiredEquipmentAlert['bucket']);
         $this->assertSame(-14, $expiredEquipmentAlert['days_remaining']);
 
-        // Auditoria por tenant, sem registrar registros deletados/fora da janela.
         $logs = AuditLog::query()
             ->where('entity_type', 'job')
             ->where('action', AuditAction::Job->value)

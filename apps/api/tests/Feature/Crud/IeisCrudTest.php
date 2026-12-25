@@ -617,7 +617,6 @@ class IeisCrudTest extends TestCase
             'revision' => 'Rev. 0',
         ])->assertCreated();
 
-        // EPS e projeto de outro tenant são rejeitados.
         $this->asToken($tokenA)->postJson('/api/ieis', [
             'eps_id' => $epsB->id,
             'project_id' => $projectB->id,

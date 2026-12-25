@@ -12,12 +12,12 @@ use Illuminate\Support\Facades\Gate;
 use RuntimeException;
 
 /**
- * Exportação básica de Data Book por Projeto/OS (`GET /api/projects/{id}/data-book`).
+ * Basic Data Book export per Project/WO (`GET /api/projects/{id}/data-book`).
  *
- * Requer autenticação e valida o projeto no tenant atual (projeto de outro
- * tenant ou excluído responde 404 via global scope de tenant/soft delete).
- * Retorna um ZIP binário com PDF-resumo, manifesto de links assinados,
- * resumo JSON, LEIA-ME e os PDFs vinculados incluídos dentro dos limites.
+ * Requires authentication and validates the project in the current tenant
+ * (project from another tenant or deleted returns 404 via tenant/soft-delete
+ * global scope). Returns a binary ZIP with summary PDF, signed-links manifest,
+ * JSON summary, README, and linked PDFs included within size limits.
  */
 final class DataBookController extends Controller
 {

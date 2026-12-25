@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Catalog;
 
 /**
- * Opção estática de uma coluna do tipo `select`.
+ * Static option for a `select` column.
  */
 final readonly class ModuleColumnOption
 {

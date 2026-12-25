@@ -272,7 +272,6 @@ class FolderApiTest extends TestCase
         $this->assertDatabaseHas('folders', ['id' => $withChild->id]);
         $this->assertDatabaseHas('folders', ['id' => $withFile->id]);
 
-        // Após soft delete do arquivo, a pasta sem outros dependentes pode ser removida.
         $file->delete();
 
         $this->asToken($token)->deleteJson("/api/folders/{$withFile->id}")

@@ -13,7 +13,7 @@ use App\Models\Joint;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * CRUD do módulo Juntas / Mapa de Solda (`/api/joints`).
+ * CRUD for the Joints / Weld Map module (`/api/joints`).
  */
 final class JointController extends BaseCrudController
 {
@@ -80,7 +80,7 @@ final class JointController extends BaseCrudController
     }
 
     /**
-     * Junta com inspeções ativas (não soft-deleted) não pode ser excluída.
+     * Joint with active (non-soft-deleted) inspections cannot be deleted.
      */
     protected function beforeDestroy(Model $record): void
     {

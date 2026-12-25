@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 
 /**
- * Retorna `value` somente depois de `delay` ms sem alterações.
+ * Returns `value` only after `delay` ms without changes.
  *
- * Usado pela busca das listagens para evitar uma requisição por tecla.
+ * Used by listing search to avoid one request per keystroke.
  */
 export function useDebouncedValue<T>(value: T, delay = 300): T {
   const [debounced, setDebounced] = useState(value);

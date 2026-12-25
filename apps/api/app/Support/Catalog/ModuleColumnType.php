@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Catalog;
 
 /**
- * Tipos de coluna aceitos pelo contrato do catálogo.
+ * Column types accepted by the catalog contract.
  */
 enum ModuleColumnType: string
 {

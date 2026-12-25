@@ -658,7 +658,6 @@ class EpsCrudTest extends TestCase
             'process' => 'tig',
         ])->assertCreated();
 
-        // RQPS de outro tenant é rejeitada.
         $this->asToken($tokenA)->postJson('/api/eps', [
             'rqps_id' => $rqpsB->id,
             'code' => 'EPS-FOREIGN',

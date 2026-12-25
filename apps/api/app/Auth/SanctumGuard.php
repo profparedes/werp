@@ -10,17 +10,17 @@ use Laravel\Sanctum\Guard;
 use Laravel\Sanctum\PersonalAccessToken;
 
 /**
- * Guard do Sanctum que reaproveita o token já resolvido por
- * `EstablishTenantContext`, evitando uma segunda consulta a
- * `personal_access_tokens` em cada requisição autenticada.
+ * Sanctum guard that reuses the token already resolved by
+ * `EstablishTenantContext`, avoiding a second query on
+ * `personal_access_tokens` on each authenticated request.
  */
 final class SanctumGuard extends Guard
 {
     public const REQUEST_TOKEN_ATTRIBUTE = 'werp.resolved_access_token';
 
     /**
-     * Atualiza `last_used_at` no máximo uma vez a cada 5 minutos para evitar
-     * um UPDATE (round-trip ao banco) em toda requisição.
+     * Updates `last_used_at` at most once every 5 minutes to avoid an UPDATE
+     * (database round-trip) on every request.
      */
     private const LAST_USED_UPDATE_INTERVAL_MINUTES = 5;
 

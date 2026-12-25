@@ -1,7 +1,7 @@
 const DATE_PREFIX = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/;
 const dateFormatter = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
 
-/** Formata uma data `YYYY-MM-DD`/ISO como `DD/MM/AAAA` (mantém valores inválidos). */
+/** Formats a `YYYY-MM-DD`/ISO date as `DD/MM/AAAA` (invalid values unchanged). */
 export function formatModuleDate(value: string): string {
   const match = DATE_PREFIX.exec(value.trim());
   if (!match) return value;

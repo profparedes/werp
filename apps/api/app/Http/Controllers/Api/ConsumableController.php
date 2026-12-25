@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 /**
- * CRUD do módulo Consumíveis (`/api/consumables`).
+ * CRUD for the Consumables module (`/api/consumables`).
  */
 final class ConsumableController extends BaseCrudController
 {

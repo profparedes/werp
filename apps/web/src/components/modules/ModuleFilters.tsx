@@ -10,19 +10,19 @@ const SELECT_CLASSNAME =
 
 export interface ModuleFiltersProps {
   module: ModuleDefinition;
-  /** Valores atuais por chave de coluna (`""`/ausente = todos). */
+  /** Current values keyed by column key (`""`/missing = all). */
   values: Record<string, string>;
   onChange: (columnKey: string, value: string) => void;
   onClear: () => void;
 }
 
 /**
- * Filtros exatos suportados pela API (`module.filterable_columns`).
+ * Exact filters supported by the API (`module.filterable_columns`).
  *
- * Exibe selects estáticos (`select` com opções do catálogo) e selects
- * pesquisáveis para colunas `reference` (WERP-025), carregando as opções reais
- * da API apenas quando o filtro é aberto e mantendo o rótulo do valor
- * selecionado (ex.: filtro de junta em Inspeções exibe projeto + junta).
+ * Shows static selects (`select` with catalog options) and searchable selects
+ * for `reference` columns (WERP-025), loading API options only when opened and
+ * keeping the selected value's label (e.g. a joint filter in Inspections shows
+ * project + joint).
  */
 export function ModuleFilters({ module, values, onChange, onClear }: ModuleFiltersProps) {
   const columns = module.filterable_columns

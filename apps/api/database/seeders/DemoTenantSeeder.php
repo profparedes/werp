@@ -14,10 +14,8 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * Cria/atualiza o tenant de demonstração, seus 4 usuários e os 12 módulos ativos.
- *
- * As credenciais abaixo são exclusivas para demonstração/desenvolvimento e estão
- * documentadas no CONTEXT.md; nunca devem ser usadas em produção.
+ * Creates/updates the demo tenant, its 4 users, and the 12 active modules.
+ * Credentials below are for demo/development only and must never be used in production.
  */
 class DemoTenantSeeder extends Seeder
 {

@@ -52,7 +52,7 @@ const sheetVariants = cva(
 type SheetContentProps = ComponentProps<typeof SheetPrimitive.Content> &
   VariantProps<typeof sheetVariants> & {
     showCloseButton?: boolean;
-    /** Classe adicional para o overlay (ex.: empilhar drawers com z-index próprio). */
+    /** Additional class for the overlay (e.g. stacking drawers with their own z-index). */
     overlayClassName?: string;
   };
 

@@ -57,10 +57,10 @@ interface DashboardSummaryResponse {
 }
 
 /**
- * Indicadores agregados do tenant autenticado (`GET /api/dashboard/summary`).
+ * Aggregated metrics for the authenticated tenant (`GET /api/dashboard/summary`).
  *
- * Contagens, vencimentos de RQS/certificados/calibrações e totais de
- * juntas/inspeções vêm sempre da API (nada hardcoded no front-end).
+ * Counts, RQS/certificate/calibration expirations, and joint/inspection totals
+ * always come from the API (nothing hardcoded in the front-end).
  */
 export function useDashboardSummary() {
   return useQuery({

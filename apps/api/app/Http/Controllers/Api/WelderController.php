@@ -10,7 +10,7 @@ use App\Http\Resources\WelderResource;
 use App\Models\Welder;
 
 /**
- * CRUD do módulo Soldadores (`/api/welders`).
+ * CRUD for the Welders module (`/api/welders`).
  */
 final class WelderController extends BaseCrudController
 {

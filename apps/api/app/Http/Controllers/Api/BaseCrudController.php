@@ -23,18 +23,18 @@ use Illuminate\Support\Str;
 use LogicException;
 
 /**
- * Controller CRUD base dos módulos do WERP.
+ * Base CRUD controller for WERP modules.
  *
- * Um módulo só precisa estender esta classe e declarar model, resource,
- * Form Requests, busca/filtros/ordenação permitidos; index/show/store/update/
- * destroy, isolamento por tenant/soft delete, autorização, auditoria e o
- * envelope padrão já são aplicados aqui.
+ * A module only needs to extend this class and declare its model, resource,
+ * Form Requests, and allowed search/filters/sort. Index/show/store/update/
+ * destroy, tenant isolation/soft delete, authorization, auditing, and the
+ * standard envelope are handled here.
  *
- * Contrato de resposta:
- * - lista: `{ "data": [...], "meta": { "page": int, "pageSize": int, "total": int } }`
- * - item: `{ "data": {...} }` (store responde 201; show/update 200)
+ * Response contract:
+ * - list: `{ "data": [...], "meta": { "page": int, "pageSize": int, "total": int } }`
+ * - item: `{ "data": {...} }` (store returns 201; show/update 200)
  * - destroy: `{ "data": null }` (200, soft delete)
- * - erros: envelope `{ "error": { "code", "message", "details?" } }`
+ * - errors: `{ "error": { "code", "message", "details?" } }`
  */
 abstract class BaseCrudController extends Controller
 {
@@ -70,7 +70,7 @@ abstract class BaseCrudController extends Controller
     abstract protected function updateRequestClass(): string;
 
     /**
-     * Colunas pesquisadas por `?search=...` (LIKE/ILIKE case-insensitive).
+     * Columns searched by `?search=...` (case-insensitive LIKE/ILIKE).
      *
      * @return list<string>
      */
@@ -80,7 +80,7 @@ abstract class BaseCrudController extends Controller
     }
 
     /**
-     * Filtros exatos permitidos: query param => coluna (ou lista de colunas).
+     * Allowed exact filters: query param => column (or list of columns).
      *
      * @return array<int|string, string>
      */
@@ -90,7 +90,7 @@ abstract class BaseCrudController extends Controller
     }
 
     /**
-     * Allowlist de colunas para `?sort=...`.
+     * Allowlisted columns for `?sort=...`.
      *
      * @return list<string>
      */
@@ -127,8 +127,8 @@ abstract class BaseCrudController extends Controller
     }
 
     /**
-     * Validação de dependentes antes do soft delete (ex.: documentos que não
-     * podem ser excluídos enquanto tiverem registros vinculados ativos).
+     * Validates dependents before soft delete (e.g., documents that cannot be
+     * deleted while active linked records exist).
      */
     protected function beforeDestroy(Model $record): void {}
 
@@ -274,13 +274,12 @@ abstract class BaseCrudController extends Controller
     }
 
     /**
-     * Filtra registros por uma lista de IDs (`?ids=uuid1,uuid2` ou `?ids[]=...`).
+     * Filters records by a list of IDs (`?ids=uuid1,uuid2` or `?ids[]=...`).
      *
-     * Usado pelo front-end para resolver rótulos de referências em lote sem
-     * disparar uma requisição por linha. IDs inválidos são ignorados (evita
-     * erro de cast UUID no PostgreSQL); o limite de {@see self::MAX_IDS_FILTER}
-     * evita URLs/consultas excessivamente grandes. Tenant e soft delete
-     * continuam garantidos pelos global scopes do model e pela RLS.
+     * Used by the frontend to resolve reference labels in batch without one
+     * request per row. Invalid IDs are ignored (avoids PostgreSQL UUID cast
+     * errors); {@see self::MAX_IDS_FILTER} caps URL/query size. Tenant isolation
+     * and soft delete remain enforced by model global scopes and RLS.
      */
     protected function applyIdsFilter(Builder $query, Request $request): void
     {
@@ -441,8 +440,8 @@ abstract class BaseCrudController extends Controller
     }
 
     /**
-     * Resumo dos atributos de negócio (sem id/tenant/timestamps) com enums e
-     * datas já normalizados para escalares.
+     * Summary of business attributes (without id/tenant/timestamps) with enums
+     * and dates normalized to scalars.
      *
      * @return array<string, mixed>
      */
@@ -510,8 +509,8 @@ abstract class BaseCrudController extends Controller
     }
 
     /**
-     * Converte violações de integridade do banco (unique/FK/check/not null) em
-     * `409 CONFLICT` sem expor detalhes SQL; demais erros são propagados.
+     * Converts database integrity violations (unique/FK/check/not null) into
+     * `409 CONFLICT` without exposing SQL details; other errors propagate.
      */
     private function rethrowAsConflict(QueryException $exception): never
     {

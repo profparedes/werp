@@ -147,11 +147,10 @@ function FolderTreeItem({
 }
 
 /**
- * Árvore recursiva de pastas montada a partir da lista plana de `GET /api/folders`.
+ * Recursive folder tree built from the flat `GET /api/folders` list.
  *
- * Todas as pastas começam expandidas; o estado `collapsed` guarda apenas os nós
- * recolhidos pelo usuário. Ações de renomear/excluir aparecem para perfis com
- * permissão de escrita.
+ * All folders start expanded; `collapsed` stores only user-collapsed nodes.
+ * Rename/delete actions are shown for write-enabled profiles.
  */
 export function FolderTree({
   folders,

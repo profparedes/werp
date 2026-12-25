@@ -20,12 +20,12 @@ use App\Support\Catalog\ModuleCatalog;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Mapa oficial de tipos de entidade aceitos em `file_links` (os 12 módulos do
- * catálogo) para os models Eloquent correspondentes.
+ * Official map of entity types accepted in `file_links` (the 12 catalog
+ * modules) to their Eloquent models.
  *
- * As consultas usam os models de domínio, portanto respeitam automaticamente
- * `TenantContext`/`BelongsToTenant` e `SoftDeletes` (entidade de outro tenant
- * ou soft-deleted não é encontrada).
+ * Queries use domain models, so they automatically respect
+ * `TenantContext`/`BelongsToTenant` and `SoftDeletes` (entities from another
+ * tenant or soft-deleted are not found).
  */
 final class FileLinkEntityResolver
 {
@@ -71,7 +71,7 @@ final class FileLinkEntityResolver
     }
 
     /**
-     * Busca a entidade no módulo informado respeitando tenant e soft delete.
+     * Finds the entity in the given module respecting tenant and soft delete.
      */
     public function find(string $entityType, string $entityId): ?Model
     {

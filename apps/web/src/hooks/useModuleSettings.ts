@@ -5,8 +5,8 @@ import { api } from "@/lib/api";
 import { queryKeys } from "@/lib/query-client";
 
 /**
- * Módulo do catálogo combinado com o estado efetivo do tenant
- * (`GET /api/settings/modules` mescla catálogo + `tenant_module_settings`).
+ * Catalog module combined with the tenant's effective state
+ * (`GET /api/settings/modules` merges the catalog with `tenant_module_settings`).
  */
 export interface ModuleSetting extends ModuleDefinition {
   is_enabled: boolean;
@@ -18,11 +18,10 @@ interface ModuleSettingsResponse {
 }
 
 /**
- * Configuração de módulos/colunas do tenant autenticado.
+ * Module/column settings for the authenticated tenant.
  *
- * A leitura é permitida a qualquer usuário autenticado (a escrita continua
- * restrita a `admin` no backend), por isso a sidebar e o dashboard podem usar
- * este hook para todos os perfis.
+ * Reads are allowed for any authenticated user (writes remain admin-only in the
+ * backend), so the sidebar and dashboard can use this hook for every role.
  */
 export function useModuleSettings() {
   return useQuery({
@@ -34,7 +33,7 @@ export function useModuleSettings() {
   });
 }
 
-/** Somente os módulos com `is_enabled = true`, na ordem do catálogo oficial. */
+/** Only modules with `is_enabled = true`, in official catalog order. */
 export function useEnabledModules() {
   const query = useModuleSettings();
   const modules = (query.data ?? []).filter((module) => module.is_enabled);
@@ -44,9 +43,9 @@ export function useEnabledModules() {
 
 export interface UpdateModuleSettingInput {
   moduleKey: string;
-  /** Quando omitido, a API preserva o estado efetivo atual. */
+  /** When omitted, the API preserves the current effective state. */
   is_enabled?: boolean;
-  /** Lista completa de colunas ocultas (chaves ocultáveis). */
+  /** Full list of hidden columns (hideable keys). */
   hidden_columns?: string[];
 }
 
@@ -55,10 +54,10 @@ interface ModuleSettingResponse {
 }
 
 /**
- * Persiste a configuração de um módulo via `PUT /api/settings/modules/{moduleKey}`.
+ * Persists a module's settings via `PUT /api/settings/modules/{moduleKey}`.
  *
- * A resposta atualiza o cache compartilhado com a sidebar (`useEnabledModules`)
- * e a invalidação força a releitura da configuração efetiva do tenant.
+ * The response updates the cache shared with the sidebar (`useEnabledModules`)
+ * and invalidation forces a reload of the tenant's effective settings.
  */
 export function useUpdateModuleSetting() {
   const queryClient = useQueryClient();

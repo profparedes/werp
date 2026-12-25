@@ -7,10 +7,10 @@ namespace App\Support\Catalog;
 use InvalidArgumentException;
 
 /**
- * Definição imutável de uma coluna do catálogo.
+ * Immutable definition of a catalog column.
  *
- * Colunas obrigatórias nunca são ocultáveis. Colunas opcionais são ocultáveis
- * por padrão; `default_hidden` define apenas o estado inicial sugerido.
+ * Required columns are never hideable. Optional columns are hideable by
+ * default; `default_hidden` only sets the suggested initial state.
  */
 final readonly class ModuleColumnDefinition
 {

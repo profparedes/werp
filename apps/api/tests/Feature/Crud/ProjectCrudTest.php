@@ -282,7 +282,6 @@ class ProjectCrudTest extends TestCase
         $invalidDates->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
         $this->assertArrayHasKey('end_date', $invalidDates->json('error.details'));
 
-        // Empresa de outro tenant / deletada / inexistente é rejeitada.
         $otherCompany = Company::factory()->create(['tenant_id' => $otherTenant->id]);
         $deletedCompany = Company::factory()->create(['tenant_id' => $tenant->id]);
         $deletedCompany->delete();
@@ -306,7 +305,6 @@ class ProjectCrudTest extends TestCase
         $duplicate->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
         $this->assertArrayHasKey('code', $duplicate->json('error.details'));
 
-        // Registro soft-deleted continua ocupando o código (constraint única não parcial).
         $softDeleted = $this->createProject($tenant, ['code' => 'OS-SOFT']);
         $softDeleted->delete();
 
@@ -317,7 +315,7 @@ class ProjectCrudTest extends TestCase
         $reuseDeleted->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
         $this->assertArrayHasKey('code', $reuseDeleted->json('error.details'));
 
-        $this->assertDatabaseCount('projects', 2); // OS-DUP + OS-SOFT (soft deleted)
+        $this->assertDatabaseCount('projects', 2);
         $this->assertDatabaseCount('audit_log', 0);
     }
 
@@ -397,21 +395,18 @@ class ProjectCrudTest extends TestCase
             'end_date' => '2026-04-01',
         ]);
 
-        // Apenas end_date, anterior ao início atual.
         $invalidEnd = $this->asToken($token)->putJson("/api/projects/{$project->id}", [
             'end_date' => '2026-02-01',
         ]);
         $invalidEnd->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
         $this->assertArrayHasKey('end_date', $invalidEnd->json('error.details'));
 
-        // Apenas start_date, posterior ao término atual.
         $invalidStart = $this->asToken($token)->putJson("/api/projects/{$project->id}", [
             'start_date' => '2026-05-01',
         ]);
         $invalidStart->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
         $this->assertArrayHasKey('end_date', $invalidStart->json('error.details'));
 
-        // Datas coerentes são aceitas.
         $this->asToken($token)->putJson("/api/projects/{$project->id}", [
             'start_date' => '2026-03-15',
             'end_date' => '2026-04-15',
@@ -419,7 +414,6 @@ class ProjectCrudTest extends TestCase
             ->assertJsonPath('data.start_date', '2026-03-15')
             ->assertJsonPath('data.end_date', '2026-04-15');
 
-        // Limpar a data de início remove a comparação.
         $this->asToken($token)->putJson("/api/projects/{$project->id}", [
             'start_date' => null,
         ])->assertOk()
@@ -551,7 +545,6 @@ class ProjectCrudTest extends TestCase
         $this->asToken($tokenA)->deleteJson("/api/projects/{$projectB->id}")
             ->assertNotFound();
 
-        // O mesmo código é permitido em outro tenant (unicidade por tenant).
         $this->asToken($tokenB)->postJson('/api/projects', [
             'code' => 'OS-SAME',
             'name' => 'Mesmo código em outro tenant',

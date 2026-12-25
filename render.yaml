@@ -1,6 +1,6 @@
-# Blueprint opcional do Render (free tier) para a API Laravel em Docker.
-# Importe em Render → Blueprints ou use como referência para criar o Web Service
-# manualmente (Root Directory: apps/api, Dockerfile: ./Dockerfile).
+# Optional Render blueprint (free tier) for the Laravel API in Docker.
+# Import in Render → Blueprints or use as a reference to create the Web Service
+# manually (Root Directory: apps/api, Dockerfile: ./Dockerfile).
 services:
   - type: web
     name: werp-api

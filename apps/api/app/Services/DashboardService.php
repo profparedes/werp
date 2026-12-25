@@ -24,25 +24,24 @@ use Illuminate\Support\Facades\DB;
 use LogicException;
 
 /**
- * Indicadores do Dashboard (WERP-026) para o tenant autenticado.
+ * Dashboard indicators for the authenticated tenant.
  *
- * Todas as consultas respeitam o `TenantContext` (filtro explícito por
- * `tenant_id` + RLS) e ignoram registros deletados (`deleted_at is null`).
- * As contagens dos 12 módulos, juntas e inspeções são consolidadas em uma
- * única query; os vencimentos reutilizam os critérios de
- * `ExpirationAlertService` (WERP-034), a mesma fonte do job de alertas:
- * RQS, certificados de inspetores e calibrações de equipamentos vencidos ou
- * vencendo na janela inclusiva configurável (padrão 30 dias, UTC).
+ * All queries explicitly filter by `tenant_id` (in addition to RLS) and
+ * exclude soft-deleted records (`deleted_at is null`). Counts for the 12
+ * modules, joints, and inspections are consolidated into a single query.
+ * Expirations reuse `ExpirationAlertService` criteria: welder RQS, inspector
+ * certificates, and equipment calibrations that are expired or expiring
+ * within the inclusive configurable window (default 30 days, UTC).
  */
 final class DashboardService
 {
     public const EXPIRATION_WINDOW_DAYS = ExpirationAlertService::DEFAULT_WINDOW_DAYS;
 
-    /** Quantidade máxima de itens retornada em cada lista de vencimentos. */
+    /** Maximum number of items returned in each expiration list. */
     public const EXPIRATION_ITEM_LIMIT = 5;
 
     /**
-     * Módulos do catálogo (ordem oficial) associados aos seus models.
+     * Catalog modules (official order) mapped to their models.
      *
      * @var array<string, class-string<Model>>
      */
@@ -140,8 +139,8 @@ final class DashboardService
     }
 
     /**
-     * Resolve em uma única query as contagens dos 12 módulos, os totais de
-     * juntas por status e de inspeções por resultado.
+     * Loads counts for the 12 modules, joints by status, and inspections by
+     * result in a single query.
      *
      * @return array{
      *     0: array<string, int>,
@@ -200,8 +199,8 @@ final class DashboardService
     }
 
     /**
-     * Monta o bucket do Dashboard com contagens exatas e até 5 itens por
-     * lista, mantendo a ordenação calculada pelo serviço de vencimentos.
+     * Builds a Dashboard bucket with exact counts and up to 5 items per list,
+     * preserving the ordering computed by the expiration service.
      *
      * @param  array{expired: list<array<string, mixed>>, expiring_soon: list<array<string, mixed>>}  $module
      * @param  callable(array<string, mixed>): array<string, mixed>  $mapper

@@ -10,7 +10,7 @@ use App\Http\Resources\IeisResource;
 use App\Models\Ieis;
 
 /**
- * CRUD do módulo IEIS (`/api/ieis`).
+ * CRUD for the IEIS module (`/api/ieis`).
  */
 final class IeisController extends BaseCrudController
 {

@@ -29,7 +29,7 @@ type AccordionItemProps = Omit<ComponentProps<"div">, "onChange"> & {
   onOpenChange: (open: boolean) => void;
 };
 
-/** Item controlado de acordeão (sem dependência adicional do Radix). */
+/** Controlled accordion item (no extra Radix dependency). */
 function AccordionItem({ open, onOpenChange, className, children, ...props }: AccordionItemProps) {
   const baseId = useId();
 

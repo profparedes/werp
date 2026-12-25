@@ -35,12 +35,11 @@ export interface FileDetailsSheetProps {
 }
 
 /**
- * Detalhes do arquivo selecionado na listagem (gaveta lateral).
+ * Details for the selected file in the listing (side drawer).
  *
- * Exibe metadados, pré-visualização embutida via `PdfPreviewDrawer` (pilha
- * global de drawers), abertura em nova aba com URL assinada temporária e a
- * seção "Vinculado a" (WERP-032) com os registros vinculados, atalhos para
- * abri-los e gestão de vínculos pelo lado do arquivo.
+ * Shows metadata, embedded preview via the global `PdfPreviewDrawer` stack, a
+ * new-tab open using a temporary signed URL, and the "Vinculado a" section
+ * (WERP-032) with linked records, shortcuts to open them, and link management.
  */
 export function FileDetailsSheet({
   file,

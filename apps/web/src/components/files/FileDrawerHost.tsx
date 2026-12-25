@@ -13,13 +13,12 @@ import {
 import { useUiStore } from "@/store/ui-store";
 
 /**
- * Hospedeiro global das gavetas de arquivos (WERP-031) na pilha de
- * `useUiStore.drawers`.
+ * Global host for file drawers (WERP-031) in the `useUiStore.drawers` stack.
  *
- * Renderizar no `AppShell` mantém a pilha independente da página: a gaveta de
- * anexos (`z-50`) permanece montada quando o `PdfPreviewDrawer` (`z-[60]`) é
- * empilhado por cima, preservando o contexto ao fechar/voltar. Ao navegar para
- * outra rota, as gavetas de arquivos abertas são fechadas.
+ * Mounted in `AppShell` so the stack is independent of the page: the
+ * attachments drawer (`z-50`) stays mounted under `PdfPreviewDrawer` (`z-[60]`)
+ * to preserve context when closing/going back. Navigating to another route
+ * closes open file drawers.
  */
 export function FileDrawerHost() {
   const drawers = useUiStore((state) => state.drawers);

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Policies;
 
 /**
- * Política do módulo Inspeções: leitura autenticada e escrita para
- * admin/engineer/inspector (viewer somente leitura).
+ * Policy for the Inspections module: authenticated read, write for
+ * admin/engineer/inspector (viewer read-only).
  */
 final class InspectionPolicy extends CrudPolicy {}

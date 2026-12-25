@@ -1,4 +1,4 @@
-/** Janela (em dias) em que uma RQS é considerada "vence em X dias". */
+/** Window (in days) in which an RQS is considered "expiring soon". */
 export const RQS_EXPIRING_SOON_DAYS = 30;
 
 export type RqsValidityStatus = "valid" | "expiring" | "expired" | "unknown";
@@ -7,7 +7,7 @@ export type RqsValidityBadgeVariant = "success" | "warning" | "destructive" | "o
 
 export interface RqsValidity {
   status: RqsValidityStatus;
-  /** Dias até a expiração (negativo quando já venceu); `null` sem data válida. */
+  /** Days until expiration (negative if already expired); `null` when no valid date. */
   daysRemaining: number | null;
   label: string;
   variant: RqsValidityBadgeVariant;
@@ -30,7 +30,7 @@ function parseDateDayStart(value: unknown): number | null {
   const timestamp = Date.UTC(Number(year), Number(month) - 1, Number(day));
   if (Number.isNaN(timestamp)) return null;
 
-  // Rejeita datas que "transbordam" no calendário (ex.: 2026-02-30).
+  // Reject dates that overflow the calendar (e.g., 2026-02-30).
   const normalized = new Date(timestamp).toISOString().slice(0, 10);
   if (normalized !== `${year}-${month}-${day}`) return null;
 
@@ -38,12 +38,12 @@ function parseDateDayStart(value: unknown): number | null {
 }
 
 /**
- * Calcula o status de vigência de uma RQS a partir de `expiration_date`
- * (data `YYYY-MM-DD`, comparada em UTC com o dia atual):
+ * Calculates RQS validity status from `expiration_date` (`YYYY-MM-DD` date,
+ * compared in UTC against the current day):
  *
- * - vencida: expiração anterior a hoje;
- * - vence em X dias: de hoje até {@link RQS_EXPIRING_SOON_DAYS} dias;
- * - vigente: mais de {@link RQS_EXPIRING_SOON_DAYS} dias.
+ * - expired: expiration before today;
+ * - expiring soon: from today through {@link RQS_EXPIRING_SOON_DAYS} days;
+ * - valid: more than {@link RQS_EXPIRING_SOON_DAYS} days.
  */
 export function rqsValidity(
   expirationDate: unknown,

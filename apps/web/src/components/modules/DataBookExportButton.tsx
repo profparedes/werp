@@ -18,12 +18,13 @@ export interface DataBookExportButtonProps {
 }
 
 /**
- * Ação de linha "Exportar Data Book" do módulo Projetos/OS (WERP-035).
+ * Row action "Exportar Data Book" for the Projects/OS module (WERP-035).
  *
- * Fica disponível para todos os perfis autenticados (a rota Laravel exige
- * apenas `view` no projeto). Durante a exportação o botão fica desabilitado
- * com spinner; ao concluir, informa quantos PDFs entraram/ficaram fora do ZIP
- * e os avisos de limite, e trata erro de autenticação recarregando a sessão.
+ * Available to all authenticated profiles (the Laravel route only requires
+ * `view` on the project). While exporting, the button is disabled with a
+ * spinner; on completion it reports how many PDFs were included/omitted from
+ * the ZIP and any limit warnings, and handles auth errors by refreshing the
+ * session.
  */
 export function DataBookExportButton({
   projectId,

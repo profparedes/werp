@@ -295,7 +295,6 @@ class DataBookExportTest extends TestCase
         $this->assertSame($summary['checklist']['summary'], $audit->diff['checklist']);
         $this->assertSame([], $audit->diff['warnings']);
 
-        // Sanity check: records not touched by the checklist remain coherent.
         $this->assertSame(
             $rqs->id,
             $summary['rqs'][0]['id'],

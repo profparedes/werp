@@ -17,21 +17,15 @@ use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         $this->app->scoped(TenantContext::class, fn (): TenantContext => new TenantContext);
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        // Substitui o guard do Sanctum por uma versão que reaproveita o token
-        // já carregado pelo EstablishTenantContext (uma query a menos por request).
+        // Replaces the Sanctum guard with one that reuses the token already
+        // loaded by EstablishTenantContext (one fewer query per request).
         Auth::resolved(function ($auth): void {
             $auth->extend('sanctum', function ($app, string $name, array $config) use ($auth): RequestGuard {
                 return tap(new RequestGuard(

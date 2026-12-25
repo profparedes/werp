@@ -66,12 +66,12 @@ function statusLabel(item: UploadDialogItem): string {
 }
 
 /**
- * Dialog de upload em lote para a pasta atual.
+ * Batch upload dialog for the current folder.
  *
- * Valida tipo/tamanho no cliente antes de chamar a API, mostra o estado e o
- * progresso real de cada arquivo e mantém os erros por item visíveis (inclusive
- * cota excedida na confirmação). Ao final, a lista e a cota do tenant são
- * invalidadas pelo hook `useUploadFiles`.
+ * Validates type/size on the client before calling the API, shows each file's
+ * real status and progress, and keeps per-item errors visible (including quota
+ * exceeded at confirmation). On completion, `useUploadFiles` invalidates the
+ * file list and tenant quota.
  */
 export function UploadFilesDialog({
   folderId,

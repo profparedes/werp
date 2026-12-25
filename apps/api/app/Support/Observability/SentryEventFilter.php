@@ -8,19 +8,18 @@ use Sentry\Event;
 use Sentry\EventHint;
 
 /**
- * Filtro de privacidade para eventos enviados ao Sentry (WERP-036).
+ * Privacy filter for events sent to Sentry.
  *
- * Remove dados de usuário e mascara credenciais/segredos em headers,
- * query string, URL, cookies e corpo da requisição. É um método estático
- * para que o callback em config/sentry.php possa ser serializado por
- * `php artisan config:cache`.
+ * Removes user data and masks credentials/secrets in headers, query string,
+ * URL, cookies, and request body. Methods are static so the callback in
+ * `config/sentry.php` can be serialized by `php artisan config:cache`.
  */
 final class SentryEventFilter
 {
     private const FILTERED = '[Filtered]';
 
     /**
-     * Chaves potencialmente sensíveis (comparação case-insensitive).
+     * Potentially sensitive keys (case-insensitive match).
      */
     private const SENSITIVE_KEY_PATTERN = '/(pass(word)?|senha|token|secret|authorization|cookie|api[_-]?key|access[_-]?key|private[_-]?key|credential)/i';
 
@@ -32,8 +31,8 @@ final class SentryEventFilter
             $event->setRequest(self::sanitizeRequest($request));
         }
 
-        // Não envia contexto de usuário (e-mail, IP, id) mesmo que algum
-        // integration tente anexá-lo.
+        // Never send user context (e-mail, IP, id) even if some integration
+        // tries to attach it.
         $event->setUser(null);
 
         return $event;
@@ -106,7 +105,7 @@ final class SentryEventFilter
                 return self::sanitizeData($decoded);
             }
 
-            // Formulário/texto livre: não arrisca vazar credenciais.
+            // Free-form form/text body: avoid risking credential leaks.
             return self::FILTERED;
         }
 

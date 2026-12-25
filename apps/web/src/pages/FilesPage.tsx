@@ -56,13 +56,12 @@ interface Feedback {
 }
 
 /**
- * Central de Arquivos (`/arquivos`) — WERP-030.
+ * File Center (`/arquivos`) — WERP-030.
  *
- * Navegação recursiva por pastas (árvore + breadcrumb), CRUD de pastas, listagem
- * paginada/buscável de arquivos da pasta atual, upload em lote via URL assinada
- * com progresso/erros por arquivo, detalhes com URL temporária e indicador de
- * cota do tenant. Perfis `viewer` têm acesso somente leitura (mesma regra das
- * Policies do Laravel).
+ * Recursive folder navigation (tree + breadcrumb), folder CRUD, paginated and
+ * searchable listing of the current folder's files, batch upload via signed URL
+ * with per-file progress/errors, details with a temporary URL, and a tenant
+ * quota indicator. `viewer` roles are read-only (same rule as Laravel Policies).
  */
 export function FilesPage() {
   const role = useAuthStore((state) => state.user?.role);

@@ -9,7 +9,7 @@ const ROLE_LABELS: Record<UserRole, string> = {
   viewer: "Visualizador",
 };
 
-/** Rótulo em português para o perfil do usuário retornado pela API. */
+/** Portuguese label for the user role returned by the API. */
 export function roleLabel(role: UserRole | null | undefined): string {
   return role ? (ROLE_LABELS[role] ?? "Usuário") : "Usuário";
 }
@@ -24,12 +24,12 @@ const COLUMN_TYPE_LABELS: Record<ModuleColumnType, string> = {
   reference: "Referência",
 };
 
-/** Rótulo em português para o tipo de coluna do catálogo. */
+/** Portuguese label for the catalog column type. */
 export function columnTypeLabel(type: ModuleColumnType): string {
   return COLUMN_TYPE_LABELS[type] ?? type;
 }
 
-/** Iniciais para avatar textual (ex.: "Maria Silva" → "MS"). */
+/** Initials for text avatars (e.g., "Maria Silva" → "MS"). */
 export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "?";

@@ -25,13 +25,12 @@ export interface PdfPreviewDrawerProps {
 }
 
 /**
- * Visualizador lateral de arquivos usando URL assinada temporária
- * (`GET /api/files/{id}/url`).
+ * Side file viewer using a temporary signed URL (`GET /api/files/{id}/url`).
  *
- * PDFs são embutidos em `<iframe>`, imagens em `<img>` e tipos não suportados
- * mostram um fallback com link externo. A gaveta é empilhada sobre a gaveta de
- * anexos via `useUiStore.drawers` (maior z-index), fechando apenas a si mesma
- * para manter o contexto da linha/registro aberto ao voltar.
+ * Embeds PDFs in `<iframe>`, images in `<img>`, and shows an external-link
+ * fallback for unsupported types. Stacked above the attachments drawer via
+ * `useUiStore.drawers` (higher z-index) and closes only itself, keeping the
+ * record context open when going back.
  */
 export function PdfPreviewDrawer({ file, onClose }: PdfPreviewDrawerProps) {
   const signedUrlQuery = useFileSignedUrl(file.id);

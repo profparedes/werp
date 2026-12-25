@@ -2,17 +2,6 @@
 
 return [
 
-    /*
-    |--------------------------------------------------------------------------
-    | Linhas de Validação
-    |--------------------------------------------------------------------------
-    |
-    | As linhas abaixo são as mensagens padrão usadas pelo validador do
-    | Laravel. Algumas regras possuem múltiplas versões, como as regras de
-    | tamanho. Sinta-se livre para ajustar as mensagens conforme necessário.
-    |
-    */
-
     'accepted' => 'O campo :attribute deve ser aceito.',
     'accepted_if' => 'O campo :attribute deve ser aceito quando :other é :value.',
     'active_url' => 'O campo :attribute deve ser uma URL válida.',
@@ -164,23 +153,11 @@ return [
     'ulid' => 'O campo :attribute deve ser um ULID válido.',
     'uuid' => 'O campo :attribute deve ser um UUID válido.',
 
-    /*
-    |--------------------------------------------------------------------------
-    | Mensagens de Validação Personalizadas
-    |--------------------------------------------------------------------------
-    */
-
     'custom' => [
         'attribute-name' => [
             'rule-name' => 'custom-message',
         ],
     ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Nomes dos Atributos
-    |--------------------------------------------------------------------------
-    */
 
     'attributes' => [],
 

@@ -33,8 +33,8 @@ const selectClassName =
   "flex h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30";
 
 /**
- * Renomeia e/ou move um arquivo via `PATCH /api/files/{id}`. O seletor de
- * destino lista todas as pastas do tenant com o caminho completo.
+ * Renames and/or moves a file via `PATCH /api/files/{id}`. The destination
+ * selector lists all tenant folders with their full paths.
  */
 export function RenameMoveFileDialog({
   file,

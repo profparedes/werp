@@ -1,14 +1,6 @@
 import { useState } from "react";
 import type { ModuleKey } from "@werp/shared-types";
-import {
-  CheckCircle2,
-  CircleAlert,
-  Eye,
-  Paperclip,
-  Plus,
-  RefreshCw,
-  Unlink,
-} from "lucide-react";
+import { CheckCircle2, CircleAlert, Eye, Paperclip, Plus, RefreshCw, Unlink } from "lucide-react";
 
 import { ConfirmDeleteDialog } from "@/components/files/ConfirmDeleteDialog";
 import { FileErrorAlert } from "@/components/files/FileErrorAlert";
@@ -49,13 +41,12 @@ export interface FileAttachmentsDrawerProps {
 }
 
 /**
- * Gaveta lateral de anexos de um registro de módulo (WERP-031).
+ * Side drawer of attachments for a module record (WERP-031).
  *
- * Lista os vínculos (`GET /api/file-links?entity_type=&entity_id=`), permite
- * visualizar arquivos (abrindo o `PdfPreviewDrawer` empilhado), anexar
- * arquivo existente/novo via `FilePickerModal` e remover o vínculo sem apagar
- * o arquivo da Central de Arquivos. Perfis somente leitura veem/baixam, mas não
- * anexam nem removem vínculos.
+ * Lists links (`GET /api/file-links?entity_type=&entity_id=`), previews files
+ * via the stacked `PdfPreviewDrawer`, attaches existing/new files through
+ * `FilePickerModal`, and removes links without deleting the file from the File
+ * Center. Read-only profiles can view/download but cannot attach or unlink.
  */
 export function FileAttachmentsDrawer({
   moduleKey,

@@ -7,8 +7,8 @@ namespace App\Policies;
 use App\Models\User;
 
 /**
- * Política dos vínculos de arquivos a registros dos módulos: leitura autenticada
- * e escrita/remoção para admin/engineer/inspector (viewer somente leitura).
+ * Policy for links between files and module records: authenticated read and
+ * write/removal for admin/engineer/inspector (viewer read-only).
  */
 final class FileLinkPolicy extends CrudPolicy
 {

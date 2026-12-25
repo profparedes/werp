@@ -371,7 +371,6 @@ class FileLinkApiTest extends TestCase
             'after' => null,
         ], $audit->diff);
 
-        // Remoção pela chave composta em camelCase (contrato do ticket).
         $secondLinkId = $this->asToken($token)->postJson('/api/file-links', [
             'file_id' => $file->id,
             'entity_type' => 'companies',
@@ -388,7 +387,6 @@ class FileLinkApiTest extends TestCase
             ->assertJsonPath('data', null);
         $this->assertDatabaseMissing('file_links', ['id' => $secondLinkId]);
 
-        // Também aceita snake_case.
         $thirdLinkId = $this->asToken($token)->postJson('/api/file-links', [
             'file_id' => $file->id,
             'entity_type' => 'companies',

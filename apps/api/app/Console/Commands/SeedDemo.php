@@ -63,8 +63,8 @@ final class SeedDemo extends Command
     }
 
     /**
-     * Remove os dados do tenant demo em ordem compatível com as FKs RESTRICT.
-     * Outros tenants não são afetados.
+     * Removes demo tenant data in an order compatible with RESTRICT foreign keys.
+     * Other tenants are unaffected.
      */
     private function resetDemoTenant(): void
     {

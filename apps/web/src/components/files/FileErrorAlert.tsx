@@ -65,10 +65,10 @@ export interface FileErrorAlertProps {
 }
 
 /**
- * Alerta padrão para erros da Central de Arquivos (validação `422`, cota
- * excedida `413 STORAGE_QUOTA_EXCEEDED`, bloqueio por dependentes etc.).
- * Quando a exclusão de arquivo é bloqueada por vínculos ativos (`409`), lista
- * os registros vinculados retornados pela API para orientar a remoção.
+ * Standard alert for File Center errors (validation `422`, quota exceeded
+ * `413 STORAGE_QUOTA_EXCEEDED`, dependent blocks, etc.). When file deletion is
+ * blocked by active links (`409`), lists the linked records returned by the API
+ * to guide removal.
  */
 export function FileErrorAlert({ error, fallback }: FileErrorAlertProps) {
   if (!error) return null;

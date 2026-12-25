@@ -80,13 +80,13 @@ function initialValuesFromRecord(
 }
 
 /**
- * Listagem + CRUD genérico de um módulo do catálogo (WERP-024).
+ * Generic module listing + CRUD (WERP-024).
  *
- * Busca paginação/busca/ordenação/filtros no servidor, monta as colunas do
- * catálogo (respeitando `hidden_columns`), exibe o botão contextual
- * `+ <Singular>` e integra o `ModuleFormDialog` e a confirmação de exclusão.
- * A escrita é habilitada apenas para admin/engineer/inspector (mesma regra das
- * Policies do Laravel); `viewer` vê somente a tabela.
+ * Pagination/search/sorting/filters run server-side; columns come from the
+ * catalog (respecting `hidden_columns`); includes the contextual `+ <Singular>`
+ * button, `ModuleFormDialog`, and delete confirmation. Writes are enabled only
+ * for admin/engineer/inspector (same rule as Laravel Policies); `viewer` sees
+ * the table only.
  */
 export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
   const role = useAuthStore((state) => state.user?.role);
@@ -132,8 +132,8 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
   const rowIds = useMemo(() => rows.map((row) => row.id), [rows]);
   const attachmentCounts = useFileLinkCounts(module.key, rowIds);
 
-  // Rótulos amigáveis das referências da página atual: agrupa IDs por módulo e
-  // busca em lote (uma consulta por módulo, não por linha).
+  // Friendly reference labels for the current page: groups IDs by module and
+  // fetches in batches (one query per module, not per row).
   const referenceRequests = useMemo(
     () => collectReferenceIds(module.columns, rows),
     [module.columns, rows],
@@ -167,10 +167,10 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
     [formState, module],
   );
 
-  // Atalho vindo de uma referência ou da seção "Vinculado a"
-  // (`/modulos/<módulo>?record=<id>`): abre o registro no formulário de edição
-  // quando o perfil pode escrever; para somente leitura, filtra a listagem pelo
-  // termo pesquisável e destaca a linha do registro.
+  // Shortcut from a reference or the "Vinculado a" section
+  // (`/modulos/<module>?record=<id>`): opens the record in the edit form when
+  // writable; for read-only, filters the listing by its search term and
+  // highlights the row.
   useEffect(() => {
     if (!recordIdParam) {
       handledRecordParam.current = null;
@@ -272,7 +272,7 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
     };
     const store = useUiStore.getState();
 
-    // Substitui gavetas de arquivos anteriores para abrir a deste registro.
+    // Close previous file drawers to open this record's drawer.
     for (const drawer of store.drawers) {
       if (drawer.type === FILE_ATTACHMENTS_DRAWER_TYPE || drawer.type === PDF_PREVIEW_DRAWER_TYPE) {
         store.closeDrawer(drawer.id);
@@ -322,7 +322,7 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
     try {
       await remove.mutateAsync(deleteTarget.id);
     } catch {
-      // O erro (incluindo 409 com dependentes) permanece visível no dialog.
+      // The error (including 409 with dependents) stays visible in the dialog.
       return;
     }
 

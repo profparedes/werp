@@ -1,11 +1,11 @@
 /**
- * Cliente HTTP centralizado para a API Laravel.
+ * Centralized HTTP client for the Laravel API.
  *
- * - Resolve a URL base a partir de `VITE_API_URL` (com fallback local).
- * - Injeta `Authorization: Bearer <token>` quando há sessão configurada.
- * - Converte respostas de erro da API no envelope `{ error: { code, message, details? } }`
- *   em `ApiError`.
- * - Suporta JSON, `FormData`, corpos brutos, `AbortSignal` e timeout por requisição.
+ * - Resolves the base URL from `VITE_API_URL` (with a local fallback).
+ * - Injects `Authorization: Bearer <token>` when a session is configured.
+ * - Converts API error responses in the `{ error: { code, message, details? } }`
+ *   envelope into `ApiError`.
+ * - Supports JSON, `FormData`, raw bodies, `AbortSignal`, and per-request timeout.
  */
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -56,8 +56,8 @@ export class ApiError extends Error {
   }
 
   /**
-   * Erros de validação (`422`) do Laravel normalizados por campo.
-   * Ex.: `{ email: ["O campo e-mail é inválido."] }`.
+   * Laravel validation errors (`422`) normalized by field.
+   * E.g.: `{ email: ["The email field is invalid."] }`.
    */
   get fieldErrors(): Record<string, string[]> {
     const details = this.details;
@@ -86,8 +86,8 @@ export class ApiError extends Error {
 let authTokenProvider: AuthTokenProvider | null = null;
 
 /**
- * Configura de onde o token Bearer será obtido (ex.: store de sessão do WERP-010).
- * O provedor pode ser síncrono ou assíncrono.
+ * Configures where the Bearer token is obtained from (e.g., WERP-010 session store).
+ * The provider may be sync or async.
  */
 export function setAuthTokenProvider(provider: AuthTokenProvider): void {
   authTokenProvider = provider;
@@ -197,13 +197,13 @@ export interface ApiRequestOptions extends Omit<
   "body" | "headers" | "method" | "signal"
 > {
   method?: HttpMethod;
-  /** Objeto/array é enviado como JSON; `FormData`/`Blob`/string são enviados como estão. */
+  /** Object/array is sent as JSON; `FormData`/`Blob`/string are sent as-is. */
   body?: unknown;
   query?: QueryParams | URLSearchParams;
   headers?: HeadersInit;
   signal?: AbortSignal;
   timeoutMs?: number;
-  /** Quando `true`, não envia o cabeçalho Authorization (ex.: login). */
+  /** When `true`, omits the Authorization header (e.g., login). */
   skipAuth?: boolean;
 }
 
@@ -211,7 +211,7 @@ type RequestOptions = Omit<ApiRequestOptions, "body" | "method">;
 
 export interface ApiDownloadResult {
   blob: Blob;
-  /** Nome sugerido extraído de `Content-Disposition` (quando presente). */
+  /** Suggested filename extracted from `Content-Disposition` (when present). */
   filename: string | null;
   headers: Headers;
 }
@@ -224,7 +224,7 @@ function filenameFromContentDisposition(value: string | null): string | null {
     try {
       return decodeURIComponent(encodedMatch[1].trim().replace(/^"|"$/g, ""));
     } catch {
-      // Cai para o formato simples abaixo.
+      // Falls back to the simple format below.
     }
   }
 
@@ -345,8 +345,8 @@ export async function request<T>(path: string, options: ApiRequestOptions = {}):
 }
 
 /**
- * Baixa uma resposta binária (ex.: ZIP do Data Book) preservando o tratamento
- * de erros da API (`ApiError` com envelope JSON) e os headers da resposta.
+ * Downloads a binary response (e.g., Data Book ZIP) while preserving API error
+ * handling (`ApiError` with JSON envelope) and response headers.
  */
 export async function download(
   path: string,

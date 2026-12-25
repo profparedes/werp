@@ -1,9 +1,9 @@
--- WERP — criação da role de runtime `werp_app` (executar com a role proprietária).
--- Não inclui senha: defina-a fora do Git, por exemplo:
---   ALTER ROLE werp_app WITH LOGIN PASSWORD '<senha-forte>';
--- Execute com psql (ou SQL Editor do Supabase) DEPOIS de rodar as migrations.
--- No Supabase/Neon a role de runtime deve ter formato `werp_app.<project-ref>`
--- na string de conexão do Session Pooler/direta.
+-- WERP — creates the runtime role `werp_app` (run with the owner role).
+-- No password is included: set it outside Git, for example:
+--   ALTER ROLE werp_app WITH LOGIN PASSWORD '<strong-password>';
+-- Run with psql (or Supabase SQL Editor) AFTER running the migrations.
+-- On Supabase/Neon the runtime role must use the `werp_app.<project-ref>` format
+-- in the Session Pooler/direct connection string.
 
 DO $$
 BEGIN
@@ -13,19 +13,19 @@ BEGIN
         BEGIN
             ALTER ROLE werp_app WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
         EXCEPTION WHEN insufficient_privilege THEN
-            -- Em bancos gerenciados (ex.: Supabase), a role proprietária pode não ter
-            -- permissão para alterar atributos da role existente; os grants abaixo seguem valendo.
+            -- On managed databases (e.g. Supabase), the owner role may lack permission
+            -- to alter attributes of an existing role; the grants below still apply.
             RAISE NOTICE 'Role werp_app já existe; sem permissão para ALTER ROLE neste ambiente (atributos atuais preservados).';
         END;
     END IF;
 END
 $$;
 
--- A role de runtime só acessa o schema public e não pode criar objetos.
+-- The runtime role only accesses the public schema and cannot create objects.
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 GRANT USAGE ON SCHEMA public TO werp_app;
 
--- DML nas tabelas de núcleo, cadastros base, documentos técnicos e rastreabilidade (RLS continua filtrando as linhas por tenant).
+-- DML on core tables, base registers, technical documents, and traceability (RLS still filters rows by tenant).
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
     tenants,
     users,
@@ -48,16 +48,16 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
     file_links
 TO werp_app;
 
--- Tokens Sanctum (WERP-005): sem RLS (lookup do token acontece antes do TenantContext).
+-- Sanctum tokens (WERP-005): no RLS (token lookup happens before TenantContext).
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE personal_access_tokens TO werp_app;
 
--- Sequências (audit_log.id BIGSERIAL, personal_access_tokens.id BIGSERIAL).
+-- Sequences (audit_log.id BIGSERIAL, personal_access_tokens.id BIGSERIAL).
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO werp_app;
 
--- Lookups de autenticação (SECURITY DEFINER) e futuras tabelas/sequências criadas pela role proprietária.
+-- Authentication lookups (SECURITY DEFINER) and future tables/sequences created by the owner role.
 GRANT EXECUTE ON FUNCTION werp_auth_lookup_user(TEXT) TO werp_app;
 GRANT EXECUTE ON FUNCTION werp_auth_lookup_tenant_id(UUID) TO werp_app;
--- Listagem segura de tenants para o job de alertas de vencimento (WERP-034).
+-- Safe tenant listing for the expiration alerts job (WERP-034).
 GRANT EXECUTE ON FUNCTION werp_job_list_tenant_ids() TO werp_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO werp_app;

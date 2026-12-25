@@ -14,9 +14,9 @@ use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 
 /**
- * Camada de Object Storage (Supabase Storage S3-compatible) da Central de
- * Arquivos. Gera URLs assinadas de upload/download, remove objetos e consulta
- * metadados sem expor credenciais ao front-end.
+ * Object Storage layer (S3-compatible Supabase Storage) for the File Center.
+ * Generates signed upload/download URLs, removes objects, and reads metadata
+ * without exposing credentials to the front end.
  */
 final class StorageService
 {
@@ -43,11 +43,11 @@ final class StorageService
     }
 
     /**
-     * Gera URL assinada de upload direto (`PUT`) com expiração configurável.
+     * Generates a direct upload signed URL (`PUT`) with configurable expiration.
      *
-     * O `max_size_bytes` retornado é o limite efetivo autorizado pela API
-     * (configurável por `FILE_STORAGE_MAX_UPLOAD_BYTES`); a confirmação de
-     * metadados/tamanho e a cota continuam sendo validadas na API (WERP-029/033).
+     * The returned `max_size_bytes` is the effective limit authorized by the
+     * API (configurable via `FILE_STORAGE_MAX_UPLOAD_BYTES`); metadata/size
+     * confirmation and quota are still validated by the API.
      *
      * @return array{
      *     key: string,
@@ -108,7 +108,7 @@ final class StorageService
     }
 
     /**
-     * Gera URL assinada temporária de download/visualização (GET).
+     * Generates a temporary signed download/view URL (GET).
      *
      * @return array{key: string, url: string, expires_in: int, expires_at: string}
      */
@@ -127,8 +127,8 @@ final class StorageService
     }
 
     /**
-     * Lê o conteúdo binário de um objeto do bucket (usado na geração do Data
-     * Book, WERP-035). Retorna null quando o objeto não existe.
+     * Reads the binary contents of an object from the bucket (used when
+     * building the Data Book). Returns null when the object does not exist.
      */
     public function readObject(string $key): ?string
     {
@@ -145,7 +145,7 @@ final class StorageService
     }
 
     /**
-     * Remove um objeto do bucket. Retorna o resultado do disk (true em sucesso).
+     * Deletes an object from the bucket. Returns the disk result (true on success).
      */
     public function deleteObject(string $key): bool
     {
@@ -155,7 +155,7 @@ final class StorageService
     }
 
     /**
-     * Retorna metadados do objeto (`headObject` no S3) ou null quando não existe.
+     * Returns object metadata (`headObject` on S3), or null when it does not exist.
      *
      * @return array{
      *     key: string,
@@ -269,7 +269,7 @@ final class StorageService
     }
 
     /**
-     * Remove headers controlados pelo navegador (ex.: Host) e normaliza valores.
+     * Removes headers controlled by the browser (e.g. Host) and normalizes values.
      *
      * @param  array<string, mixed>  $headers
      * @return array<string, string>

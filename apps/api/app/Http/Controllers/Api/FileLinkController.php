@@ -23,8 +23,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Vínculos bidirecionais entre arquivos e registros dos 12 módulos
- * (`/api/file-links` e `GET /api/files/{id}/links`).
+ * Bidirectional links between files and records of the 12 modules
+ * (`/api/file-links` and `GET /api/files/{id}/links`).
  */
 final class FileLinkController extends Controller
 {
@@ -34,7 +34,7 @@ final class FileLinkController extends Controller
     ) {}
 
     /**
-     * Lista vínculos de uma linha de módulo:
+     * Lists links for a module row:
      * `GET /api/file-links?entity_type=&entity_id=`.
      */
     public function index(Request $request): JsonResponse
@@ -62,7 +62,7 @@ final class FileLinkController extends Controller
     }
 
     /**
-     * Lista os vínculos de um arquivo com metadados para "Vinculado a":
+     * Lists a file's links with metadata for "Linked to":
      * `GET /api/files/{id}/links`.
      */
     public function fileLinks(string $id): JsonResponse
@@ -89,7 +89,7 @@ final class FileLinkController extends Controller
     }
 
     /**
-     * Cria um vínculo arquivo ↔ entidade de módulo.
+     * Creates a file ↔ module entity link.
      */
     public function store(Request $request): JsonResponse
     {
@@ -154,7 +154,7 @@ final class FileLinkController extends Controller
     }
 
     /**
-     * Remove um vínculo pelo id (`DELETE /api/file-links/{id}`).
+     * Deletes a link by id (`DELETE /api/file-links/{id}`).
      */
     public function destroy(string $id): JsonResponse
     {
@@ -170,9 +170,9 @@ final class FileLinkController extends Controller
     }
 
     /**
-     * Remove um vínculo por chave composta:
+     * Deletes a link by composite key:
      * `DELETE /api/file-links?fileId=&entityType=&entityId=`
-     * (também aceita snake_case `file_id`/`entity_type`/`entity_id`).
+     * (also accepts snake_case `file_id`/`entity_type`/`entity_id`).
      */
     public function destroyByQuery(Request $request): JsonResponse
     {

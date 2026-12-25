@@ -96,20 +96,18 @@ export interface FilePickerModalProps {
   recordLabel: string;
   linkedFileIds: readonly string[];
   onClose: () => void;
-  /** Notifica quantos arquivos foram efetivamente vinculados ao registro. */
+  /** Notifies how many files were actually linked to the record. */
   onLinked?: (count: number) => void;
 }
 
 /**
- * Seletor de arquivos para anexar a um registro de módulo (WERP-031).
+ * File picker for attaching files to a module record (WERP-031).
  *
- * Duas origens no mesmo modal:
- * - **Central de Arquivos:** navegação por pastas (`FolderTree`), busca por
- *   nome e paginação (`GET /api/files`), criando o vínculo em `POST /api/file-links`.
- * - **Novo arquivo:** valida tipo/tamanho no cliente e reutiliza `useUploadFiles`
- *   (upload via URL assinada + confirmação); em seguida cria os vínculos dos
- *   arquivos confirmados. Em falha parcial, o modal permanece aberto exibindo
- *   o erro e os arquivos já enviados continuam na Central de Arquivos.
+ * Two sources in one modal: the File Center (folder navigation via
+ * `FolderTree`, name search, and `GET /api/files` pagination, creating links
+ * with `POST /api/file-links`) and new uploads (client type/size validation and
+ * `useUploadFiles`, then linking confirmed files). On partial failure the modal
+ * stays open showing the error and uploaded files remain in the File Center.
  */
 export function FilePickerModal({
   entityType,

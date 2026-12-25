@@ -9,9 +9,9 @@ export interface StorageQuotaNoticeProps {
 }
 
 /**
- * Aviso de cota de armazenamento para fluxos de upload (Central de Arquivos e
- * `FilePickerModal`/anexos). Exibe alerta claro quando a cota está atingida ou
- * próxima do limite, usando os dados atualizados de `GET /api/auth/me`.
+ * Storage quota notice for upload flows (File Center and
+ * `FilePickerModal`/attachments). Shows a clear alert when the quota is full or
+ * near the limit, using updated data from `GET /api/auth/me`.
  */
 export function StorageQuotaNotice({ className }: StorageQuotaNoticeProps) {
   const tenant = useAuthStore((state) => state.tenant);

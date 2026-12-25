@@ -7,7 +7,7 @@ namespace App\Support\Catalog;
 use InvalidArgumentException;
 
 /**
- * Definição imutável de um módulo do catálogo oficial.
+ * Immutable definition of an official catalog module.
  */
 final readonly class ModuleDefinition
 {

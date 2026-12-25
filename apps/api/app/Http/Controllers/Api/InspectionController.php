@@ -10,7 +10,7 @@ use App\Http\Resources\InspectionResource;
 use App\Models\Inspection;
 
 /**
- * CRUD do módulo Inspeções / END (`/api/inspections`).
+ * CRUD for the Inspections / NDT module (`/api/inspections`).
  */
 final class InspectionController extends BaseCrudController
 {

@@ -10,11 +10,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Resource base para itens de domínio.
+ * Base resource for domain items.
  *
- * Serializa `id`, `tenant_id`, os campos definidos em `fields()` e os
- * timestamps em ISO-8601. Use `enumValue()` e `dateValue()` para manter o
- * contrato consistente entre módulos.
+ * Serializes `id`, `tenant_id`, fields defined in `fields()`, and ISO-8601
+ * timestamps. Use `enumValue()` and `dateValue()` to keep the contract
+ * consistent across modules.
  */
 abstract class DomainResource extends JsonResource
 {
@@ -33,7 +33,7 @@ abstract class DomainResource extends JsonResource
     }
 
     /**
-     * Campos de negócio do módulo (sem id/tenant/timestamps).
+     * Module business fields (without id/tenant/timestamps).
      *
      * @return array<string, mixed>
      */

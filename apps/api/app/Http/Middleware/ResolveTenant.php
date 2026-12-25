@@ -11,8 +11,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Define o `TenantContext` a partir do usuário autenticado e executa o restante
- * da requisição com o tenant aplicado na conexão (`set_config` local em transação).
+ * Sets `TenantContext` from the authenticated user and runs the rest of the
+ * request with the tenant applied to the connection (transaction-local `set_config`).
  */
 final class ResolveTenant
 {
@@ -53,8 +53,8 @@ final class ResolveTenant
         }
 
         if ($currentTenantId === $tenantId) {
-            // O EstablishTenantContext já aplicou o tenant na transação corrente;
-            // não repetir `set_config` (um round-trip a menos por requisição).
+            // EstablishTenantContext already applied the tenant to the current
+            // transaction; do not repeat `set_config` (one fewer round-trip per request).
             return $next($request);
         }
 

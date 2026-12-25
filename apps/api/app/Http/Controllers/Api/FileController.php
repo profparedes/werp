@@ -32,15 +32,15 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Arquivos da Central de Arquivos (`/api/files`).
+ * Files for the File Center (`/api/files`).
  *
- * Fluxo de upload: `POST /api/files/upload-url` valida a cota do tenant, gera
- * `file_id`/`storage_key` e a URL assinada; após o PUT direto no Storage,
- * `POST /api/files` confirma os metadados, valida objeto/tamanho e a cota sob
- * lock do tenant, cria a linha e incrementa `storage_used_bytes`. A exclusão é
- * bloqueada (`409`) quando há vínculos ativos; sem vínculos faz soft delete,
- * debita a cota e remove o objeto do Storage (falha na remoção é logada sem
- * desfazer o soft delete).
+ * Upload flow: `POST /api/files/upload-url` validates tenant quota, generates
+ * `file_id`/`storage_key` and the signed URL; after direct PUT to Storage,
+ * `POST /api/files` confirms metadata, validates object/size and quota under
+ * tenant lock, creates the row, and increments `storage_used_bytes`. Deletion
+ * is blocked (`409`) when active links exist; without links it soft-deletes,
+ * debits quota, and removes the Storage object (removal failure is logged
+ * without undoing the soft delete).
  */
 final class FileController extends BaseCrudController
 {
@@ -125,8 +125,8 @@ final class FileController extends BaseCrudController
     }
 
     /**
-     * Valida a cota e gera `file_id`, `storage_key` e URL assinada de upload
-     * direto (`PUT`). A cota é revalidada na confirmação sob lock do tenant.
+     * Validates quota and generates `file_id`, `storage_key`, and signed direct
+     * upload URL (`PUT`). Quota is revalidated on confirmation under tenant lock.
      */
     public function uploadUrl(Request $request): JsonResponse
     {
@@ -165,7 +165,7 @@ final class FileController extends BaseCrudController
     }
 
     /**
-     * Confirma os metadados após upload direto no Storage.
+     * Confirms metadata after direct upload to Storage.
      */
     public function store(Request $request): JsonResponse
     {
@@ -255,7 +255,7 @@ final class FileController extends BaseCrudController
     }
 
     /**
-     * URL assinada temporária de visualização/download (padrão 15 min).
+     * Temporary signed URL for preview/download (15 min default).
      */
     public function url(string $id): JsonResponse
     {
@@ -278,11 +278,11 @@ final class FileController extends BaseCrudController
     }
 
     /**
-     * Política de exclusão: bloqueia com `409` enquanto existirem vínculos
-     * ativos (retornando a contagem e os vínculos para a UI). Sem vínculos,
-     * em transação com lock do tenant, faz soft delete, debita a cota e
-     * audita; após o commit remove o objeto do Storage. Se a remoção física
-     * falhar, registra log e mantém o soft delete/cota consistentes.
+     * Deletion policy: blocks with `409` while active links exist (returning
+     * count and links for the UI). Without links, in a transaction with tenant
+     * lock, soft-deletes, debits quota, and audits; removes the Storage object
+     * after commit. If physical removal fails, logs and keeps soft delete/quota
+     * consistent.
      */
     public function destroy(string $id): JsonResponse
     {
@@ -296,9 +296,9 @@ final class FileController extends BaseCrudController
             $deleted = DB::transaction(function () use ($record): StoredFile {
                 $tenant = $this->quotaService->tenant((string) $record->tenant_id, lockForUpdate: true);
 
-                // Relê o arquivo sob lock dentro da transação: duas exclusões
-                // concorrentes não podem debitar a cota duas vezes; a segunda
-                // encontra o registro já soft-deleted e responde 404.
+                // Re-reads the file under lock inside the transaction: two concurrent
+                // deletions cannot debit quota twice; the second sees the row already
+                // soft-deleted and returns 404.
                 /** @var StoredFile $locked */
                 $locked = StoredFile::query()
                     ->whereKey($record->getKey())
@@ -351,10 +351,10 @@ final class FileController extends BaseCrudController
     }
 
     /**
-     * Remove o objeto do bucket após o commit do soft delete. Falhas (retorno
-     * falso ou exceção do driver) são apenas logadas: o registro já está
-     * soft-deleted e a cota já foi debitada, evitando inconsistência no banco;
-     * o objeto remanescente fica como órfão para limpeza futura.
+     * Removes the bucket object after the soft-delete commit. Failures (false
+     * return or driver exception) are only logged: the row is already
+     * soft-deleted and quota already debited, avoiding database inconsistency;
+     * the remaining object stays orphaned for future cleanup.
      */
     private function deleteStorageObject(StoredFile $record): void
     {

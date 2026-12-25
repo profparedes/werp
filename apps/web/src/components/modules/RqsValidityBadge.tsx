@@ -6,7 +6,7 @@ export interface RqsValidityBadgeProps {
   expirationDate: unknown;
 }
 
-/** Badge de vigência da RQS (vigente, vence em X dias, vencida). */
+/** RQS validity badge (valid, expires in X days, expired). */
 export function RqsValidityBadge({ expirationDate }: RqsValidityBadgeProps) {
   const validity = rqsValidity(expirationDate);
   const title =

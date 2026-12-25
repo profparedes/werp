@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace App\Support\DataBook;
 
 /**
- * Gerador mínimo de PDF (PDF 1.4) usado no Data Book (WERP-035).
+ * Minimal PDF generator (PDF 1.4) used by the Data Book.
  *
- * Gera páginas A4 com texto quebrado automaticamente usando as fontes padrão
- * Helvetica/Helvetica-Bold (WinAnsiEncoding), sem dependências externas — o
- * pacote fica leve para o Render free tier. Não renderiza imagens/tabelas
- * ricas nem assinatura digital (fora de escopo do ticket).
+ * Produces A4 pages with automatically wrapped text using the standard
+ * Helvetica/Helvetica-Bold fonts (WinAnsiEncoding) and no external
+ * dependencies. Does not render images, rich tables, or digital signatures.
  */
 final class SimplePdfBuilder
 {

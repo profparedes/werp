@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
-# Imagem de produção da API Laravel do WERP para o Render (Docker, free tier).
-# PHP 8.4 é necessário porque o lock atual traz Symfony 8.2 (>= 8.4.1).
+# Production image for the WERP Laravel API on Render (Docker, free tier).
+# PHP 8.4 is required because the current lockfile includes Symfony 8.2 (>= 8.4.1).
 FROM php:8.4-fpm-alpine AS base
 
 RUN apk add --no-cache \
@@ -29,7 +29,7 @@ RUN apk add --no-cache \
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-# Dependências de produção instaladas em stage separado.
+# Production dependencies installed in a separate stage.
 FROM base AS vendor
 
 WORKDIR /var/www/html
@@ -47,7 +47,7 @@ COPY . .
 RUN composer dump-autoload --no-dev --optimize --classmap-authoritative --no-scripts \
     && php artisan package:discover --ansi
 
-# Imagem final de runtime: PHP-FPM + Nginx + Supervisor.
+# Final runtime image: PHP-FPM + Nginx + Supervisor.
 FROM base AS runtime
 
 WORKDIR /var/www/html
@@ -69,7 +69,7 @@ RUN chmod +x /usr/local/bin/werp-entrypoint /usr/local/bin/werp-release \
         bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache
 
-# Render injeta PORT em runtime; 10000 é o padrão local.
+# Render injects PORT at runtime; 10000 is the local default.
 ENV APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=json \

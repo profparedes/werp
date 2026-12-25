@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Policies;
 
 /**
- * Política das pastas da Central de Arquivos: leitura autenticada e escrita para
- * admin/engineer/inspector (viewer somente leitura).
+ * Policy for File Center folders: authenticated read, write for
+ * admin/engineer/inspector (viewer read-only).
  */
 final class FolderPolicy extends CrudPolicy {}

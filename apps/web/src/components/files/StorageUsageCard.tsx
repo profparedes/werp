@@ -6,10 +6,10 @@ import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
 
 /**
- * Indicador de uso de armazenamento do tenant (cota retornada em `/api/auth/me`).
+ * Tenant storage usage indicator (quota returned by `/api/auth/me`).
  *
- * A cota é recarregada após uploads/exclusões via `refreshSession` do store de
- * autenticação, mantendo o indicador sincronizado com `tenants.storage_*`.
+ * Quota is reloaded after uploads/deletions via the auth store's
+ * `refreshSession`, keeping the indicator in sync with `tenants.storage_*`.
  */
 export function StorageUsageCard() {
   const tenant = useAuthStore((state) => state.tenant);

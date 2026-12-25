@@ -9,18 +9,18 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Política base reutilizável para os CRUDs dos módulos.
+ * Reusable base policy for module CRUDs.
  *
- * Regra padrão: qualquer perfil autenticado lê (viewAny/view); apenas
- * admin, engineer e inspector escrevem (create/update/delete). Módulos podem
- * sobrescrever `writableRoles()` (ou os próprios métodos da Policy) para regras
- * específicas. Todas as operações também exigem que o registro pertença ao
- * tenant do usuário autenticado.
+ * Default rule: any authenticated role reads (viewAny/view); only admin,
+ * engineer, and inspector write (create/update/delete). Modules may override
+ * `writableRoles()` (or individual policy methods) for specific rules.
+ * All operations also require the record to belong to the authenticated
+ * user's tenant.
  */
 abstract class CrudPolicy
 {
     /**
-     * Perfis com permissão de escrita (create/update/delete).
+     * Roles allowed to write (create/update/delete).
      *
      * @return list<UserRole>
      */

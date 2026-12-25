@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Policies;
 
 /**
- * Política do módulo Juntas: leitura autenticada e escrita para
- * admin/engineer/inspector (viewer somente leitura).
+ * Policy for the Joints module: authenticated read, write for
+ * admin/engineer/inspector (viewer read-only).
  */
 final class JointPolicy extends CrudPolicy {}

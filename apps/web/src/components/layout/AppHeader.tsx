@@ -11,8 +11,8 @@ interface AppHeaderProps {
 }
 
 /**
- * Cabeçalho do layout autenticado: contexto do tenant, usuário/perfil,
- * toggle da sidebar mobile e logout (centralizado aqui desde WERP-011).
+ * Authenticated layout header: tenant context, user/role, mobile sidebar
+ * toggle, and logout (centralized here since WERP-011).
  */
 export function AppHeader({ onOpenMobileSidebar }: AppHeaderProps) {
   const navigate = useNavigate();

@@ -3,10 +3,10 @@ import { Navigate, Outlet } from "react-router";
 import { useAuthStore } from "@/store/auth-store";
 
 /**
- * Restringe rotas administrativas (ex.: Configurações) ao perfil `admin`.
+ * Restricts admin-only routes (e.g. Configurações) to the `admin` role.
  *
- * A autorização real continua na API (Gate `manage-module-settings`); esta
- * guarda apenas evita renderizar uma tela que o usuário não pode operar.
+ * Authorization remains enforced by the API (`manage-module-settings` gate);
+ * this guard only avoids rendering a screen the user cannot operate.
  */
 export function AdminRoute() {
   const role = useAuthStore((state) => state.user?.role);

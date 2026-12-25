@@ -102,7 +102,6 @@ class CompanyCrudTest extends TestCase
             ->assertJsonPath('meta.total', 3)
             ->assertJsonPath('data.0.name', 'Gama Parceiro');
 
-        // Busca textual por nome e documento.
         $this->asToken($token)->getJson('/api/companies?search=cliente')
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
@@ -113,13 +112,11 @@ class CompanyCrudTest extends TestCase
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.document', 'ALFA-003');
 
-        // Filtro exato por tipo.
         $this->asToken($token)->getJson('/api/companies?type=supplier')
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.name', 'Beta Fornecedor');
 
-        // Ordenação permitida e fallback seguro.
         $this->asToken($token)->getJson('/api/companies?sort=name&direction=desc')
             ->assertOk()
             ->assertJsonPath('data.0.name', 'Gama Parceiro')

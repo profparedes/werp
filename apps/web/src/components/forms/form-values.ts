@@ -1,33 +1,33 @@
 import type { ModuleColumnDefinition, ModuleColumnOption } from "@werp/shared-types";
 
 /**
- * Valores mantidos pelo `react-hook-form` para um campo do catálogo.
+ * Values held by `react-hook-form` for a catalog field.
  *
- * Inputs HTML sempre trabalham com strings; apenas `boolean` usa booleano
- * nativo (interruptor). A conversão para os tipos enviados à API acontece em
+ * HTML inputs always work with strings; only `boolean` uses a native boolean
+ * (switch). Conversion to the API types happens in
  * {@link buildModuleFormPayload}.
  */
 export type ModuleFormFieldValue = string | boolean;
 
-/** Mapa de valores do formulário indexado pela chave da coluna. */
+/** Form value map indexed by column key. */
 export type ModuleFormValues = Record<string, ModuleFormFieldValue>;
 
-/** Valor aceito no payload enviado à API após a normalização do formulário. */
+/** Value accepted in the API payload after form normalization. */
 export type ModuleFormPayloadValue = string | number | boolean | null;
 
-/** Payload pronto para `POST`/`PUT` (somente colunas visíveis e tipadas). */
+/** Payload ready for `POST`/`PUT` (visible and typed columns only). */
 export type ModuleFormPayload = Record<string, ModuleFormPayloadValue>;
 
-/** Valores iniciais aceitos para edição (ex.: registro retornado pela API). */
+/** Initial values accepted for editing (e.g. a record returned by the API). */
 export type ModuleFormInitialValues = Record<string, string | number | boolean | null | undefined>;
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * Colunas exibidas no formulário: remove as chaves presentes em
- * `hidden_columns` do tenant. Colunas obrigatórias nunca são ocultáveis pela
- * API, mas a filtragem é aplicada a qualquer chave recebida para que o
- * formulário nunca renderize/envie um campo oculto.
+ * Columns shown in the form: removes keys present in the tenant
+ * `hidden_columns`. Required columns can never be hidden by the API, but
+ * filtering applies to any received key so the form never renders/submits a
+ * hidden field.
  */
 export function visibleFormColumns(
   columns: readonly ModuleColumnDefinition[],
@@ -39,7 +39,7 @@ export function visibleFormColumns(
   return columns.filter((column) => !hidden.has(column.key));
 }
 
-/** `true` quando a data `YYYY-MM-DD` existe no calendário (ex.: rejeita 2026-02-30). */
+/** `true` when the `YYYY-MM-DD` date exists in the calendar (e.g. rejects 2026-02-30). */
 export function isValidDateInput(value: string): boolean {
   if (!DATE_PATTERN.test(value)) return false;
 
@@ -48,13 +48,13 @@ export function isValidDateInput(value: string): boolean {
 }
 
 /**
- * Validação básica derivada do catálogo (obrigatoriedade e formato de
- * data/número/opção). A validação completa continua sendo a dos Form Requests
- * do Laravel, cujos erros `422` são mapeados pelo `ModuleFormDialog`.
+ * Basic validation derived from the catalog (required fields and
+ * date/number/option format). Full validation remains with Laravel Form
+ * Requests, whose `422` errors are mapped by `ModuleFormDialog`.
  *
- * @param options Opções conhecidas para `select`/`reference` (padrão:
- * `column.options`). Referências dinâmicas podem fornecer opções próprias.
- * @returns Mensagem em português ou `undefined` quando o valor é válido.
+ * @param options Known options for `select`/`reference` (default:
+ * `column.options`). Dynamic references may provide their own options.
+ * @returns Portuguese message or `undefined` when the value is valid.
  */
 export function validateModuleField(
   column: ModuleColumnDefinition,
@@ -83,9 +83,9 @@ export function validateModuleField(
       }
       return undefined;
     case "reference":
-      // Referências dinâmicas são validadas pela API (existência no tenant e
-      // não deletado); as opções carregadas podem ser apenas um subconjunto
-      // (busca paginada), então não restringimos o valor a elas aqui.
+      // Dynamic references are validated by the API (existence in the tenant
+      // and not deleted); loaded options may be only a subset (paginated
+      // search), so we do not restrict the value to them here.
       return undefined;
     default:
       return undefined;
@@ -93,8 +93,8 @@ export function validateModuleField(
 }
 
 /**
- * Converte valores iniciais da API (números, booleanos, `null`) no formato
- * interno do formulário. Campos ausentes ficam vazios (`""`) ou `false` para
+ * Converts initial API values (numbers, booleans, `null`) into the form's
+ * internal format. Missing fields become empty (`""`) or `false` for
  * `boolean`.
  */
 export function formValuesFromInitialValues(
@@ -117,14 +117,14 @@ export function formValuesFromInitialValues(
 }
 
 /**
- * Monta o payload enviado à API a partir dos valores do formulário.
+ * Builds the payload sent to the API from form values.
  *
- * - Inclui apenas as colunas informadas (o chamador passa as visíveis, então
- *   campos em `hidden_columns` nunca são enviados).
- * - `number` vira número, `boolean` vira booleano e os demais tipos viram
- *   string sem espaços nas pontas.
- * - Valores vazios opcionais viram `null` (o Laravel também converte strings
- *   vazias em `null`).
+ * - Includes only the given columns (the caller passes visible ones, so fields
+ *   in `hidden_columns` are never sent).
+ * - `number` becomes a number, `boolean` becomes a boolean, and other types
+ *   become trimmed strings.
+ * - Optional empty values become `null` (Laravel also converts empty strings
+ *   to `null`).
  */
 export function buildModuleFormPayload(
   columns: readonly ModuleColumnDefinition[],
@@ -153,7 +153,7 @@ export function buildModuleFormPayload(
   return payload;
 }
 
-/** Mensagem do erro de validação do `react-hook-form` para um campo. */
+/** `react-hook-form` validation error message for a field. */
 export function formFieldMessage(
   errors: Partial<Record<string, { message?: unknown }>>,
   key: string,
@@ -162,7 +162,7 @@ export function formFieldMessage(
   return typeof message === "string" ? message : undefined;
 }
 
-/** Normaliza uma lista de opções para uso em `<select>` (cópia defensiva). */
+/** Normalizes an options list for use in `<select>` (defensive copy). */
 export function selectOptions(
   column: ModuleColumnDefinition,
   referenceOptions?: Partial<Record<string, readonly ModuleColumnOption[]>>,

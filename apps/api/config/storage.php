@@ -3,14 +3,8 @@
 return [
 
     /*
-    |--------------------------------------------------------------------------
-    | Central de Arquivos — Object Storage
-    |--------------------------------------------------------------------------
-    |
-    | O disk S3-compatible usado fica em config/filesystems.php (`supabase`).
-    | Todas as URLs assinadas são emitidas pela API; o front nunca recebe
-    | credenciais do bucket. A expiração padrão das URLs é de 15 minutos.
-    |
+    | S3-compatible disk configured in config/filesystems.php (`supabase`).
+    | Signed URLs are issued by the API; clients never receive bucket credentials.
     */
 
     'disk' => env('FILE_STORAGE_DISK', 'supabase'),

@@ -178,7 +178,6 @@ class BaseCrudTest extends TestCase
             'status' => ProjectStatus::InProgress,
         ]);
 
-        // Busca textual case-insensitive em múltiplas colunas.
         $this->asToken($token)->getJson('/api/_test/projects?search=caldeiraria')
             ->assertOk()
             ->assertJsonPath('meta.total', 2)
@@ -190,7 +189,6 @@ class BaseCrudTest extends TestCase
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.code', 'OS-002');
 
-        // Filtros exatos configurados.
         $this->asToken($token)->getJson('/api/_test/projects?status=on_hold')
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
@@ -200,31 +198,26 @@ class BaseCrudTest extends TestCase
             ->assertOk()
             ->assertJsonPath('meta.total', 2);
 
-        // Busca + filtro combinados.
         $this->asToken($token)->getJson('/api/_test/projects?search=Sul&status=in_progress')
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.code', 'OS-003');
 
-        // Filtro desconhecido é ignorado.
         $this->asToken($token)->getJson('/api/_test/projects?unknown=anything')
             ->assertOk()
             ->assertJsonPath('meta.total', 3);
 
-        // Ordenação permitida (desc).
         $this->asToken($token)->getJson('/api/_test/projects?sort=name&direction=desc')
             ->assertOk()
             ->assertJsonPath('data.0.code', 'OS-002')
             ->assertJsonPath('data.1.code', 'OS-003')
             ->assertJsonPath('data.2.code', 'OS-001');
 
-        // Sort fora da allowlist cai no default (code asc), sem erro/SQL injection.
         $this->asToken($token)->getJson('/api/_test/projects?sort='.urlencode('code; DROP TABLE projects'))
             ->assertOk()
             ->assertJsonPath('data.0.code', 'OS-001')
             ->assertJsonPath('data.2.code', 'OS-003');
 
-        // Direction inválida cai na direção default (asc).
         $this->asToken($token)->getJson('/api/_test/projects?sort=name&direction=sideways')
             ->assertOk()
             ->assertJsonPath('data.0.code', 'OS-001')
@@ -245,7 +238,6 @@ class BaseCrudTest extends TestCase
 
         $projectA3->delete();
 
-        // Lista separada por vírgula, com outro tenant, soft-deleted e ID inválido.
         $this->asToken($tokenA)
             ->getJson('/api/_test/projects?ids='.implode(',', [
                 $projectA1->id,
@@ -260,7 +252,6 @@ class BaseCrudTest extends TestCase
             ->assertJsonPath('data.0.code', 'OS-A1')
             ->assertJsonPath('data.1.code', 'OS-A2');
 
-        // Formato array (`ids[]=...`) também é aceito.
         $this->asToken($tokenA)
             ->getJson('/api/_test/projects?ids[]='.$projectA1->id.'&ids[]='.$projectA2->id)
             ->assertOk()
@@ -268,7 +259,6 @@ class BaseCrudTest extends TestCase
             ->assertJsonPath('data.0.code', 'OS-A1')
             ->assertJsonPath('data.1.code', 'OS-A2');
 
-        // IDs inválidos/vazios não quebram a consulta.
         $this->asToken($tokenA)
             ->getJson('/api/_test/projects?ids=not-a-uuid')
             ->assertOk()
@@ -280,7 +270,6 @@ class BaseCrudTest extends TestCase
             ->assertOk()
             ->assertJsonPath('meta.total', 2);
 
-        // Combina com os demais filtros da listagem.
         $this->asToken($tokenA)
             ->getJson('/api/_test/projects?ids='.$projectA1->id.','.$projectA2->id.'&search=A2')
             ->assertOk()
@@ -421,7 +410,6 @@ class BaseCrudTest extends TestCase
         $invalidDates->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
         $this->assertArrayHasKey('end_date', $invalidDates->json('error.details'));
 
-        // Empresa de outro tenant / deletada / inexistente é rejeitada.
         $otherCompany = Company::factory()->create(['tenant_id' => $otherTenant->id]);
         $deletedCompany = Company::factory()->create(['tenant_id' => $tenant->id]);
         $deletedCompany->delete();
@@ -445,7 +433,6 @@ class BaseCrudTest extends TestCase
         $duplicate->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
         $this->assertArrayHasKey('code', $duplicate->json('error.details'));
 
-        // Registro soft-deleted continua ocupando o código (constraint única não parcial).
         $softDeleted = $this->createProject($tenant, ['code' => 'OS-SOFT']);
         $softDeleted->delete();
 
@@ -456,7 +443,7 @@ class BaseCrudTest extends TestCase
         $reuseDeleted->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
         $this->assertArrayHasKey('code', $reuseDeleted->json('error.details'));
 
-        $this->assertDatabaseCount('projects', 2); // OS-DUP + OS-SOFT (soft deleted)
+        $this->assertDatabaseCount('projects', 2);
         $this->assertDatabaseCount('audit_log', 0);
     }
 
@@ -685,7 +672,6 @@ class BaseCrudTest extends TestCase
         $this->asToken($tokenA)->deleteJson("/api/_test/projects/{$projectB->id}")
             ->assertNotFound();
 
-        // O mesmo código é permitido em outro tenant (unicidade por tenant).
         $this->asToken($tokenB)->postJson('/api/_test/projects', [
             'code' => 'OS-SAME',
             'name' => 'Mesmo código em outro tenant',

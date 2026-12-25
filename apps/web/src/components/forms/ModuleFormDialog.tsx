@@ -38,40 +38,40 @@ import {
 export type ModuleFormMode = "create" | "edit";
 
 export interface ModuleFormDialogProps {
-  /** Controla a abertura do dialog (o pai mantém o estado). */
+  /** Controls dialog visibility (state owned by the parent). */
   open: boolean;
-  /** Recebe o próximo estado de abertura (fechar via Esc/X/Cancelar). */
+  /** Receives the next open state (close via Esc/X/Cancel). */
   onOpenChange: (open: boolean) => void;
 
-  /** Módulo do catálogo (`ModuleDefinition` de `GET /api/catalog`). */
+  /** Catalog module (`ModuleDefinition` from `GET /api/catalog`). */
   module: ModuleDefinition;
-  /** `hidden_columns` efetivas do tenant; esses campos não são exibidos nem enviados. */
+  /** Effective tenant `hidden_columns`; these fields are neither displayed nor submitted. */
   hiddenColumns?: readonly string[];
 
-  /** `create` (padrão) ou `edit`, usado nos títulos/rótulos padrão. */
+  /** `create` (default) or `edit`, used in default titles/labels. */
   mode?: ModuleFormMode;
-  /** Valores iniciais para edição (ex.: registro carregado da API). */
+  /** Initial values for editing (e.g. a record loaded from the API). */
   initialValues?: ModuleFormInitialValues;
   /**
-   * Opções estáticas para colunas `reference` por módulo referenciado. Por
-   * padrão (sem esta prop) o `ReferenceSelect` busca as opções reais na API
-   * Laravel com busca debounced e mantém o registro selecionado carregado por
+   * Static options for `reference` columns per referenced module. By default
+   * (without this prop) `ReferenceSelect` fetches real options from the
+   * Laravel API with debounced search and keeps the selected record loaded by
    * ID (WERP-025).
    */
   referenceOptions?: Partial<Record<ModuleKey, readonly ModuleColumnOption[]>>;
 
   /**
-   * Chamado com o payload normalizado das colunas visíveis (`number` como
-   * número, `boolean` como booleano, vazios como `null`). Se retornar uma
-   * promise, o dialog permanece aberto até resolver e fecha em caso de sucesso;
-   * em rejeição, o erro é exibido no topo (ou use a prop `error`).
+   * Called with the normalized payload of visible columns (`number` as
+   * number, `boolean` as boolean, empty values as `null`). If it returns a
+   * promise, the dialog stays open until it resolves and closes on success; on
+   * rejection, the error is shown at the top (or use the `error` prop).
    */
   onSubmit: (payload: ModuleFormPayload) => void | Promise<void>;
-  /** Estado externo de envio (ex.: `mutation.isPending`). */
+  /** External submitting state (e.g. `mutation.isPending`). */
   isSubmitting?: boolean;
   /**
-   * Erro geral/da API. `ApiError` com `422` tem `details` mapeados para os
-   * campos; demais erros (incluindo `409`) aparecem no topo do formulário.
+   * General/API error. An `ApiError` with `422` has its `details` mapped to
+   * fields; other errors (including `409`) appear at the top of the form.
    */
   error?: string | Error | null;
 
@@ -79,7 +79,7 @@ export interface ModuleFormDialogProps {
   description?: string;
   submitLabel?: string;
   cancelLabel?: string;
-  /** Mensagem do `window.confirm` ao fechar com alterações não salvas. */
+  /** `window.confirm` message when closing with unsaved changes. */
   confirmDiscardMessage?: string;
 }
 
@@ -90,12 +90,12 @@ const CONTROL_CLASSNAME =
   "flex h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs outline-none transition-[color,box-shadow] selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30 dark:aria-invalid:ring-destructive/40 md:text-sm";
 
 /**
- * Formulário CRUD padrão dos módulos do catálogo, em dialog.
+ * Standard catalog module CRUD form in a dialog.
  *
- * Renderiza os campos a partir de `ModuleDefinition.columns`, oculta os campos
- * em `hidden_columns`, aplica validação básica derivada do catálogo e mapeia
- * erros `422` do Laravel (`ApiError.details`) para os campos via
- * `react-hook-form`. A validação de negócio continua sendo a da API.
+ * Renders fields from `ModuleDefinition.columns`, hides fields in
+ * `hidden_columns`, applies basic validation derived from the catalog, and
+ * maps Laravel `422` errors (`ApiError.details`) to fields via
+ * `react-hook-form`. Business validation remains the API's responsibility.
  */
 export function ModuleFormDialog({
   open,
@@ -149,8 +149,8 @@ export function ModuleFormDialog({
   const validationError = apiError?.isValidationError ? apiError : null;
   const pending = isSubmitting || isFormSubmitting;
 
-  // Reseta o formulário sempre que o dialog é reaberto (o estado do
-  // react-hook-form sobrevive ao fechamento, pois o componente continua montado).
+  // Reset the form whenever the dialog reopens (react-hook-form state survives
+  // closing because the component stays mounted).
   useEffect(() => {
     if (open && !wasOpen.current) {
       reset(formValuesFromInitialValues(visibleColumns, initialValues));
@@ -159,14 +159,14 @@ export function ModuleFormDialog({
     wasOpen.current = open;
   }, [open, reset, visibleColumns, initialValues]);
 
-  // Mapeia `422` do Laravel (`ApiError.details`) para os campos visíveis.
+  // Map Laravel `422` (`ApiError.details`) to visible fields.
   useEffect(() => {
     if (!(activeError instanceof ApiError) || !activeError.isValidationError) {
       lastServerErrorSignature.current = null;
       return;
     }
 
-    // Evita remapear/focar repetidamente se o pai recriar o erro com os mesmos dados.
+    // Avoid repeatedly remapping/focusing when the parent recreates the error with the same data.
     const signature = JSON.stringify([activeError.message, activeError.fieldErrors]);
     if (lastServerErrorSignature.current === signature) return;
     lastServerErrorSignature.current = signature;
@@ -189,8 +189,8 @@ export function ModuleFormDialog({
     [visibleColumns],
   );
 
-  // Erros `422` que não correspondem a nenhum campo visível (ex.: regra de
-  // negócio no registro como um todo) aparecem no topo; os demais ficam inline.
+  // `422` errors that do not match any visible field (e.g. a record-level
+  // business rule) appear at the top; the rest stay inline.
   const unmatchedValidationMessages = validationError
     ? Object.entries(validationError.fieldErrors)
         .filter(([key]) => !visibleKeys.has(key))

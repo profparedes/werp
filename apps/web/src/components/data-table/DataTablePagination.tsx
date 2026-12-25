@@ -8,22 +8,22 @@ import { cn } from "@/lib/utils";
 const DEFAULT_PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 
 export interface DataTablePaginationProps<TData> {
-  /** Instância da tabela criada com `useReactTable`. */
+  /** Table instance created with `useReactTable`. */
   table: Table<TData>;
-  /** Tamanhos de página oferecidos no seletor (padrão: `10, 25, 50, 100`). */
+  /** Page sizes offered in the selector (default: `10, 25, 50, 100`). */
   pageSizeOptions?: readonly number[];
-  /** Exibe o seletor de registros por página (padrão: `true`). */
+  /** Shows the rows-per-page selector (default: `true`). */
   showPageSizeSelector?: boolean;
   className?: string;
 }
 
 /**
- * Controles de paginação do `DataTable` (primeira/anterior/próxima/última
- * página, indicador de intervalo e seletor de tamanho de página).
+ * `DataTable` pagination controls (first/previous/next/last page, range
+ * indicator, and page-size selector).
  *
- * Funciona tanto com paginação client-side quanto com paginação controlada /
- * server-side (`manualPagination` + `pageCount`/`rowCount`): quando o total não
- * é conhecido (`rowCount` ausente em modo manual), exibe apenas a página atual.
+ * Works with both client-side and controlled/server-side pagination
+ * (`manualPagination` + `pageCount`/`rowCount`): when the total is unknown
+ * (`rowCount` absent in manual mode), it displays only the current page.
  */
 export function DataTablePagination<TData>({
   table,

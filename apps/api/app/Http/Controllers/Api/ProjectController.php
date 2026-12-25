@@ -10,7 +10,7 @@ use App\Http\Resources\ProjectResource;
 use App\Models\Project;
 
 /**
- * CRUD do módulo Projetos/OS (`/api/projects`).
+ * CRUD for the Projects/WO module (`/api/projects`).
  */
 final class ProjectController extends BaseCrudController
 {

@@ -319,11 +319,11 @@ function DashboardSkeleton() {
 }
 
 /**
- * Dashboard real (WERP-026) dentro do AppShell.
+ * Real dashboard (WERP-026) inside AppShell.
  *
- * Consome `GET /api/dashboard/summary` via TanStack Query para exibir os
- * contadores dos módulos habilitados, vencimentos de RQS/calibrações e
- * totais de juntas/inspeções, sempre com dados do tenant autenticado.
+ * Consumes `GET /api/dashboard/summary` via TanStack Query to show counters for
+ * enabled modules, RQS/calibration expirations, and joint/inspection totals,
+ * always with data from the authenticated tenant.
  */
 export function DashboardPage() {
   const user = useAuthStore((state) => state.user);

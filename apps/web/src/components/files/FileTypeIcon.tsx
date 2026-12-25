@@ -8,7 +8,7 @@ export interface FileTypeIconProps {
   className?: string;
 }
 
-/** Ícone/coloração consistente por tipo de arquivo (PDF, imagem ou genérico). */
+/** Consistent icon/color per file kind (PDF, image, or generic). */
 export function FileTypeIcon({ mimeType, className }: FileTypeIconProps) {
   const kind = fileKind(mimeType);
   const Icon = kind === "pdf" ? FileText : kind === "image" ? FileImage : File;

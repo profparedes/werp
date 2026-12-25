@@ -1,11 +1,11 @@
 import type { UserRole } from "@/store/auth-store";
 
 /**
- * Perfis com permissão de escrita nos módulos.
+ * Roles allowed to write to modules.
  *
- * Espelha `CrudPolicy::writableRoles()` do Laravel (admin, engineer e
- * inspector). A autorização definitiva continua na API; este helper apenas
- * evita exibir ações que retornariam `403`.
+ * Mirrors Laravel's `CrudPolicy::writableRoles()` (admin, engineer, and
+ * inspector). Final authorization remains in the API; this helper only avoids
+ * showing actions that would return `403`.
  */
 export const WRITABLE_ROLES: readonly UserRole[] = ["admin", "engineer", "inspector"];
 

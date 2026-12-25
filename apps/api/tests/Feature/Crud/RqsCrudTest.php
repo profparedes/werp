@@ -373,7 +373,6 @@ class RqsCrudTest extends TestCase
         $invalidCalendarDate->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
         $this->assertArrayHasKey('expiration_date', $invalidCalendarDate->json('error.details'));
 
-        // Soldador de outro tenant não é aceito.
         $otherWelder = Welder::factory()->create(['tenant_id' => $otherTenant->id]);
         $foreignWelder = $this->asToken($token)->postJson('/api/rqs', [
             'welder_id' => $otherWelder->id,
@@ -386,7 +385,6 @@ class RqsCrudTest extends TestCase
         $foreignWelder->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
         $this->assertArrayHasKey('welder_id', $foreignWelder->json('error.details'));
 
-        // Soldador soft-deleted não é aceito.
         $deletedWelder = Welder::factory()->create(['tenant_id' => $tenant->id]);
         $deletedWelder->delete();
         $deletedWelderResponse = $this->asToken($token)->postJson('/api/rqs', [
@@ -400,7 +398,6 @@ class RqsCrudTest extends TestCase
         $deletedWelderResponse->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
         $this->assertArrayHasKey('welder_id', $deletedWelderResponse->json('error.details'));
 
-        // Código único por tenant, incluindo soft-deleted.
         $this->createRqs($tenant, ['code' => 'RQS-DUP']);
 
         $duplicate = $this->asToken($token)->postJson('/api/rqs', [
@@ -676,7 +673,6 @@ class RqsCrudTest extends TestCase
         $this->asToken($tokenA)->putJson("/api/rqs/{$rqsB->id}", ['code' => 'INVASAO'])->assertNotFound();
         $this->asToken($tokenA)->deleteJson("/api/rqs/{$rqsB->id}")->assertNotFound();
 
-        // O mesmo código é permitido em outro tenant (unicidade por tenant).
         $this->asToken($tokenB)->postJson('/api/rqs', [
             'welder_id' => $welderB->id,
             'code' => 'RQS-SAME',
@@ -695,7 +691,6 @@ class RqsCrudTest extends TestCase
             'expiration_date' => '2027-01-01',
         ])->assertCreated();
 
-        // Referência de soldador de outro tenant é rejeitada.
         $this->asToken($tokenA)->postJson('/api/rqs', [
             'welder_id' => $welderB->id,
             'code' => 'RQS-FOREIGN',

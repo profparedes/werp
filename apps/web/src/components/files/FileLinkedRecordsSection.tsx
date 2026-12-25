@@ -47,14 +47,14 @@ function linkRecordLabel(link: FileLinkItem): string {
 }
 
 /**
- * Seção "Vinculado a" do painel de detalhes da Central de Arquivos (WERP-032).
+ * "Vinculado a" section in the File Center details panel (WERP-032).
  *
- * Consome `GET /api/files/{id}/links`, exibe o módulo (label do catálogo) e o
- * rótulo amigável do registro resolvido pela API Laravel, oferece o atalho
- * "Abrir registro" (`/modulos/<moduleKey>?record=<id>`), remove vínculos e
- * vincula o arquivo a outro registro via `RecordPickerModal`. Registros
- * soft-deleted chegam com `entity_label = null`: são marcados como "Registro
- * excluído", não oferecem o atalho e continuam permitindo remover o vínculo.
+ * Reads `GET /api/files/{id}/links`, shows the catalog module label and the
+ * friendly record label resolved by the Laravel API, offers the "Abrir
+ * registro" shortcut (`/modulos/<moduleKey>?record=<id>`), removes links, and
+ * links the file to another record via `RecordPickerModal`. Soft-deleted
+ * records arrive with `entity_label = null`: they are marked "Registro
+ * excluído", have no shortcut, and can still be unlinked.
  */
 export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSectionProps) {
   const linksQuery = useFileLinksForFile(file.id);

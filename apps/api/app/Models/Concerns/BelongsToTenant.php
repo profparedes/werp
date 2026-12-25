@@ -9,12 +9,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Isola os models de domínio pelo tenant atual do `TenantContext`:
- * - global scope `tenant` filtra consultas por `tenant_id`;
- * - em criações, preenche `tenant_id` automaticamente quando houver contexto.
+ * Isolates domain models by the current `TenantContext`:
+ * - global scope `tenant` filters queries by `tenant_id`;
+ * - on create, fills `tenant_id` automatically when a context exists.
  *
- * Escape explícito (apenas jobs/seeders/administração controlada):
- * `Model::withoutGlobalScope('tenant')->...` (preferir `TenantContext::run()`).
+ * Explicit escape (controlled jobs/seeders/admin only):
+ * `Model::withoutGlobalScope('tenant')->...` (prefer `TenantContext::run()`).
  */
 trait BelongsToTenant
 {

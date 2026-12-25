@@ -3,8 +3,8 @@ import type { ModuleColumnOption, ModuleKey } from "@werp/shared-types";
 import type { ModuleRecord } from "@/lib/module-endpoints";
 
 /**
- * Coluna que aponta para o módulo dependente (ex.: `joints.project_id` →
- * `projects`). Usada para resolver rótulos compostos (junta = projeto + junta).
+ * Column pointing to the dependent module (e.g., `joints.project_id` →
+ * `projects`). Used to resolve composite labels (joint = project + joint).
  */
 export const MODULE_FOREIGN_KEYS: Record<ModuleKey, string> = {
   companies: "company_id",
@@ -22,8 +22,8 @@ export const MODULE_FOREIGN_KEYS: Record<ModuleKey, string> = {
 };
 
 /**
- * Dependências de rótulo: para formatar uma junta de forma legível
- * (`código do projeto + junta`) é necessário carregar o projeto vinculado.
+ * Label dependencies: formatting a joint readably (`project code + joint`)
+ * requires loading the linked project.
  */
 export const REFERENCE_DEPENDENCIES: Partial<Record<ModuleKey, readonly ModuleKey[]>> = {
   joints: ["projects"],
@@ -48,10 +48,10 @@ function joinParts(parts: Array<string | null | undefined>, separator: string): 
 }
 
 /**
- * Rótulo amigável de um registro conforme o módulo referenciado.
+ * Friendly label for a record based on the referenced module.
  *
- * Exemplos: Soldador → `Nome (SINETE)`; Projeto → `CÓDIGO — Nome`;
- * EPS → `CÓDIGO rev. REVISÃO`; Junta → `PROJETO · CÓDIGO`.
+ * Examples: Welder → `Name (SINETE)`; Project → `CODE — Name`;
+ * EPS → `CODE rev. REVISION`; Joint → `PROJECT · CODE`.
  */
 export function formatReferenceLabel(
   moduleKey: ModuleKey,
@@ -109,8 +109,8 @@ export function formatReferenceLabel(
     case "joints": {
       const projectId = textValue(record, "project_id");
       const projectLabel = projectId ? resolve?.("projects", projectId) : undefined;
-      // O rótulo do projeto é "CÓDIGO — Nome"; na junta usamos apenas o código
-      // para manter "código do projeto + junta" curto e legível.
+      // The project label is "CODE — Name"; for joints we use only the code
+      // to keep "project code + joint" short and readable.
       const projectCode = projectLabel?.split(" — ")[0]?.trim();
       const code = textValue(record, "code");
       return joinParts([projectCode || projectLabel, code], " · ") || code || id;
@@ -122,7 +122,7 @@ export function formatReferenceLabel(
   }
 }
 
-/** Rótulo de fallback enquanto o registro de referência não foi carregado. */
+/** Fallback label while the reference record has not loaded. */
 export function referenceFallbackLabel(id: string): string {
   return id.length > 8 ? `${id.slice(0, 8)}…` : id;
 }
@@ -139,8 +139,8 @@ export function referenceOptionFromRecord(
 }
 
 /**
- * Agrupa os IDs únicos referenciados pelas linhas atuais, por módulo.
- * Permite carregar rótulos em lote (uma consulta por módulo, não por linha).
+ * Groups unique IDs referenced by current rows, by module.
+ * Enables batch-loading labels (one query per module, not per row).
  */
 export function collectReferenceIds(
   columns: readonly { key: string; reference_module: ModuleKey | null }[],
@@ -176,8 +176,8 @@ export function collectReferenceIds(
 }
 
 /**
- * Coleta IDs de módulos dependentes (ex.: `project_id` das juntas) a partir
- * dos registros já carregados, para resolver rótulos compostos.
+ * Collects dependency module IDs (e.g., `project_id` from joints) from
+ * already-loaded records to resolve composite labels.
  */
 export function collectDependencyIds(
   recordsByModule: Partial<Record<ModuleKey, readonly ModuleRecord[]>>,
@@ -216,8 +216,8 @@ export function collectDependencyIds(
 }
 
 /**
- * Termo de busca textual que a API do módulo entende (campo pesquisável),
- * usado como atalho quando o usuário não pode abrir o registro relacionado.
+ * Text search term the module API understands (searchable field), used as a
+ * shortcut when the user cannot open the related record.
  */
 export function referenceSearchTerm(moduleKey: ModuleKey, record: ModuleRecord): string {
   switch (moduleKey) {

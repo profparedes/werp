@@ -15,19 +15,18 @@ function optionLabel(column: ModuleColumnDefinition, value: string): string {
 }
 
 export interface ModuleColumnRenderOptions {
-  /** Resolve o rótulo amigável de uma referência (ex.: nome + sinete do soldador). */
+  /** Resolves a reference's friendly label (e.g. welder name + stamp). */
   getReferenceLabel?: (moduleKey: ModuleKey, id: string) => string | undefined;
-  /** Permite desabilitar o link para módulos desativados no tenant. */
+  /** Allows disabling links to modules disabled in the tenant. */
   canNavigateToReference?: (moduleKey: ModuleKey) => boolean;
 }
 
 /**
- * Renderiza um valor de célula conforme o tipo do catálogo.
+ * Renders a cell value according to its catalog type.
  *
- * Referências usam o rótulo amigável quando resolvido (com link para o
- * registro relacionado via `/modulos/<módulo>?record=<id>`), caindo para o
- * UUID curto enquanto o rótulo não foi carregado; datas são formatadas em
- * PT-BR e selects usam o rótulo da opção.
+ * References use the resolved friendly label (linking to the related record via
+ * `/modulos/<module>?record=<id>`) and fall back to the short UUID until loaded;
+ * dates are formatted for pt-BR and selects use the option label.
  */
 export function renderModuleCell(
   column: ModuleColumnDefinition,
@@ -94,12 +93,12 @@ export function renderModuleCell(
 }
 
 /**
- * Monta as colunas do `DataTable` a partir do catálogo.
+ * Builds `DataTable` columns from the catalog.
  *
- * - Colunas `hideable` podem ser ocultadas pelo menu (as obrigatórias não).
- * - A ordenação só é habilitada nas colunas aceitas pela allowlist da API
+ * - `hideable` columns can be hidden from the menu (required ones cannot).
+ * - Sorting is enabled only for columns in the API allowlist
  *   (`module.sortable_columns`).
- * - RQS ganha uma coluna calculada "Vigência" com badge (WERP-025).
+ * - RQS gets a computed "Vigência" column with a badge (WERP-025).
  */
 export function buildModuleColumns(
   module: ModuleDefinition,

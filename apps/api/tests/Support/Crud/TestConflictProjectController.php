@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Support\Crud;
 
 /**
- * Controller usado para provar o tratamento de conflitos de integridade (409)
- * da camada base, sem as regras de unicidade do Form Request "normal".
+ * Controller used to verify integrity conflict handling (409) in the base
+ * layer, without the "normal" Form Request uniqueness rules.
  */
 final class TestConflictProjectController extends TestProjectController
 {

@@ -10,7 +10,7 @@ use App\Http\Resources\CompanyResource;
 use App\Models\Company;
 
 /**
- * CRUD do módulo Empresas (`/api/companies`).
+ * CRUD for the Companies module (`/api/companies`).
  */
 final class CompanyController extends BaseCrudController
 {

@@ -21,8 +21,8 @@ const DEPENDENT_LABELS: Record<string, [singular: string, plural: string]> = {
 };
 
 /**
- * Extrai a lista legível de `details.dependents` de um `409 CONFLICT`
- * (ex.: `{ inspections: 2 }` → `"2 inspeções"`).
+ * Extracts the readable list from `details.dependents` on a `409 CONFLICT`
+ * (e.g. `{ inspections: 2 }` → `"2 inspeções"`).
  */
 function dependentSummary(error: string | Error | null | undefined): string[] {
   if (!(error instanceof ApiError) || error.status !== 409) return [];
@@ -47,16 +47,16 @@ export interface DeleteModuleRecordDialogProps {
   module: ModuleDefinition;
   record: ModuleRecord | null;
   isPending: boolean;
-  /** Erro da API (inclui `409` de dependentes). */
+  /** API error (including `409` for dependents). */
   error?: string | Error | null;
   onConfirm: () => void;
 }
 
 /**
- * Confirmação de exclusão de um registro do módulo.
+ * Delete confirmation for a module record.
  *
- * O erro permanece visível dentro do dialog para que o usuário entenda
- * bloqueios `409` (ex.: junta com inspeções vinculadas) sem perder o contexto.
+ * The error stays visible inside the dialog so users understand `409` blocks
+ * (e.g. a joint with linked inspections) without losing context.
  */
 export function DeleteModuleRecordDialog({
   open,

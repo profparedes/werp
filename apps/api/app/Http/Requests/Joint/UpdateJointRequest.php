@@ -74,9 +74,8 @@ final class UpdateJointRequest extends CrudFormRequest
     }
 
     /**
-     * Garante a coerência entre data de soldagem e de inspeção mesmo quando
-     * apenas uma delas é enviada no update (a outra é comparada com o valor
-     * gravado no registro).
+     * Ensures welding and inspection dates remain coherent even when only one
+     * is sent in update (the other is compared with the stored record value).
      */
     public function withValidator(Validator $validator): void
     {

@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 return new class extends Migration
 {
     /**
-     * Tabelas de núcleo isoladas por tenant_id (tenants usa a própria coluna id).
+     * Core tables isolated by tenant_id (tenants uses its own id column).
      */
     private const TABLES = [
         'tenants' => 'id',

@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 /**
- * CRUD do módulo RQS (`/api/rqs`).
+ * CRUD for the RQS module (`/api/rqs`).
  */
 final class RqsController extends BaseCrudController
 {

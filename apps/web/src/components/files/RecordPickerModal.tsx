@@ -25,19 +25,18 @@ export interface RecordPickerModalProps {
   file: StoredFileItem;
   existingLinks: readonly FileLinkItem[];
   onClose: () => void;
-  /** Notifica o vínculo criado (já com labels resolvidos pela API). */
+  /** Notifies the created link (labels already resolved by the API). */
   onLinked?: (link: FileLinkItem) => void;
 }
 
 /**
- * Seletor de registros para vincular um arquivo da Central de Arquivos
- * (WERP-032) — fluxo inverso do `FilePickerModal`.
+ * Record picker for linking a File Center file (WERP-032), the inverse of
+ * `FilePickerModal`.
  *
- * Escolhe o módulo habilitado do tenant e busca registros ativos via
- * `ReferenceSelect` (`useReferenceOptions`, a mesma busca debounced da
- * `ModuleFormDialog`). O vínculo é criado com `POST /api/file-links` pelos
- * mesmos hooks/mutações usados pela linha da tabela; duplicidades são
- * bloqueadas antes do envio (a API também responde `409` como defesa extra).
+ * Selects a tenant-enabled module and searches active records via
+ * `ReferenceSelect` (`useReferenceOptions`, the same debounced search used by
+ * `ModuleFormDialog`). Creates the link with `POST /api/file-links`; duplicates
+ * are blocked before submitting (the API also returns `409` as a safeguard).
  */
 export function RecordPickerModal({
   file,

@@ -6,11 +6,11 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 declare module "@tanstack/react-table" {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- parâmetros exigidos pela assinatura do TanStack Table
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- parameters required by the TanStack Table signature
   interface ColumnMeta<TData extends RowData, TValue> {
     /**
-     * Rótulo usado no menu de visibilidade de colunas quando `header` não é
-     * uma string (ex.: cabeçalho customizado com ícone ou botão de ordenação).
+     * Label used in the column visibility menu when `header` is not a string
+     * (e.g. a custom header with an icon or sort button).
      */
     label?: string;
   }
@@ -27,21 +27,21 @@ function columnLabel<TData, TValue>(column: Column<TData, TValue>): string {
 }
 
 export interface DataTableColumnVisibilityProps<TData> {
-  /** Instância da tabela criada com `useReactTable`. */
+  /** Table instance created with `useReactTable`. */
   table: Table<TData>;
-  /** Rótulo textual do botão (padrão: `"Colunas"`). */
+  /** Text label for the button (default: `"Colunas"`). */
   label?: string;
-  /** Texto acessível do botão (padrão: `"Colunas visíveis"`). */
+  /** Accessible button text (default: `"Colunas visíveis"`). */
   ariaLabel?: string;
   className?: string;
 }
 
 /**
- * Botão e menu de visibilidade de colunas (sem dependência adicional de popover).
+ * Column visibility button and menu (no extra popover dependency).
  *
- * Lista apenas colunas que podem ser ocultadas (`enableHiding !== false`) e usa
- * `meta.label` ou o texto de `header` como rótulo. "Mostrar todas" reexibe as
- * colunas ocultas mantendo as colunas não ocultáveis sempre visíveis.
+ * Lists only hideable columns (`enableHiding !== false`) and uses `meta.label`
+ * or the `header` text as the label. "Mostrar todas" re-shows hidden columns
+ * while keeping non-hideable columns visible.
  */
 export function DataTableColumnVisibility<TData>({
   table,

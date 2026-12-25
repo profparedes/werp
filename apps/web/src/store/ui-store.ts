@@ -27,7 +27,7 @@ function createDrawerId(): string {
 }
 
 /**
- * Estado de UI global (sem regras de negócio): sidebar e pilha de drawers.
+ * Global UI state (no business rules): sidebar and drawer stack.
  */
 export const useUiStore = create<UiStore>()((set, get) => ({
   sidebarOpen: true,

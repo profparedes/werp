@@ -1,55 +1,54 @@
 import type { ModuleDefinition } from "@werp/shared-types";
 
 /**
- * Registro genérico de um módulo (retorno dos endpoints CRUD do Laravel).
+ * Generic module record (returned by the Laravel CRUD endpoints).
  *
- * Todas as tabelas dos 12 módulos possuem `id` (UUID) e os demais campos
- * variam conforme o catálogo. Os valores são formatados pela `ModulePage` de
- * acordo com o tipo da coluna.
+ * Every one of the 12 module tables has an `id` (UUID); the remaining fields
+ * vary by catalog. Values are formatted by `ModulePage` according to column type.
  */
 export interface ModuleRecord {
   id: string;
   [key: string]: unknown;
 }
 
-/** Metadados de paginação retornados por `BaseCrudController@index`. */
+/** Pagination metadata returned by `BaseCrudController@index`. */
 export interface ModuleListMeta {
   page: number;
   pageSize: number;
   total: number;
 }
 
-/** Envelope de `GET /api/<recurso>`. */
+/** Envelope for `GET /api/<resource>`. */
 export interface ModuleListResponse {
   data: ModuleRecord[];
   meta: ModuleListMeta;
 }
 
-/** Envelope de `GET/POST/PUT /api/<recurso>/{id}`. */
+/** Envelope for `GET/POST/PUT /api/<resource>/{id}`. */
 export interface ModuleItemResponse {
   data: ModuleRecord;
 }
 
 export type ModuleSortDirection = "asc" | "desc";
 
-/** Parâmetros aceitos pelas listagens da API Laravel. */
+/** Parameters accepted by Laravel API listings. */
 export interface ModuleListParams {
-  /** Página 1-based (a UI do TanStack Table usa 0-based). */
+  /** 1-based page (the TanStack Table UI is 0-based). */
   page: number;
   pageSize: number;
   search?: string;
   sort?: string;
   direction?: ModuleSortDirection;
   filters?: Record<string, string>;
-  /** Lista de IDs para buscar registros específicos em lote (ex.: rótulos de referências). */
+  /** ID list to fetch specific records in batches (e.g., reference labels). */
   ids?: string[];
 }
 
 /**
- * Caminho REST do módulo a partir do `api_endpoint` do catálogo.
+ * Module REST path derived from the catalog's `api_endpoint`.
  *
- * O catálogo é a fonte de verdade do contrato (`GET /api/catalog` /
- * `GET /api/settings/modules`); não há mapa duplicado no front-end.
+ * The catalog is the source of truth for the contract (`GET /api/catalog` /
+ * `GET /api/settings/modules`); the front-end holds no duplicate map.
  */
 export function moduleResourcePath(module: Pick<ModuleDefinition, "api_endpoint">): string {
   const endpoint = module.api_endpoint.trim().replace(/^\/+|\/+$/g, "");
@@ -61,7 +60,7 @@ export function moduleResourcePath(module: Pick<ModuleDefinition, "api_endpoint"
   return `/${endpoint}`;
 }
 
-/** Caminho REST de um registro específico (`/<endpoint>/<id>`). */
+/** REST path for a specific record (`/<endpoint>/<id>`). */
 export function moduleRecordPath(
   module: Pick<ModuleDefinition, "api_endpoint">,
   id: string,
@@ -70,8 +69,8 @@ export function moduleRecordPath(
 }
 
 /**
- * Converte os parâmetros da listagem para a query string da API, omitindo
- * valores vazios e aplicando os filtros exatos (`?status=active`, ...).
+ * Converts listing parameters to the API query string, omitting empty values
+ * and applying exact filters (`?status=active`, ...).
  */
 export function moduleListQuery(params: ModuleListParams): Record<string, string | number> {
   const query: Record<string, string | number> = {

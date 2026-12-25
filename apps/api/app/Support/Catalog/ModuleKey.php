@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Support\Catalog;
 
 /**
- * Chaves oficiais dos 12 módulos de soldagem do WERP.
+ * Official keys for WERP's 12 welding modules.
  *
- * A ordem dos cases é a ordem exibida no catálogo e na sidebar.
+ * The order of the cases is the order displayed in the catalog and sidebar.
  */
 enum ModuleKey: string
 {

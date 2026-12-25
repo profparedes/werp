@@ -9,10 +9,10 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Protege o endpoint de jobs (`POST /api/jobs/expiration-alerts`) com o
- * segredo compartilhado `CRON_SECRET`, aceito no header `x-cron-secret` ou
- * como Bearer token. Falha fechado: sem segredo configurado ou sem
- * correspondência exata em tempo constante, responde `401` no envelope padrão.
+ * Protects the jobs endpoint (`POST /api/jobs/expiration-alerts`) with the
+ * shared secret `CRON_SECRET`, accepted in the `x-cron-secret` header or as a
+ * Bearer token. Fails closed: without a configured secret or an exact
+ * constant-time match, responds `401` in the standard envelope.
  */
 final class VerifyCronSecret
 {

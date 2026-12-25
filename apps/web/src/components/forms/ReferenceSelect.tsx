@@ -21,17 +21,17 @@ const CONTROL_CLASSNAME =
 
 export interface ReferenceSelectProps {
   moduleKey: ModuleKey;
-  /** ID do registro selecionado (`""` quando vazio). */
+  /** Selected record ID (`""` when empty). */
   value: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
-  /** Ref do `<input>` usada pelo `react-hook-form` para foco em erros. */
+  /** `<input>` ref used by `react-hook-form` to focus errors. */
   inputRef?: (node: HTMLInputElement | null) => void;
   id?: string;
   disabled?: boolean;
   required?: boolean;
   placeholder?: string;
-  /** Opções estáticas (sobrescrevem a busca dinâmica na API). */
+  /** Static options (override dynamic API search). */
   staticOptions?: readonly ModuleColumnOption[];
   className?: string;
   "aria-label"?: string;
@@ -41,14 +41,13 @@ export interface ReferenceSelectProps {
 }
 
 /**
- * Select pesquisável para colunas `reference` do catálogo (WERP-025).
+ * Searchable select for catalog `reference` columns (WERP-025).
  *
- * Busca opções reais do módulo referenciado na API Laravel com debounce
- * (300 ms), exibe rótulos amigáveis e mantém o valor atual visível mesmo
- * quando ele não está na primeira página de resultados (carrega o registro
- * selecionado por ID). Erros `422` do Laravel são mapeados pelo
- * `ModuleFormDialog` para o campo; aqui apenas mantemos o valor e exibimos a
- * mensagem recebida.
+ * Fetches real options for the referenced module from the Laravel API with
+ * debounce (300 ms), displays friendly labels, and keeps the current value
+ * visible even when it is not in the first page of results (loads the selected
+ * record by ID). Laravel `422` errors are mapped to the field by
+ * `ModuleFormDialog`; here we only keep the value and show the received message.
  */
 export function ReferenceSelect({
   moduleKey,

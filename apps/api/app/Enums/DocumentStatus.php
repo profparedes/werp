@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * Ciclo de vida dos documentos técnicos revisáveis (RQPS, EPS e IEIS).
+ * Lifecycle of revisable technical documents (RQPS, EPS, and IEIS).
  */
 enum DocumentStatus: string
 {

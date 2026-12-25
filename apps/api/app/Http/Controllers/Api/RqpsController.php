@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 
 /**
- * CRUD do módulo RQPS (`/api/rqps`).
+ * CRUD for the RQPS module (`/api/rqps`).
  */
 final class RqpsController extends BaseCrudController
 {
@@ -90,7 +90,7 @@ final class RqpsController extends BaseCrudController
     }
 
     /**
-     * RQPS com EPS ativas (não soft-deleted) não pode ser excluída.
+     * RQPS with active (non-soft-deleted) EPS cannot be deleted.
      */
     protected function beforeDestroy(Model $record): void
     {

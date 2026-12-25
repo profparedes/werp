@@ -25,9 +25,9 @@ use Illuminate\Support\Carbon;
 use RuntimeException;
 
 /**
- * Rastreabilidade da empresa modelo: juntas vinculadas a projeto, soldador,
- * EPS (com IEIS do mesmo projeto), consumível, equipamento e inspeções/END
- * coerentes com as modalidades dos inspetores e os resultados das juntas.
+ * Demo company traceability: joints tied to project, welder, EPS (with IEIS
+ * from the same project), consumable, equipment, and inspections/NDT consistent
+ * with inspector modalities and joint results.
  */
 class DemoTraceabilitySeeder extends Seeder
 {

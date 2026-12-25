@@ -13,11 +13,11 @@ import {
 import { queryKeys } from "@/lib/query-client";
 
 /**
- * Listagem paginada de um módulo do catálogo.
+ * Paginated listing for a catalog module.
  *
- * Usa paginação/busca/ordenação/filtros no servidor (`page`, `pageSize`,
- * `search`, `sort`, `direction` e filtros exatos) e mantém a página anterior
- * visível enquanto a próxima carrega (`keepPreviousData`).
+ * Uses server-side pagination/search/sorting/filters (`page`, `pageSize`,
+ * `search`, `sort`, `direction`, and exact filters) and keeps the previous page
+ * visible while the next loads (`keepPreviousData`).
  */
 export function useModuleList(
   module: Pick<ModuleDefinition, "key" | "api_endpoint">,
@@ -34,11 +34,10 @@ export function useModuleList(
 }
 
 /**
- * Carrega um registro específico do módulo (`GET /api/<recurso>/{id}`).
+ * Loads a specific module record (`GET /api/<resource>/{id}`).
  *
- * Usado pelo atalho de referências (`?record=<id>`) para abrir o registro
- * relacionado direto no formulário de edição (ou filtrar a listagem para
- * perfis somente leitura).
+ * Used by the reference shortcut (`?record=<id>`) to open the related record
+ * directly in the edit form (or filter the listing for read-only roles).
  */
 export function useModuleRecord(
   module: Pick<ModuleDefinition, "key" | "api_endpoint">,

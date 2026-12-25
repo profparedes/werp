@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * Modalidades de inspeção/END (também usadas como modalidade de certificação
- * do inspetor e, em WERP-017, como tipo de ensaio da inspeção).
+ * Inspection/NDT types (also used as inspector certification type and as
+ * inspection test type).
  */
 enum InspectionType: string
 {

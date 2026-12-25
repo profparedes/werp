@@ -9,9 +9,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Metadados de arquivo da Central de Arquivos. O nome `StoredFile` evita
- * ambiguidade com a facade `Illuminate\Support\Facades\File` e mantém a
- * tabela `files`.
+ * File metadata for the File Center. The name `StoredFile` avoids ambiguity
+ * with the `Illuminate\Support\Facades\File` facade and keeps the `files`
+ * table name.
  */
 #[Fillable([
     'tenant_id',

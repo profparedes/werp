@@ -13,17 +13,17 @@ use Illuminate\Validation\Rules\Unique;
 use LogicException;
 
 /**
- * Base para Form Requests de CRUD de módulos.
+ * Base for module CRUD Form Requests.
  *
- * Fornece helpers para validar referências `exists` restritas ao tenant atual
- * (e a registros não deletados) e unicidade por tenant. A autorização via
- * Policy é feita pelo BaseCrudController antes de validar a requisição; um
- * módulo pode sobrescrever `authorize()` se precisar de regra extra.
+ * Provides helpers to validate tenant-scoped `exists` references (non-deleted
+ * records) and per-tenant uniqueness. Policy authorization is performed by
+ * BaseCrudController before request validation; a module may override
+ * `authorize()` for extra rules.
  */
 abstract class CrudFormRequest extends FormRequest
 {
     /**
-     * Model Eloquent manipulado por este Form Request.
+     * Eloquent model handled by this Form Request.
      *
      * @return class-string<Model>
      */
@@ -46,8 +46,8 @@ abstract class CrudFormRequest extends FormRequest
     }
 
     /**
-     * Identificador do registro da rota `{id}` (útil no Update para ignorar o
-     * próprio registro nas regras de unicidade).
+     * Route `{id}` record identifier (useful on Update to ignore the current
+     * record in uniqueness rules).
      */
     protected function currentRecordId(): ?string
     {
@@ -57,7 +57,7 @@ abstract class CrudFormRequest extends FormRequest
     }
 
     /**
-     * Referência existente no tenant atual e não deletada (soft delete).
+     * Existing, non-deleted reference in the current tenant (soft delete).
      */
     protected function tenantExistsRule(string $table, string $column = 'id'): Exists
     {
@@ -67,9 +67,9 @@ abstract class CrudFormRequest extends FormRequest
     }
 
     /**
-     * Unicidade por tenant. Não ignora registros soft-deleted de propósito:
-     * as constraints únicas das tabelas de domínio não são parciais, então o
-     * registro deletado continua ocupando o valor.
+     * Per-tenant uniqueness. Intentionally does not ignore soft-deleted records:
+     * domain table unique constraints are not partial, so deleted records still
+     * occupy the value.
      */
     protected function tenantUniqueRule(string $table, string $column, ?string $ignoreId = null): Unique
     {

@@ -4,11 +4,12 @@ import { ApiError, api, setAuthTokenProvider } from "@/lib/api";
 import { queryClient } from "@/lib/query-client";
 
 /**
- * Chave dedicada no localStorage para o token Bearer da sessão.
+ * Dedicated localStorage key for the session Bearer token.
  *
- * Risco conhecido (MVP): tokens em localStorage são acessíveis a JavaScript,
- * portanto vulneráveis a XSS. A evolução pós-MVP é migrar para cookie HttpOnly
- * emitido pelo backend (com proteção CSRF) em vez de armazenar o token no web.
+ * Known risk (MVP): tokens in localStorage are accessible to JavaScript and
+ * therefore vulnerable to XSS. The post-MVP plan is to migrate to an HttpOnly
+ * cookie issued by the backend (with CSRF protection) instead of storing the
+ * token in the web app.
  */
 export const AUTH_TOKEN_STORAGE_KEY = "werp.auth.token";
 
@@ -59,12 +60,12 @@ export interface AuthStore {
   user: AuthUser | null;
   tenant: AuthTenant | null;
   status: AuthStatus;
-  /** Mensagem exibida na tela de login quando a sessão é encerrada/inválida. */
+  /** Message shown on the login screen when the session ends/is invalid. */
   sessionNotice: string | null;
   initialize: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
-  /** Recarrega usuário/tenant (incluindo cota de armazenamento) via `GET /api/auth/me`. */
+  /** Reloads user/tenant (including storage quota) via `GET /api/auth/me`. */
   refreshSession: () => Promise<void>;
   dismissSessionNotice: () => void;
 }
@@ -97,7 +98,7 @@ function persistToken(token: string): void {
   try {
     storage.setItem(AUTH_TOKEN_STORAGE_KEY, token);
   } catch {
-    // Sem localStorage a sessão continua válida em memória até recarregar a página.
+    // Without localStorage, the session stays valid in memory until a page reload.
   }
 }
 
@@ -107,7 +108,7 @@ function clearStoredToken(): void {
   try {
     storage.removeItem(AUTH_TOKEN_STORAGE_KEY);
   } catch {
-    // Ignora indisponibilidade do storage.
+    // Ignore storage unavailability.
   }
 }
 
@@ -227,7 +228,7 @@ export const useAuthStore = create<AuthStore>()((set, get) => {
           });
         }
       } catch {
-        // Falhas de rede/token já revogado não impedem a limpeza da sessão local.
+        // Network failures or an already revoked token do not prevent clearing local session.
       } finally {
         clearLocalSession();
       }
@@ -239,7 +240,7 @@ export const useAuthStore = create<AuthStore>()((set, get) => {
 
       try {
         const response = await api.get<MeResponse>("/auth/me");
-        // Ignora respostas de uma sessão que já foi substituída/encerrada.
+        // Ignore responses from a session that was already replaced/ended.
         if (get().accessToken !== token) return;
         set({
           user: response.data.user,
@@ -256,5 +257,5 @@ export const useAuthStore = create<AuthStore>()((set, get) => {
   };
 });
 
-// O cliente HTTP consulta o store a cada requisição para obter o token atual.
+// The HTTP client reads the store on each request to get the current token.
 setAuthTokenProvider(() => useAuthStore.getState().accessToken);

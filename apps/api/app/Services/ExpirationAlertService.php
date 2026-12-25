@@ -15,22 +15,22 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Alertas de vencimento (WERP-034) por tenant.
+ * Per-tenant expiration alerts.
  *
- * Fonte única dos critérios de vencimento compartilhados com o Dashboard
- * (WERP-026): referência `Carbon::today()` em UTC, janela inclusiva
- * configurável (`expiration_alerts.window_days`, padrão 30 dias):
- * - vencido: data anterior a hoje;
- * - vencendo: de hoje até hoje + janela (inclusive).
+ * Shared expiration criteria with the Dashboard: `Carbon::today()` in UTC and
+ * an inclusive configurable window (`expiration_alerts.window_days`, default
+ * 30 days):
+ * - expired: date before today;
+ * - expiring soon: from today through today + window (inclusive).
  *
- * Cobre RQS de soldadores, certificados/validade de inspetores e calibração
- * de equipamentos. Registros soft-deleted e de outros tenants nunca entram
- * (BelongsToTenant + SoftDeletes + filtro explícito por `tenant_id`).
+ * Covers welder RQS, inspector certificates/validity, and equipment
+ * calibration. Soft-deleted records and records from other tenants are
+ * excluded (BelongsToTenant + SoftDeletes + explicit `tenant_id` filter).
  *
- * A execução é somente leitura: não cria linhas de alerta, então repetir o
- * job no mesmo dia produz o mesmo resultado sem duplicar dados. Cada tenant
- * processado recebe uma entrada de auditoria (`entity_type = job`,
- * `action = job`) com o resumo da execução.
+ * Read-only: creates no alert rows, so rerunning the job on the same day
+ * produces the same result without duplicating data. Each processed tenant
+ * receives an audit entry (`entity_type = job`, `action = job`) with the
+ * execution summary.
  */
 final class ExpirationAlertService
 {
@@ -66,8 +66,8 @@ final class ExpirationAlertService
     }
 
     /**
-     * Executa a verificação em todos os tenants, registra auditoria por tenant
-     * e retorna o resumo consolidado.
+     * Runs the check for all tenants, records an audit entry per tenant, and
+     * returns the consolidated summary.
      *
      * @return array{
      *     checkedAt: string,
@@ -127,7 +127,7 @@ final class ExpirationAlertService
     }
 
     /**
-     * Coleta os vencimentos/vencimentos próximos de um tenant já em contexto.
+     * Collects expired/expiring-soon records for a tenant already in context.
      *
      * @return array{
      *     window_days: int,
@@ -350,9 +350,9 @@ final class ExpirationAlertService
     }
 
     /**
-     * Lista os tenants de forma segura: no PostgreSQL a tabela `tenants` tem
-     * RLS e o runtime não tem contexto de tenant, então usa a função
-     * SECURITY DEFINER `werp_job_list_tenant_ids()` (retorna apenas IDs).
+     * Lists tenants safely: on PostgreSQL the `tenants` table has RLS and the
+     * runtime has no tenant context, so it uses the SECURITY DEFINER function
+     * `werp_job_list_tenant_ids()` (returns IDs only).
      *
      * @return list<string>
      */

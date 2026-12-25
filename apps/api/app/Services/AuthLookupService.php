@@ -7,10 +7,10 @@ namespace App\Services;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Resolve o usuário para login antes de existir `TenantContext`.
+ * Resolves a user for login before a `TenantContext` exists.
  *
- * No PostgreSQL usa a função SECURITY DEFINER `werp_auth_lookup_user` (WERP-004);
- * no SQLite (testes) faz a consulta equivalente ignorando o escopo de tenant.
+ * On PostgreSQL it uses the SECURITY DEFINER function `werp_auth_lookup_user`;
+ * on SQLite (tests) it runs the equivalent query ignoring tenant scope.
  */
 final class AuthLookupService
 {

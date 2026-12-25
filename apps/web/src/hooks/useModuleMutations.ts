@@ -16,12 +16,11 @@ export interface UpdateModuleRecordInput {
 }
 
 /**
- * Mutações CRUD de um módulo do catálogo.
+ * CRUD mutations for a catalog module.
  *
- * Cada operação chama `POST`, `PUT` ou `DELETE /api/<recurso>` e invalida
- * todas as listagens do módulo (`queryKeys.modules.root`), mantendo a tabela
- * sincronizada após criar, editar ou excluir. Erros da API (`422`/`409`)
- * continuam disponíveis em `mutation.error` para o formulário/dialog.
+ * Each operation calls `POST`, `PUT`, or `DELETE /api/<resource>` and invalidates
+ * all module lists (`queryKeys.modules.root`) to keep the table in sync. API errors
+ * (`422`/`409`) remain available on `mutation.error` for the form/dialog.
  */
 export function useModuleMutations(module: Pick<ModuleDefinition, "key" | "api_endpoint">) {
   const queryClient = useQueryClient();

@@ -1,13 +1,13 @@
 import { ApiError, api } from "@/lib/api";
 
 /**
- * Contratos e helpers da exportação básica de Data Book por Projeto/OS
+ * Contracts and helpers for basic Data Book export per Project/Work Order
  * (`GET /api/projects/{id}/data-book`, WERP-035).
  *
- * A API gera o ZIP sob demanda (PDF-resumo + manifesto de links assinados +
- * PDFs dentro dos limites do Render free tier) e informa nos headers
- * `X-WERP-DataBook-*` quantos PDFs entraram/ficaram fora e os avisos de
- * geração, que são exibidos no feedback da UI.
+ * The API generates the ZIP on demand (summary PDF + signed-link manifest +
+ * PDFs within Render free-tier limits) and reports via `X-WERP-DataBook-*`
+ * headers how many PDFs were included/omitted and any generation warnings,
+ * which are shown in UI feedback.
  */
 export const DATA_BOOK_FILENAME_FALLBACK = "data-book.zip";
 export const DATA_BOOK_EXPORT_TIMEOUT_MS = 120_000;

@@ -1,10 +1,10 @@
 name: Daily expiration alerts
 
 on:
-  # Todos os dias às 11:00 UTC (08:00 America/Sao_Paulo).
+  # Every day at 11:00 UTC (08:00 America/Sao_Paulo).
   schedule:
     - cron: "0 11 * * *"
-  # Permite disparar manualmente em Actions → Daily expiration alerts → Run workflow.
+  # Allows manual dispatch in Actions → Daily expiration alerts → Run workflow.
   workflow_dispatch:
 
 permissions:
@@ -22,9 +22,9 @@ jobs:
     steps:
       - name: Call protected expiration alerts endpoint
         env:
-          # Secrets obrigatórios no repositório (Settings → Secrets and variables → Actions):
-          # - WERP_API_URL: URL base da API em produção incluindo /api (ex.: https://werp-api.onrender.com/api)
-          # - CRON_SECRET: mesmo valor de CRON_SECRET configurado na API
+          # Required repository secrets (Settings → Secrets and variables → Actions):
+          # - WERP_API_URL: production API base URL including /api (e.g. https://werp-api.onrender.com/api)
+          # - CRON_SECRET: same value as CRON_SECRET configured on the API
           WERP_API_URL: ${{ secrets.WERP_API_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |

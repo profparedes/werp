@@ -62,11 +62,11 @@ function ModulePageSkeleton() {
 }
 
 /**
- * Rota genérica `/modulos/:moduleKey` (WERP-024).
+ * Generic route `/modulos/:moduleKey` (WERP-024).
  *
- * Resolve o módulo em `GET /api/settings/modules` (catálogo + configuração do
- * tenant). Módulo inexistente ou desabilitado não renderiza dados, mesmo por
- * URL direta; módulo válido delega listagem/CRUD para `ModuleWorkspace`.
+ * Resolves the module from `GET /api/settings/modules` (catalog + tenant
+ * settings). A missing or disabled module renders no data, even via direct URL;
+ * a valid module delegates listing/CRUD to `ModuleWorkspace`.
  */
 export function ModulePage() {
   const { moduleKey } = useParams<{ moduleKey: string }>();

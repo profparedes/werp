@@ -59,9 +59,9 @@ async function fetchModuleRecordsByIds(
 }
 
 /**
- * Busca registros de vários módulos por lista de IDs, em lote e com cache do
- * TanStack Query. Uma consulta por módulo (não por linha); a API garante
- * isolamento por tenant e soft delete via global scopes/RLS.
+ * Fetches records for multiple modules by ID list in batches with TanStack Query
+ * caching. One query per module (not per row); the API guarantees tenant isolation
+ * and soft delete via global scopes/RLS.
  */
 function useModuleRecordsByIds(requests: Partial<Record<ModuleKey, readonly string[]>>) {
   const { data: modules = [] } = useModuleSettings();
@@ -108,8 +108,8 @@ function useModuleRecordsByIds(requests: Partial<Record<ModuleKey, readonly stri
 }
 
 /**
- * Resolve rótulos amigáveis de registros já carregados, buscando dependências
- * de rótulo quando necessário (ex.: projeto de uma junta).
+ * Resolves friendly labels for already-loaded records, fetching label
+ * dependencies when needed (e.g., a joint's project).
  */
 export function useReferenceLabelResolver(
   recordsByModule: ReferenceRecordsByModule,
@@ -184,9 +184,9 @@ export function useReferenceLabelResolver(
 }
 
 /**
- * Rótulos de referências da tabela: recebe os IDs agrupados por módulo e
- * retorna `getLabel(moduleKey, id)`. Enquanto carrega, o chamador pode exibir
- * o fallback (UUID curto) sem bloquear a tabela.
+ * Table reference labels: takes IDs grouped by module and returns
+ * `getLabel(moduleKey, id)`. While loading, callers can show the fallback
+ * (short UUID) without blocking the table.
  */
 export function useReferenceLabels(
   requests: Partial<Record<ModuleKey, readonly string[]>>,
@@ -212,13 +212,12 @@ export interface ReferenceOptionsResult {
 }
 
 /**
- * Opções pesquisáveis de um módulo referenciado via `GET /api/<recurso>`.
+ * Searchable options for a referenced module via `GET /api/<resource>`.
  *
- * A busca é debounced (300 ms) e paginada em 20 itens; o rótulo amigável é
- * montado no front a partir do registro retornado pela API (incluindo
- * dependências, ex.: código do projeto nas juntas). Só consulta quando
- * `enabled` é `true` (ex.: dropdown aberto), evitando requisições por campo
- * fechado.
+ * Search is debounced (300 ms) and paginated at 20 items; friendly labels are
+ * built client-side from the API record (including dependencies, e.g., project
+ * code on joints). Only queries when `enabled` is `true` (e.g., dropdown open),
+ * avoiding requests for closed fields.
  */
 export function useReferenceOptions(
   moduleKey: ModuleKey,
@@ -294,11 +293,10 @@ export interface ReferenceOptionResult {
 }
 
 /**
- * Carrega um registro referenciado específico pelo ID (`GET /api/<recurso>/{id}`)
- * para manter o valor selecionado visível mesmo fora da primeira página de
- * opções. Um registro inexistente/de outro tenant/soft-deleted responde `404`
- * e é sinalizado por `notFound` sem descartar o valor do formulário (a API
- * voltará a validar no envio).
+ * Loads a specific referenced record by ID (`GET /api/<resource>/{id}`) to keep
+ * the selected value visible even outside the first page of options. A missing,
+ * other-tenant, or soft-deleted record returns `404` and is reported via `notFound`
+ * without discarding the form value (the API revalidates on submit).
  */
 export function useReferenceOption(
   moduleKey: ModuleKey,

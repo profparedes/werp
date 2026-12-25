@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 /**
- * CRUD do módulo Equipamentos (`/api/equipments`).
+ * CRUD for the Equipment module (`/api/equipments`).
  */
 final class EquipmentController extends BaseCrudController
 {

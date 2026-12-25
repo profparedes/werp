@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
- * Mantém o tenant atual da requisição/job e sincroniza o contexto no PostgreSQL
- * (`app.current_tenant_id`) usado pelas policies de RLS.
+ * Holds the current tenant for a request/job and syncs it to PostgreSQL
+ * (`app.current_tenant_id`) for RLS policies.
  */
 final class TenantContext
 {
@@ -39,8 +39,9 @@ final class TenantContext
     }
 
     /**
-     * Executa o callback dentro de uma transação com o tenant informado aplicado
-     * localmente (`set_config(..., true)`) e restaura o contexto anterior ao final.
+     * Runs the callback inside a transaction with the given tenant applied
+     * locally (`set_config(..., true)`) and restores the previous context
+     * afterward.
      *
      * @template T
      *
@@ -62,10 +63,10 @@ final class TenantContext
                 } else {
                     $this->tenantId = null;
 
-                    // No PostgreSQL o `set_config(..., true)` é local à transação
-                    // e expira no commit/rollback do nível mais externo. Só é
-                    // necessário limpar explicitamente se ainda houver uma
-                    // transação externa (ex.: `run()` aninhado em outra transação).
+                    // In PostgreSQL, `set_config(..., true)` is transaction-local
+                    // and expires on commit/rollback of the outermost level. It
+                    // only needs explicit clearing when an outer transaction is
+                    // still active (e.g. `run()` nested inside another transaction).
                     if (DB::transactionLevel() > 1) {
                         $this->applyToDatabase();
                     }

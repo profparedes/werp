@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 /**
- * Filtros de intervalo de datas (`Y-m-d`) para listagens de módulos com
- * validade/calibração. Valores ausentes, vazios ou inválidos são ignorados.
+ * Date range filters (`Y-m-d`) for module listings with validity/calibration
+ * dates. Missing, empty, or invalid values are ignored.
  */
 trait AppliesDateRangeFilters
 {

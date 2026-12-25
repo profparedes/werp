@@ -647,7 +647,6 @@ class InspectionCrudTest extends TestCase
             'result' => 'pending',
         ])->assertCreated();
 
-        // Referências de outro tenant são rejeitadas.
         $this->asToken($tokenA)->postJson('/api/inspections', [
             'joint_id' => $jointB->id,
             'inspector_id' => $inspectorB->id,

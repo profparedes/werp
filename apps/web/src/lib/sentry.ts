@@ -14,9 +14,9 @@ function parseSampleRate(raw: string | undefined): number {
 }
 
 /**
- * Sentry no front-end (WERP-036): só inicializa quando `VITE_SENTRY_DSN` está
- * definido, mantendo o dev local sem chamadas externas. Dados pessoais ficam
- * desligados e headers/credenciais sensíveis são removidos antes do envio.
+ * Front-end Sentry setup (WERP-036): only starts when `VITE_SENTRY_DSN` is set,
+ * keeping local dev free of external calls. Personal data collection is disabled
+ * and sensitive headers/credentials are stripped before sending.
  */
 export function initSentry(): boolean {
   if (!SENTRY_DSN) {
@@ -29,8 +29,8 @@ export function initSentry(): boolean {
       environment: import.meta.env.VITE_SENTRY_ENVIRONMENT?.trim() || import.meta.env.MODE,
       release: import.meta.env.VITE_SENTRY_RELEASE?.trim() || undefined,
       tracesSampleRate: SENTRY_TRACES_SAMPLE_RATE,
-      // Privacidade: não coleta dados de usuário, cookies, headers, corpos,
-      // query params nem variáveis locais por padrão (Sentry SDK v11+).
+      // Privacy: do not collect user data, cookies, headers, bodies,
+      // query params, or local variables by default (Sentry SDK v11+).
       dataCollection: {
         userInfo: false,
         cookies: false,
@@ -69,7 +69,7 @@ export function initSentry(): boolean {
       },
     });
   } catch {
-    // Observabilidade nunca deve impedir o carregamento da aplicação.
+    // Observability must never block the app from loading.
     return false;
   }
 

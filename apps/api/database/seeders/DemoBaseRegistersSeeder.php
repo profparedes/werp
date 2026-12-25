@@ -28,8 +28,8 @@ use Illuminate\Support\Carbon;
 use RuntimeException;
 
 /**
- * Cadastros base da empresa modelo (empresas, projetos, soldadores, inspetores,
- * equipamentos e consumíveis), idempotente por chaves naturais dentro do tenant demo.
+ * Demo company base records (companies, projects, welders, inspectors,
+ * equipment, and consumables), idempotent by natural keys within the demo tenant.
  */
 class DemoBaseRegistersSeeder extends Seeder
 {

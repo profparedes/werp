@@ -7,9 +7,9 @@ namespace App\Exceptions;
 use RuntimeException;
 
 /**
- * Conflito de negócio/estado (ex.: exclusão com dependentes ativos).
+ * Business/state conflict (e.g., deletion with active dependents).
  *
- * Renderizado pelo ApiErrorRenderer como `409 CONFLICT` no envelope padrão.
+ * Rendered by ApiErrorRenderer as `409 CONFLICT` in the standard envelope.
  */
 final class ConflictException extends RuntimeException
 {

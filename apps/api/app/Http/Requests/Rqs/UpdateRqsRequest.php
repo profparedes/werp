@@ -53,8 +53,8 @@ final class UpdateRqsRequest extends CrudFormRequest
     }
 
     /**
-     * Garante a coerência das datas mesmo quando apenas uma delas é enviada
-     * no update (a outra é comparada com o valor gravado).
+     * Ensures dates remain coherent even when only one is sent in update (the
+     * other is compared with the stored value).
      */
     public function withValidator(Validator $validator): void
     {

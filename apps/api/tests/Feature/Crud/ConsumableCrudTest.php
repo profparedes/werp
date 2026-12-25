@@ -350,7 +350,6 @@ class ConsumableCrudTest extends TestCase
         $this->assertDatabaseCount('consumables', 0);
         $this->assertDatabaseCount('audit_log', 0);
 
-        // Classificação AWS/lote/certificado/validade são opcionais conforme o catálogo.
         $minimal = $this->asToken($token)->postJson('/api/consumables', [
             'name' => 'Gás de Proteção',
             'type' => 'gas',
@@ -362,8 +361,6 @@ class ConsumableCrudTest extends TestCase
             ->assertJsonPath('data.expiration_date', null)
             ->assertJsonPath('data.status', 'available');
 
-        // Consumíveis não possuem data de referência no schema; lotes já
-        // vencidos podem ser registrados com status expired.
         $expired = $this->asToken($token)->postJson('/api/consumables', [
             'name' => 'Eletrodo Vencido',
             'type' => 'electrode',

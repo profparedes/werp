@@ -248,7 +248,6 @@ class WelderCrudTest extends TestCase
 
         $this->createWelder($tenant, ['sinete' => 'SIN-DUP']);
 
-        // Unicidade de sinete por tenant retorna 422 VALIDATION_ERROR (padrão WERP-019).
         $duplicate = $this->asToken($token)->postJson('/api/welders', [
             'name' => 'Outro soldador',
             'sinete' => 'SIN-DUP',
@@ -256,7 +255,6 @@ class WelderCrudTest extends TestCase
         $duplicate->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
         $this->assertArrayHasKey('sinete', $duplicate->json('error.details'));
 
-        // Registro soft-deleted continua ocupando o sinete (constraint única não parcial).
         $softDeleted = $this->createWelder($tenant, ['sinete' => 'SIN-SOFT']);
         $softDeleted->delete();
 
@@ -267,7 +265,7 @@ class WelderCrudTest extends TestCase
         $reuseDeleted->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
         $this->assertArrayHasKey('sinete', $reuseDeleted->json('error.details'));
 
-        $this->assertDatabaseCount('welders', 2); // SIN-DUP + SIN-SOFT (soft deleted)
+        $this->assertDatabaseCount('welders', 2);
         $this->assertDatabaseCount('audit_log', 0);
     }
 
@@ -439,7 +437,6 @@ class WelderCrudTest extends TestCase
         $this->asToken($tokenA)->deleteJson("/api/welders/{$welderB->id}")
             ->assertNotFound();
 
-        // O mesmo sinete é permitido em outro tenant (unicidade por tenant).
         $this->asToken($tokenB)->postJson('/api/welders', [
             'name' => 'Mesmo sinete em outro tenant',
             'sinete' => 'SIN-SAME',

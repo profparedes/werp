@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Policies;
 
 /**
- * Política dos arquivos da Central de Arquivos: leitura/download autenticados e
- * escrita (confirmar upload, renomear/mover, excluir) para
- * admin/engineer/inspector (viewer somente leitura).
+ * Policy for File Center files: authenticated read/download and write
+ * (confirm upload, rename/move, delete) for admin/engineer/inspector
+ * (viewer read-only).
  */
 final class StoredFilePolicy extends CrudPolicy {}

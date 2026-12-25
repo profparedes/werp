@@ -7,8 +7,8 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 
 /**
- * Orquestra os seeders da empresa modelo de demonstração, na ordem de dependências:
- * tenant/usuários/módulos → cadastros base → documentos técnicos → rastreabilidade.
+ * Orchestrates the demo company seeders in dependency order:
+ * tenant/users/modules -> base records -> technical documents -> traceability.
  */
 class DemoSeeder extends Seeder
 {

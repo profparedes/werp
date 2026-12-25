@@ -445,7 +445,6 @@ class JointCrudTest extends TestCase
 
         $this->assertDatabaseCount('audit_log', 0);
 
-        // O mesmo código é permitido em outro projeto do mesmo tenant.
         $sameCodeOtherProject = $this->asToken($token)->postJson('/api/joints', [
             'project_id' => $projectB->id,
             'code' => 'J-DUP',
@@ -613,7 +612,6 @@ class JointCrudTest extends TestCase
             $this->assertArrayHasKey($field, $invalid->json('error.details'));
         }
 
-        // Datas incoerentes contra os valores gravados (weld 2026-02-01 / inspection 2026-02-05).
         $incoherentWeld = $this->asToken($token)->putJson("/api/joints/{$joint->id}", [
             'weld_date' => '2026-02-10',
         ]);
@@ -819,7 +817,6 @@ class JointCrudTest extends TestCase
             'code' => 'J-OTHER',
         ])->assertCreated();
 
-        // Referências de outro tenant são rejeitadas.
         $this->asToken($tokenA)->postJson('/api/joints', [
             'project_id' => $projectB->id,
             'welder_id' => $welderB->id,

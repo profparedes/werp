@@ -15,9 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // API-only: nunca redirecionar convidados para uma rota web de login
-        // (inexistente). Assim o middleware auth lança AuthenticationException e
-        // o ApiErrorRenderer responde 401 JSON mesmo sem header Accept.
+        // API-only: never redirect guests to a nonexistent web login route.
+        // This lets the auth middleware throw AuthenticationException and
+        // ApiErrorRenderer respond with JSON 401 even without an Accept header.
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : route('login'));
 
         $middleware->prependToPriorityList(
@@ -28,7 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         ApiErrorRenderer::register($exceptions);
 
-        // Captura exceções não tratadas no Sentry quando houver DSN configurado
-        // (sem DSN o SDK fica inativo e nada é enviado).
+        // Capture unhandled exceptions in Sentry when a DSN is configured
+        // (without a DSN the SDK is inactive and nothing is sent).
         Integration::handles($exceptions);
     })->create();

@@ -8,13 +8,12 @@ use App\Exceptions\StorageQuotaExceededException;
 use App\Models\Tenant;
 
 /**
- * Regras de cota de armazenamento do tenant (`storage_used_bytes` ×
- * `storage_limit_bytes`).
+ * Tenant storage quota rules based on `storage_used_bytes` and
+ * `storage_limit_bytes`.
  *
- * A checagem de upload é feita antes de emitir a URL assinada e novamente na
- * confirmação, sempre dentro de transação com lock do tenant (`lockForUpdate`)
- * para serializar uploads/exclusões concorrentes. O contador nunca fica
- * negativo.
+ * Upload checks run before issuing the signed URL and again on confirmation,
+ * always inside a transaction with a tenant row lock (`lockForUpdate`) to
+ * serialize concurrent uploads/deletions. The counter never becomes negative.
  */
 final class StorageQuotaService
 {
@@ -33,7 +32,7 @@ final class StorageQuotaService
     }
 
     /**
-     * Valida `storage_used_bytes + requestedBytes <= storage_limit_bytes`.
+     * Validates `storage_used_bytes + requestedBytes <= storage_limit_bytes`.
      *
      * @throws StorageQuotaExceededException
      */

@@ -8,36 +8,35 @@ import { cn } from "@/lib/utils";
 import { DataTableColumnVisibility } from "./DataTableColumnVisibility";
 
 export interface DataTableToolbarProps<TData> {
-  /** Instância da tabela criada com `useReactTable`. */
+  /** Table instance created with `useReactTable`. */
   table: Table<TData>;
-  /** Exibe o campo de busca textual global (padrão: `true`). */
+  /** Shows the global search field (default: `true`). */
   searchable?: boolean;
-  /** Placeholder do campo de busca. */
+  /** Search field placeholder. */
   searchPlaceholder?: string;
-  /** Texto acessível do campo de busca (padrão: `"Buscar na tabela"`). */
+  /** Accessible search field text (default: `"Buscar na tabela"`). */
   searchAriaLabel?: string;
-  /** Exibe o botão de colunas visíveis quando há colunas ocultáveis (padrão: `true`). */
+  /** Shows the column visibility button when hideable columns exist (default: `true`). */
   showColumnVisibility?: boolean;
-  /** Rótulo do botão de colunas (padrão: `"Colunas"`). */
+  /** Columns button label (default: `"Colunas"`). */
   columnsButtonLabel?: string;
   /**
-   * Ações extras da barra (ex.: botão "Novo registro"). O componente não impõe
-   * nenhuma ação de negócio por conta própria.
+   * Extra toolbar actions (e.g. a "New record" button). The component imposes
+   * no business action of its own.
    */
   toolbarActions?: ReactNode;
-  /** Filtros extras da barra (ex.: selects de status do módulo). */
+  /** Extra toolbar filters (e.g. module status selects). */
   toolbarFilters?: ReactNode;
   className?: string;
 }
 
 /**
- * Barra de controles reutilizável para `DataTable`: busca global, botão de
- * colunas visíveis e slot de ações. Pode ser usada isoladamente com qualquer
- * instância de tabela do TanStack Table v8.
+ * Reusable `DataTable` control bar: global search, column visibility button,
+ * and action slot. Can be used standalone with any TanStack Table v8 instance.
  *
- * A busca lê e escreve `globalFilter` no estado da tabela — quando o
- * `DataTable` recebe `globalFilter` controlado, o valor deve ser repassado de
- * volta via `onGlobalFilterChange`.
+ * Search reads and writes `globalFilter` in the table state — when `DataTable`
+ * receives a controlled `globalFilter`, the value must be passed back via
+ * `onGlobalFilterChange`.
  */
 export function DataTableToolbar<TData>({
   table,

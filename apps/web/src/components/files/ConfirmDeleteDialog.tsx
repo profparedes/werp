@@ -22,8 +22,8 @@ export interface ConfirmDeleteDialogProps {
 }
 
 /**
- * Confirmação de exclusão para pastas e arquivos. Mantém o erro da API visível
- * no dialog (ex.: bloqueio `409` por subpastas/arquivos/vínculos ativos).
+ * Delete confirmation for folders and files. Keeps API errors visible in the
+ * dialog (e.g. a `409` block for active subfolders/files/links).
  */
 export function ConfirmDeleteDialog({
   title,

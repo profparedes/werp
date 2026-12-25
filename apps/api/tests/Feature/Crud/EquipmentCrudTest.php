@@ -339,7 +339,6 @@ class EquipmentCrudTest extends TestCase
         $invalidDates->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
         $this->assertArrayHasKey('calibration_expiration_date', $invalidDates->json('error.details'));
 
-        // Número de série é o identificador único por tenant (inclui soft-deleted).
         $this->createEquipment($tenant, ['serial_number' => 'SN-DUP']);
 
         $duplicate = $this->asToken($token)->postJson('/api/equipments', [
@@ -474,21 +473,18 @@ class EquipmentCrudTest extends TestCase
             'calibration_expiration_date' => '2026-04-01',
         ]);
 
-        // Apenas validade, anterior à última calibração atual.
         $invalidExpiration = $this->asToken($token)->putJson("/api/equipments/{$equipment->id}", [
             'calibration_expiration_date' => '2026-02-01',
         ]);
         $invalidExpiration->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
         $this->assertArrayHasKey('calibration_expiration_date', $invalidExpiration->json('error.details'));
 
-        // Apenas última calibração, posterior à validade atual.
         $invalidLast = $this->asToken($token)->putJson("/api/equipments/{$equipment->id}", [
             'last_calibration_date' => '2026-05-01',
         ]);
         $invalidLast->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
         $this->assertArrayHasKey('calibration_expiration_date', $invalidLast->json('error.details'));
 
-        // Datas coerentes são aceitas.
         $this->asToken($token)->putJson("/api/equipments/{$equipment->id}", [
             'last_calibration_date' => '2026-03-15',
             'calibration_expiration_date' => '2026-04-15',
@@ -496,7 +492,6 @@ class EquipmentCrudTest extends TestCase
             ->assertJsonPath('data.last_calibration_date', '2026-03-15')
             ->assertJsonPath('data.calibration_expiration_date', '2026-04-15');
 
-        // Limpar a última calibração remove a comparação.
         $this->asToken($token)->putJson("/api/equipments/{$equipment->id}", [
             'last_calibration_date' => null,
         ])->assertOk()
@@ -633,7 +628,6 @@ class EquipmentCrudTest extends TestCase
         $this->asToken($tokenA)->deleteJson("/api/equipments/{$equipmentB->id}")
             ->assertNotFound();
 
-        // O mesmo número de série é permitido em outro tenant (unicidade por tenant).
         $this->asToken($tokenB)->postJson('/api/equipments', [
             'name' => 'Mesma série em outro tenant',
             'type' => 'instrument',

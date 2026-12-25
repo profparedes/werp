@@ -14,12 +14,12 @@ use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * No PostgreSQL resolve o tenant do token Bearer antes do `auth:sanctum`
- * carregar o usuário, pois a tabela `users` está protegida por RLS e a
- * consulta do guard acontece antes do middleware `ResolveTenant`.
+ * On PostgreSQL, resolves the Bearer token's tenant before `auth:sanctum`
+ * loads the user, because the `users` table is protected by RLS and the guard
+ * query runs before the `ResolveTenant` middleware.
  *
- * O token resolvido aqui é compartilhado com o guard do Sanctum via atributo
- * da requisição, evitando repetir a consulta em `personal_access_tokens`.
+ * The token resolved here is shared with the Sanctum guard via a request
+ * attribute, avoiding a second query on `personal_access_tokens`.
  */
 final class EstablishTenantContext
 {
@@ -59,7 +59,7 @@ final class EstablishTenantContext
     }
 
     /**
-     * Resolve o token e o tenant do usuário em uma única query.
+     * Resolves the token and user tenant in a single query.
      */
     private function findTokenWithTenant(string $plainToken): ?PersonalAccessToken
     {

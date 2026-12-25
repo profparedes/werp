@@ -9,11 +9,11 @@ import { cn } from "@/lib/utils";
 import { useUiStore } from "@/store/ui-store";
 
 /**
- * Layout autenticado principal.
+ * Main authenticated layout.
  *
- * Desktop: sidebar fixa, colapsável em rail de ícones (`useUiStore.sidebarOpen`).
- * Mobile: a mesma navegação em uma gaveta (`Sheet`) aberta pelo header.
- * O conteúdo das rotas filhas é renderizado no `<Outlet />`.
+ * Desktop: fixed sidebar, collapsible into an icon rail (`useUiStore.sidebarOpen`).
+ * Mobile: the same navigation in a drawer (`Sheet`) opened by the header.
+ * Child route content renders in `<Outlet />`.
  */
 export function AppShell() {
   const sidebarOpen = useUiStore((state) => state.sidebarOpen);

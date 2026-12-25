@@ -42,8 +42,8 @@ final class UpdateProjectRequest extends CrudFormRequest
     }
 
     /**
-     * Garante a coerência entre as datas mesmo quando apenas uma delas é
-     * enviada no update (a outra é comparada com o valor atual do registro).
+     * Ensures dates remain coherent even when only one is sent in update (the
+     * other is compared with the record's current value).
      */
     public function withValidator(Validator $validator): void
     {

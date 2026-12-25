@@ -119,7 +119,6 @@ class DashboardSummaryTest extends TestCase
         [$tenantA, $tokenA] = $this->tenantAndToken();
         $base = $this->baseRegisters($tenantA);
 
-        // Segunda empresa ativa e uma empresa deletada (não deve contar).
         Company::factory()->create(['tenant_id' => $tenantA->id]);
         Company::factory()->create(['tenant_id' => $tenantA->id])->delete();
 
@@ -139,7 +138,6 @@ class DashboardSummaryTest extends TestCase
         $joint = $this->joint($tenantA, $base);
         $this->inspection($tenantA, $base, $joint);
 
-        // Outro tenant com dados que não podem vazar para o tenant A.
         [$tenantB, $tokenB] = $this->tenantAndToken();
         $baseB = $this->baseRegisters($tenantB);
         Rqs::factory()->count(2)->create([
@@ -241,7 +239,6 @@ class DashboardSummaryTest extends TestCase
         $deletedEquipment = $this->equipment($tenant, 'Equipamento Deletado', 'EQ-DEL', '2026-06-02');
         $deletedEquipment->delete();
 
-        // Outro tenant com vencimentos não deve aparecer no resumo do tenant A.
         [$tenantB] = $this->tenantAndToken();
         $baseB = $this->baseRegisters($tenantB);
         $this->rqs($tenantB, $baseB, 'RQS-OTHER', '2026-06-01');
@@ -334,7 +331,6 @@ class DashboardSummaryTest extends TestCase
         [$tenant, $token] = $this->tenantAndToken();
         $base = $this->baseRegisters($tenant);
 
-        // Criadas fora de ordem para validar a ordenação por data de vencimento.
         foreach ([6, 1, 5, 2, 4, 3] as $offset) {
             $this->rqs(
                 $tenant,

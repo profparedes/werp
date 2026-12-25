@@ -22,8 +22,8 @@ use Illuminate\Support\Carbon;
 use RuntimeException;
 
 /**
- * Documentos técnicos da empresa modelo: RQS, RQPS, EPS e IEIS coerentes
- * entre si (RQS vinculada a soldador; EPS a RQPS; IEIS a EPS e projeto).
+ * Demo company technical documents: RQS, RQPS, EPS, and IEIS consistent with
+ * each other (RQS tied to a welder; EPS to RQPS; IEIS to EPS and project).
  */
 class DemoTechnicalDocumentsSeeder extends Seeder
 {

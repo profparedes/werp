@@ -7,12 +7,12 @@ namespace App\Support\Catalog;
 use InvalidArgumentException;
 
 /**
- * Catálogo estático e oficial dos módulos de soldagem do WERP.
+ * Static, official catalog of WERP welding modules.
  *
- * A fonte de verdade é o backend: o front-end consome `GET /api/catalog` e
- * `GET /api/settings/modules` e usa os metadados apenas para renderizar
- * tabelas/formulários e validar o básico. Regras de negócio continuam nos
- * Form Requests/Services do Laravel.
+ * The backend is the source of truth: the front end consumes `GET /api/catalog`
+ * and `GET /api/settings/modules` and uses the metadata only to render
+ * tables/forms and perform basic validation. Business rules remain in Laravel
+ * Form Requests/Services.
  */
 final class ModuleCatalog
 {

@@ -12,11 +12,10 @@ export interface AttachmentCountButtonProps {
 }
 
 /**
- * Gatilho compacto de anexos nas linhas das tabelas de módulo (WERP-031).
+ * Compact attachment trigger for module table rows (WERP-031).
  *
- * Exibe o clipe com a contagem de vínculos do registro; durante o carregamento
- * mostra spinner e, em erro, um ícone de alerta (o clique ainda abre a gaveta
- * com estado de erro e tentativa novamente).
+ * Shows the record's link count; during loading displays a spinner and, on
+ * error, an alert icon (clicking still opens the drawer's error state).
  */
 export function AttachmentCountButton({
   count,

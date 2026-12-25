@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-# Release seguro da API: aplica migrations com a role proprietária (DB_MIGRATION_*)
-# e aquece os caches do Laravel. Não usar a role de runtime para migrations.
+# Safe API release: runs migrations with the owner role (DB_MIGRATION_*)
+# and warms Laravel caches. Do not use the runtime role for migrations.
 php artisan migrate --database=pgsql_migration --force
 php artisan optimize

@@ -3,12 +3,12 @@ import type { ModuleKey } from "@werp/shared-types";
 import { ApiError, api } from "@/lib/api";
 
 /**
- * Contratos e helpers da Central de Arquivos (`/api/folders`, `/api/files`).
+ * Contracts and helpers for the File Center (`/api/folders`, `/api/files`).
  *
- * Os limites de tipo/tamanho espelham a allowlist de `StorageKey` e o default
- * de `config('storage.max_upload_bytes')` no Laravel (20 MiB). A API continua
- * sendo a autoridade final: o cliente valida antes de pedir a URL assinada
- * apenas para dar feedback imediato ao usuário.
+ * Type/size limits mirror Laravel's `StorageKey` allowlist and the default
+ * for `config('storage.max_upload_bytes')` (20 MiB). The API remains the final
+ * authority: the client validates before requesting the signed URL only to give
+ * immediate feedback to the user.
  */
 export const ALLOWED_FILE_MIME_TYPES = ["application/pdf", "image/png", "image/jpeg"] as const;
 export type AllowedFileMimeType = (typeof ALLOWED_FILE_MIME_TYPES)[number];
@@ -48,9 +48,9 @@ export interface StorageQuotaCheck {
 }
 
 /**
- * Calcula o estado da cota do tenant (`storage_used_bytes` ×
- * `storage_limit_bytes`). `extraUsedBytes` permite projetar o uso durante um
- * lote sequencial de uploads no cliente.
+ * Computes tenant quota state (`storage_used_bytes` × `storage_limit_bytes`).
+ * `extraUsedBytes` lets callers project usage during a sequential client-side
+ * upload batch.
  */
 export function getStorageQuotaStatus(
   tenant: StorageQuotaSnapshot | null | undefined,
@@ -74,8 +74,8 @@ export function getStorageQuotaStatus(
 }
 
 /**
- * Valida no cliente se o arquivo cabe na cota restante. A API revalida na
- * emissão da URL e na confirmação sob lock do tenant (autoridade final).
+ * Client-side check whether the file fits in the remaining quota. The API
+ * revalidates on URL issuance and confirmation under a tenant lock (final authority).
  */
 export function checkStorageQuota(
   requestedBytes: number,
@@ -218,7 +218,7 @@ export interface FileLinkItem {
   entity_id: string;
   entity_label: string | null;
   created_at: string | null;
-  /** Presente em `GET /api/file-links` (relação `file` carregada). */
+  /** Present in `GET /api/file-links` (loaded `file` relation). */
   file?: StoredFileItem | null;
 }
 
@@ -282,7 +282,7 @@ export const fileLinksApi = {
     api.get<FileLinkListResponse>("/file-links", {
       query: { entity_type: entityType, entity_id: entityId },
     }),
-  /** Vínculos de um arquivo com metadados prontos para a seção "Vinculado a". */
+  /** File links with metadata ready for the "Linked to" section. */
   listForFile: (fileId: string) =>
     api.get<FileLinkListResponse>(`/files/${encodeURIComponent(fileId)}/links`),
   create: (payload: CreateFileLinkPayload) => api.post<FileLinkResponse>("/file-links", payload),
@@ -290,9 +290,9 @@ export const fileLinksApi = {
 };
 
 /**
- * Metadados do arquivo de um vínculo. A API embute `file` na listagem por
- * entidade; o fallback mantém a UI resiliente caso a relação não venha no
- * payload (ex.: respostas antigas em cache).
+ * File metadata for a link. The API embeds `file` in the per-entity listing;
+ * the fallback keeps the UI resilient if the relation is missing from the
+ * payload (e.g., stale cached responses).
  */
 export function storedFileFromLink(link: FileLinkItem): StoredFileItem {
   if (link.file) return link.file;
@@ -329,8 +329,8 @@ function extensionOf(name: string): string {
 }
 
 /**
- * Resolve o MIME do arquivo a partir do tipo informado pelo navegador ou, se
- * ausente, da extensão do nome (útil em alguns sistemas/arquivos).
+ * Resolves a file's MIME type from the browser-reported type or, if missing,
+ * from the filename extension (useful on some systems/files).
  */
 export function resolveUploadMimeType(file: File): AllowedFileMimeType | null {
   const declared = normalizeMimeType(file.type);
@@ -542,9 +542,8 @@ function quotaErrorSummary(error: ApiError): string | null {
 }
 
 /**
- * Mensagem legível para erros de upload/ações da Central de Arquivos,
- * incluindo detalhes de cota (`413 STORAGE_QUOTA_EXCEEDED`) e erros de
- * validação por campo (`422`).
+ * Human-readable message for File Center upload/action errors, including quota
+ * details (`413 STORAGE_QUOTA_EXCEEDED`) and per-field validation errors (`422`).
  */
 export function describeFileError(error: unknown, fallback: string): string {
   if (error instanceof ApiError) {
@@ -573,9 +572,9 @@ export interface SignedUploadParams {
 }
 
 /**
- * Envia o binário diretamente para a URL assinada do Storage usando XHR para
- * expor o progresso real de upload. Não envia o token Bearer da API: a
- * autorização vem da própria assinatura da URL.
+ * Uploads the binary directly to the signed Storage URL using XHR to expose
+ * real upload progress. Does not send the API Bearer token: authorization comes
+ * from the URL signature itself.
  */
 export function uploadBinaryToSignedUrl({
   url,

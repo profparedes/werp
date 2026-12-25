@@ -45,13 +45,13 @@ export interface UploadFilesInput {
 export interface UploadFilesResult {
   succeeded: number;
   failed: number;
-  /** Metadados confirmados dos arquivos criados (para vincular na sequência). */
+  /** Confirmed metadata of created files (for linking afterward). */
   uploadedFiles: StoredFileItem[];
 }
 
 /**
- * Lista plana de pastas do tenant (`GET /api/folders`). A árvore é montada
- * no cliente via `parent_id` (helper `buildFolderTree`).
+ * Flat list of tenant folders (`GET /api/folders`). The tree is built
+ * client-side via `parent_id` (helper `buildFolderTree`).
  */
 export function useFolders() {
   return useQuery<Folder[]>({
@@ -68,8 +68,8 @@ export interface FileListParams {
 }
 
 /**
- * Listagem paginada de arquivos da pasta atual (`GET /api/files`), com busca
- * por nome no servidor e retenção da página anterior durante a transição.
+ * Paginated listing of files in the current folder (`GET /api/files`), with
+ * server-side name search and the previous page retained during transitions.
  */
 export function useFileList({ folderId, page, pageSize, search }: FileListParams) {
   const normalizedSearch = search?.trim() ?? "";
@@ -93,8 +93,8 @@ export function useFileList({ folderId, page, pageSize, search }: FileListParams
 }
 
 /**
- * Criação/renomeação/exclusão de pastas. Cada sucesso invalida a árvore de
- * pastas (`queryKeys.files.folders()`) para refletir o estado da API.
+ * Create/rename/delete folders. Each success invalidates the folder tree
+ * (`queryKeys.files.folders()`) to reflect API state.
  */
 export function useFolderMutations() {
   const queryClient = useQueryClient();
@@ -129,9 +129,9 @@ export function useFolderMutations() {
 }
 
 /**
- * Renomear/mover (`PATCH /api/files/{id}`) e excluir (`DELETE /api/files/{id}`)
- * arquivos. A exclusão também recarrega a sessão para atualizar a cota do
- * tenant exibida no indicador de armazenamento.
+ * Rename/move (`PATCH /api/files/{id}`) and delete (`DELETE /api/files/{id}`)
+ * files. Deletion also reloads the session to update the tenant quota shown in
+ * the storage indicator.
  */
 export function useFileMutations() {
   const queryClient = useQueryClient();
@@ -161,15 +161,15 @@ export function useFileMutations() {
 }
 
 /**
- * Upload em lote via URL assinada:
- * `POST /api/files/upload-url` → `PUT` direto no Storage → `POST /api/files`.
+ * Batch upload via signed URL:
+ * `POST /api/files/upload-url` → direct `PUT` to Storage → `POST /api/files`.
  *
- * Os arquivos são enviados sequencialmente para manter o progresso claro e
- * evitar rajadas simultâneas na verificação de cota. Antes de pedir a URL
- * assinada, o cliente valida a cota restante com o tenant da sessão (projetando
- * o uso dos arquivos já confirmados no lote); a API revalida na emissão da URL
- * e na confirmação. Falhas por arquivo ficam isoladas no próprio item; ao
- * final, lista e cota do tenant são atualizadas.
+ * Files upload sequentially to keep progress clear and avoid simultaneous
+ * quota-check bursts. Before requesting the signed URL, the client checks
+ * remaining quota against the session tenant (projecting usage of files already
+ * confirmed in the batch); the API revalidates on URL issuance and confirmation.
+ * Per-file failures stay isolated to that item; at the end, listings and
+ * tenant quota are refreshed.
  */
 export function useUploadFiles() {
   const queryClient = useQueryClient();
@@ -259,9 +259,9 @@ export function useUploadFiles() {
 }
 
 /**
- * URL assinada temporária de download (`GET /api/files/{id}/url`), usada pelo
- * `PdfPreviewDrawer` para embutir PDF/imagem. O link expira em 15 min; o cache
- * fica fresco por 10 min para evitar reutilizar uma URL prestes a expirar.
+ * Temporary download signed URL (`GET /api/files/{id}/url`), used by
+ * `PdfPreviewDrawer` to embed PDFs/images. The link expires in 15 min; the cache
+ * stays fresh for 10 min to avoid reusing a URL about to expire.
  */
 export function useFileSignedUrl(fileId: string, enabled = true) {
   return useQuery<FileSignedUrlData>({

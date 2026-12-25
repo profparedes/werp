@@ -1,24 +1,20 @@
 import type { VisibilityState } from "@tanstack/react-table";
 
 /**
- * Converte a lista `hidden_columns` do tenant (vinda de
- * `GET /api/settings/modules`) no formato `columnVisibility` do TanStack Table.
+ * Converts the tenant `hidden_columns` list (from
+ * `GET /api/settings/modules`) into TanStack Table's `columnVisibility` format.
  *
- * Chaves ausentes permanecem visíveis (o TanStack considera visível por padrão).
- * As colunas ocultas devem ser apenas opcionais/ocultáveis, conforme validado
- * pela API; colunas obrigatórias nunca entram nessa lista.
- *
- * @example
- * const visibility = visibilityFromHiddenColumns(["email", "notes"]);
- * // { email: false, notes: false }
+ * Missing keys remain visible (TanStack treats columns as visible by default).
+ * Hidden columns must be optional/hideable, as validated by the API; required
+ * columns never appear in this list.
  */
 export function visibilityFromHiddenColumns(hiddenColumns: readonly string[]): VisibilityState {
   return Object.fromEntries(hiddenColumns.map((key) => [key, false]));
 }
 
 /**
- * Caminho inverso de {@link visibilityFromHiddenColumns}: retorna as chaves
- * marcadas explicitamente como `false` em `columnVisibility`.
+ * Inverse of {@link visibilityFromHiddenColumns}: returns keys explicitly
+ * marked `false` in `columnVisibility`.
  */
 export function hiddenColumnsFromVisibility(visibility: VisibilityState): string[] {
   return Object.entries(visibility)

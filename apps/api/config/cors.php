@@ -10,15 +10,7 @@ $allowedOrigins = array_values(array_filter(
 
 return [
 
-    /*
-    |--------------------------------------------------------------------------
-    | Cross-Origin Resource Sharing (CORS) Configuration
-    |--------------------------------------------------------------------------
-    |
-    | Origins allowed to consume the API are configured through FRONTEND_URL.
-    | Multiple origins can be provided as a comma-separated list.
-    |
-    */
+    // Comma-separated origins allowed to consume the API come from FRONTEND_URL.
 
     'paths' => ['api/*'],
 

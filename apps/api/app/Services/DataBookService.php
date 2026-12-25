@@ -36,17 +36,18 @@ use Throwable;
 use ZipArchive;
 
 /**
- * Exportação básica de Data Book por Projeto/OS (WERP-035).
+ * Basic Data Book export per Project/OS.
  *
- * Consolida empresa, IEIS, EPS/RQPS, RQS dos soldadores envolvidos, juntas
- * (com soldador/EPS/consumível/equipamento), inspeções e arquivos vinculados
- * via `file_links`. Gera PDF-resumo + ZIP com os PDFs vinculados baixados do
- * Storage e manifesto de URLs assinadas temporárias (`StorageService`), tudo
- * sob demanda (sem fila/Redis) e com limites configuráveis (config/data_book).
+ * Consolidates the company, IEIS, EPS/RQPS, involved welders' RQS, joints
+ * (with welder/EPS/consumable/equipment), inspections, and files linked via
+ * `file_links`. Builds on demand (no queue/Redis) with configurable limits
+ * (`config/data_book`): summary PDF, ZIP with linked PDFs downloaded from
+ * Storage, and a manifest of temporary signed URLs (`StorageService`).
  *
- * A exportação gera o evento `create` em `audit_log` com `entity_type =
- * data_books`, `entity_id = <project id>` e `diff.event = export` (a constraint
- * de `audit_log.action` no banco só admite create/update/delete/job).
+ * The export writes a `create` event to `audit_log` with `entity_type =
+ * data_books`, `entity_id = <project id>`, and `diff.event = export` (the
+ * database constraint on `audit_log.action` only allows
+ * create/update/delete/job).
  */
 final class DataBookService
 {
@@ -76,7 +77,7 @@ final class DataBookService
     ) {}
 
     /**
-     * Gera o pacote do Data Book para um projeto do tenant atual.
+     * Builds the Data Book package for a project in the current tenant.
      *
      * @return array{
      *     summary: array<string, mixed>,
@@ -150,7 +151,7 @@ final class DataBookService
     }
 
     /**
-     * Carrega os registros vinculados ao projeto no tenant atual.
+     * Loads records linked to the project in the current tenant.
      *
      * @return array{
      *     ieis: Collection<int, Ieis>,
@@ -269,7 +270,7 @@ final class DataBookService
     }
 
     /**
-     * Resolve vínculos de arquivos, URLs assinadas e PDFs incluídos no ZIP.
+     * Resolves file links, signed URLs, and PDFs included in the ZIP.
      *
      * @param  array<string, mixed>  $data
      * @return array{
@@ -538,7 +539,7 @@ final class DataBookService
     }
 
     /**
-     * Monta o checklist de pendências do projeto.
+     * Builds the project pending-items checklist.
      *
      * @param  array<string, mixed>  $data
      * @param  array{files: list<array<string, mixed>>}  $fileData

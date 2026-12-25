@@ -12,10 +12,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * Base para models de tabelas de domínio multi-tenant:
- * UUID, `tenant_id` vinculado ao TenantContext e `deleted_at` (SoftDeletes).
+ * Base for multi-tenant domain table models:
+ * UUID, `tenant_id` tied to TenantContext, and `deleted_at` (SoftDeletes).
  *
- * Tabelas de domínio devem incluir `deleted_at` (TIMESTAMPTZ) na migration.
+ * Domain tables must include `deleted_at` (TIMESTAMPTZ) in their migration.
  */
 abstract class DomainModel extends Model
 {

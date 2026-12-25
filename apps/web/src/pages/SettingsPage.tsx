@@ -32,7 +32,7 @@ import { moduleIcon } from "@/lib/module-icons";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
 
-/** Compara listas de chaves de coluna sem depender da ordem. */
+/** Compares column-key lists regardless of order. */
 function sameColumnKeys(a: string[], b: string[]): boolean {
   if (a.length !== b.length) return false;
 
@@ -41,12 +41,12 @@ function sameColumnKeys(a: string[], b: string[]): boolean {
 }
 
 /**
- * Página de Configurações (WERP-012).
+ * Settings page (WERP-012).
  *
- * Consome `GET /api/settings/modules` e persiste cada módulo via
- * `PUT /api/settings/modules/{moduleKey}`. O salvamento é por módulo, com
- * rascunho local, descarte de alterações e feedback de sucesso/erro. A
- * invalidação de `queryKeys.settings.modules()` mantém a sidebar sincronizada.
+ * Consumes `GET /api/settings/modules` and persists each module via
+ * `PUT /api/settings/modules/{moduleKey}`. Saving is per module, with a local
+ * draft, discard changes, and success/error feedback. Invalidating
+ * `queryKeys.settings.modules()` keeps the sidebar in sync.
  */
 export function SettingsPage() {
   const role = useAuthStore((state) => state.user?.role);

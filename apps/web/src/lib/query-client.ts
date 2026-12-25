@@ -8,7 +8,7 @@ function shouldRetryQuery(failureCount: number, error: unknown): boolean {
   if (failureCount >= MAX_QUERY_RETRIES) return false;
 
   if (error instanceof ApiError) {
-    // Erros de cliente (4xx) não se resolvem com nova tentativa.
+    // Client errors (4xx) will not resolve on retry.
     if (error.status >= 400 && error.status < 500) return false;
     if (error.code === "TIMEOUT") return false;
   }
@@ -78,8 +78,8 @@ const dashboardKeys = {
 };
 
 /**
- * Convenções de query keys do TanStack Query.
- * Use os helpers para manter invalidação e cache consistentes entre telas.
+ * TanStack Query key conventions.
+ * Use the helpers to keep invalidation and caching consistent across screens.
  */
 export const queryKeys = {
   auth: authKeys,

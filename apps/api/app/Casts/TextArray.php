@@ -8,7 +8,7 @@ use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Cast para listas de strings armazenadas como text[] no PostgreSQL e JSON no SQLite.
+ * Cast for string lists stored as text[] on PostgreSQL and JSON on SQLite.
  *
  * @implements CastsAttributes<list<string>, list<string>|string|null>
  */

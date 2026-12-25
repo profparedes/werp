@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Policies;
 
 /**
- * Política do módulo EPS: leitura autenticada e escrita para
- * admin/engineer/inspector (viewer somente leitura).
+ * Policy for the EPS module: authenticated read, write for
+ * admin/engineer/inspector (viewer read-only).
  */
 final class EpsPolicy extends CrudPolicy {}

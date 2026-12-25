@@ -8,8 +8,8 @@ type SwitchProps = Omit<ComponentProps<"button">, "onChange" | "type" | "role"> 
 };
 
 /**
- * Interruptor acessível (`role="switch"`) sem dependência adicional.
- * O consumidor deve fornecer um rótulo acessível via `aria-label`/`aria-labelledby`.
+ * Accessible switch (`role="switch"`) with no extra dependency.
+ * Consumers must provide an accessible label via `aria-label`/`aria-labelledby`.
  */
 function Switch({ checked, onCheckedChange, className, disabled, ...props }: SwitchProps) {
   return (

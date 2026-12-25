@@ -18,8 +18,8 @@ return new class extends Migration
                 $table->uuid('id');
             }
 
-            // Primary key explícita antes da self-FK: no PostgreSQL o comando
-            // PRIMARY KEY é emitido em ALTER TABLE e precisa existir antes da FK.
+            // Explicit primary key before the self-FK: in PostgreSQL the
+            // PRIMARY KEY is emitted in ALTER TABLE and must exist before the FK.
             $table->primary('id');
 
             $table->uuid('tenant_id');
@@ -34,9 +34,9 @@ return new class extends Migration
             $table->foreign('parent_id')->references('id')->on('folders')->cascadeOnDelete();
         });
 
-        // O UNIQUE tradicional do PostgreSQL considera NULLs distintos e permitiria
-        // pastas raiz duplicadas (parent_id IS NULL). Índices únicos parciais cobrem
-        // ambos os casos: pastas com pai e pastas raiz.
+        // PostgreSQL's regular UNIQUE treats NULLs as distinct and would allow
+        // duplicate root folders (parent_id IS NULL). Partial unique indexes
+        // cover both cases: folders with a parent and root folders.
         if (in_array(DB::getDriverName(), ['pgsql', 'sqlite'], true)) {
             DB::statement(
                 'CREATE UNIQUE INDEX folders_tenant_parent_name_unique ON folders (tenant_id, parent_id, name) WHERE parent_id IS NOT NULL'

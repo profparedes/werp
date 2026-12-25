@@ -129,7 +129,6 @@ class FileQuotaTest extends TestCase
         $this->assertSame(0, $tenant->refresh()->storage_used_bytes);
         $this->assertFalse(Storage::disk('supabase')->exists($file->storage_key));
 
-        // Repetir a exclusão não debita a cota novamente nem toca no Storage.
         $this->asToken($token)->deleteJson("/api/files/{$file->id}")
             ->assertNotFound()
             ->assertJsonPath('error.code', 'NOT_FOUND');

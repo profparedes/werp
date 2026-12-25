@@ -48,8 +48,8 @@ class TenantModuleSetting extends Model
     }
 
     /**
-     * A tabela tem PK composta (tenant_id, module_key); o Eloquent não suporta PK composta nativa,
-     * então as queries de update/delete/refresh incluem ambas as colunas.
+     * The table has composite PK (tenant_id, module_key); Eloquent lacks native
+     * composite PK support, so update/delete/refresh queries include both columns.
      *
      * @param  Builder<static>  $query
      * @return Builder<static>

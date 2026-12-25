@@ -249,7 +249,6 @@ class FileApiTest extends TestCase
         $uploadResponse->assertOk();
         $upload = $uploadResponse->json('data');
 
-        // Objeto ainda não enviado ao Storage.
         $missing = $this->asToken($token)->postJson('/api/files', [
             'file_id' => $upload['file_id'],
             'storage_key' => $upload['storage_key'],
@@ -260,7 +259,6 @@ class FileApiTest extends TestCase
         $missing->assertUnprocessable();
         $this->assertArrayHasKey('storage_key', $missing->json('error.details'));
 
-        // Objeto com tamanho diferente do confirmado.
         Storage::disk('supabase')->put($upload['storage_key'], 'abc');
         $mismatch = $this->asToken($token)->postJson('/api/files', [
             'file_id' => $upload['file_id'],
@@ -272,7 +270,6 @@ class FileApiTest extends TestCase
         $mismatch->assertUnprocessable();
         $this->assertArrayHasKey('size_bytes', $mismatch->json('error.details'));
 
-        // storage_key de outro tenant, file_id divergente, MIME divergente e folder de outro tenant.
         $tamperedKey = StorageKey::generateWithId($otherTenant->id, $upload['file_id'], StorageKey::MIME_PDF);
         $wrongTenantKey = $this->asToken($token)->postJson('/api/files', [
             'file_id' => $upload['file_id'],
@@ -684,7 +681,6 @@ class FileApiTest extends TestCase
         ]);
         $token = $this->tokenFor($tenant);
 
-        // A própria emissão da URL assinada já é bloqueada quando excede a cota.
         $blockedUploadUrl = $this->asToken($token)->postJson('/api/files/upload-url', [
             'name' => 'grande.pdf',
             'mime_type' => StorageKey::MIME_PDF,
@@ -697,8 +693,6 @@ class FileApiTest extends TestCase
             ->assertJsonPath('error.details.limit_bytes', 100)
             ->assertJsonPath('error.details.available_bytes', 60);
 
-        // A confirmação revalida a cota sob lock: simula consumo concorrente
-        // entre a emissão da URL e a confirmação do upload.
         $tenant->update(['storage_used_bytes' => 0]);
 
         $uploadResponse = $this->asToken($token)->postJson('/api/files/upload-url', [

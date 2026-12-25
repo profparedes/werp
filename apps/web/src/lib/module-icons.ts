@@ -16,9 +16,9 @@ import {
 } from "lucide-react";
 
 /**
- * Mapa entre o campo `icon` do catálogo da API (`GET /api/catalog`) e os
- * ícones do lucide-react. A fonte de verdade continua no Laravel; um ícone
- * desconhecido cai no fallback `Layers`.
+ * Maps the API catalog's `icon` field (`GET /api/catalog`) to lucide-react
+ * icons. The Laravel catalog remains the source of truth; an unknown icon
+ * falls back to `Layers`.
  */
 const MODULE_ICONS: Record<string, LucideIcon> = {
   "building-2": Building2,

@@ -17,7 +17,7 @@ import { FOLDER_NAME_MAX_LENGTH } from "@/lib/files";
 export interface FolderFormDialogProps {
   mode: "create" | "rename";
   initialName?: string;
-  /** Nome do local onde a pasta será criada (modo `create`). */
+  /** Name of the location where the folder will be created (`create` mode). */
   locationLabel?: string;
   isPending: boolean;
   error?: unknown;
@@ -26,8 +26,8 @@ export interface FolderFormDialogProps {
 }
 
 /**
- * Dialog de criação/renomeação de pasta. É montado apenas quando aberto para
- * inicializar o campo com o nome atual e limpar o estado local ao fechar.
+ * Create/rename folder dialog. Mounted only while open so the field starts with
+ * the current name and local state resets on close.
  */
 export function FolderFormDialog({
   mode,

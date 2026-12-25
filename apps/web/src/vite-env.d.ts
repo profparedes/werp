@@ -1,17 +1,17 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  /** URL base da API Laravel, incluindo o prefixo `/api` (ex.: http://localhost:8000/api). */
+  /** Laravel API base URL, including the `/api` prefix (e.g., http://localhost:8000/api). */
   readonly VITE_API_URL?: string;
-  /** `"false"` esconde a Central de Arquivos no AppShell (default: habilitada). */
+  /** `"false"` hides the File Center in AppShell (default: enabled). */
   readonly VITE_FEATURE_FILES?: string;
-  /** DSN público do Sentry no front-end; vazio desativa a integração. */
+  /** Public front-end Sentry DSN; empty disables the integration. */
   readonly VITE_SENTRY_DSN?: string;
-  /** Ambiente enviado ao Sentry (default: `import.meta.env.MODE`). */
+  /** Environment sent to Sentry (default: `import.meta.env.MODE`). */
   readonly VITE_SENTRY_ENVIRONMENT?: string;
-  /** Versão/release enviada ao Sentry (opcional). */
+  /** Release/version sent to Sentry (optional). */
   readonly VITE_SENTRY_RELEASE?: string;
-  /** Taxa de amostragem de traces (0 a 1; default 0). */
+  /** Trace sampling rate (0 to 1; default 0). */
   readonly VITE_SENTRY_TRACES_SAMPLE_RATE?: string;
 }
 

@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 /**
- * CRUD do módulo Inspetores (`/api/inspectors`).
+ * CRUD for the Inspectors module (`/api/inspectors`).
  */
 final class InspectorController extends BaseCrudController
 {

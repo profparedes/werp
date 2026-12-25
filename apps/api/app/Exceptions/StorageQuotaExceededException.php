@@ -7,10 +7,10 @@ namespace App\Exceptions;
 use RuntimeException;
 
 /**
- * Cota de armazenamento do tenant excedida (HTTP 413).
+ * Tenant storage quota exceeded (HTTP 413).
  *
- * Renderizado pelo ApiErrorRenderer como `413 STORAGE_QUOTA_EXCEEDED` no
- * envelope padrão, com detalhes para o front exibir uso/solicitado/limite.
+ * Rendered by ApiErrorRenderer as `413 STORAGE_QUOTA_EXCEEDED` in the
+ * standard envelope, with details for the frontend to display used/requested/limit.
  */
 final class StorageQuotaExceededException extends RuntimeException
 {

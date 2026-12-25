@@ -1,9 +1,9 @@
 /**
- * Contrato do catálogo oficial de módulos e colunas do WERP.
+ * Official WERP module and column catalog contract.
  *
- * A fonte de verdade é o backend Laravel (`GET /api/catalog` e
- * `GET /api/settings/modules`). Estes tipos apenas descrevem o JSON retornado
- * pela API; nenhuma regra de validação do Laravel é duplicada aqui.
+ * The Laravel backend is the source of truth (`GET /api/catalog` and
+ * `GET /api/settings/modules`). These types only describe the JSON returned
+ * by the API; no Laravel validation rules are duplicated here.
  */
 
 export const MODULE_KEYS = [
@@ -35,17 +35,17 @@ export const MODULE_COLUMN_TYPES = [
 
 export type ModuleColumnType = (typeof MODULE_COLUMN_TYPES)[number];
 
-/** Opção estática de uma coluna do tipo `select`. */
+/** Static option for a `select` column. */
 export interface ModuleColumnOption {
   value: string;
   label: string;
 }
 
 /**
- * Definição de uma coluna do catálogo.
+ * Catalog column definition.
  *
- * `hideable` é sempre `false` quando `required` é `true`: colunas obrigatórias
- * nunca podem ser ocultadas pelo tenant.
+ * `hideable` is always `false` when `required` is `true`: required columns can
+ * never be hidden by the tenant.
  */
 export interface ModuleColumnDefinition {
   key: string;
@@ -58,60 +58,56 @@ export interface ModuleColumnDefinition {
   default_hidden: boolean;
 }
 
-/** Definição de um dos 12 módulos do catálogo. */
+/** Definition of one of the 12 catalog modules. */
 export interface ModuleDefinition {
   key: ModuleKey;
   label: string;
-  /** Rótulo singular usado em ações contextuais (ex.: `+ Soldador`). */
+  /** Singular label used in contextual actions (e.g., `+ Welder`). */
   singular_label: string;
   description: string;
   icon: string;
-  /** Segmento REST do módulo na API Laravel (ex.: `companies` → `/api/companies`). */
+  /** Module REST segment in the Laravel API (e.g., `companies` → `/api/companies`). */
   api_endpoint: string;
-  /** Colunas aceitas em `?sort=` (allowlist da API; pode incluir timestamps). */
+  /** Columns accepted in `?sort=` (API allowlist; may include timestamps). */
   sortable_columns: string[];
-  /** Query params de filtro exato suportados pela API (chaves de coluna). */
+  /** Exact-filter query params supported by the API (column keys). */
   filterable_columns: string[];
   columns: ModuleColumnDefinition[];
 }
 
-/** Resposta de `GET /api/catalog` e `GET /api/settings/modules`. */
+/** Response of `GET /api/catalog` and `GET /api/settings/modules`. */
 export interface CatalogResponse {
   data: ModuleDefinition[];
 }
 
 /**
- * Chaves de coluna de uma tupla de colunas declarada com `as const`.
- *
- * @example
- * const columns = [{ key: "name", required: true, hideable: false }] as const;
- * type Keys = ModuleColumnKey<typeof columns>; // "name"
+ * Column keys of a column tuple declared with `as const`.
  */
 export type ModuleColumnKey<C extends readonly ModuleColumnDefinition[]> = C[number]["key"];
 
-/** Chaves apenas das colunas obrigatórias (`required: true`). */
+/** Keys of required columns only (`required: true`). */
 export type RequiredColumnKey<C extends readonly ModuleColumnDefinition[]> = Extract<
   C[number],
   { required: true }
 >["key"];
 
-/** Chaves apenas das colunas ocultáveis (`hideable: true`). */
+/** Keys of hideable columns only (`hideable: true`). */
 export type HideableColumnKey<C extends readonly ModuleColumnDefinition[]> = Extract<
   C[number],
   { hideable: true }
 >["key"];
 
-/** Type guard para validar uma string vinda de parâmetros de rota/API. */
+/** Type guard for validating a string from route/API parameters. */
 export function isModuleKey(value: string): value is ModuleKey {
   return (MODULE_KEYS as readonly string[]).includes(value);
 }
 
-/** Retorna todas as chaves de coluna do módulo, na ordem do catálogo. */
+/** Returns all module column keys in catalog order. */
 export function moduleColumnKeys(module: ModuleDefinition): string[] {
   return module.columns.map((column) => column.key);
 }
 
-/** Retorna apenas as chaves de coluna que o tenant pode ocultar. */
+/** Returns only column keys the tenant can hide. */
 export function hideableColumnKeys(module: ModuleDefinition): string[] {
   return module.columns.filter((column) => column.hideable).map((column) => column.key);
 }

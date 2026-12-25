@@ -3,15 +3,15 @@ import type { ModuleKey } from "@werp/shared-types";
 import type { StoredFileItem } from "@/lib/files";
 import { useUiStore } from "@/store/ui-store";
 
-/** Tipos de entrada usados na pilha de drawers (`useUiStore.drawers`). */
+/** Entry types used in the drawer stack (`useUiStore.drawers`). */
 export const FILE_ATTACHMENTS_DRAWER_TYPE = "file-attachments";
 export const PDF_PREVIEW_DRAWER_TYPE = "pdf-preview";
 
 /**
- * Abre (ou substitui) o `PdfPreviewDrawer` global na pilha de drawers.
+ * Opens (or replaces) the global `PdfPreviewDrawer` in the drawer stack.
  *
- * Compartilhado entre a gaveta de anexos dos módulos e o painel de detalhes
- * da Central de Arquivos para que ambos usem o mesmo visualizador de PDF/imagem.
+ * Shared by the module attachments drawer and the File Center details panel so
+ * both use the same PDF/image viewer.
  */
 export function openPdfPreviewDrawer(file: StoredFileItem): void {
   const store = useUiStore.getState();

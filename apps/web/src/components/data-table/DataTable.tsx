@@ -23,9 +23,9 @@ import { cn } from "@/lib/utils";
 import { DataTablePagination } from "./DataTablePagination";
 import { DataTableToolbar } from "./DataTableToolbar";
 
-/** Identificador interno da coluna de conteúdo extra (slot `renderRowExtra`). */
+/** Internal ID for the extra-content column (slot `renderRowExtra`). */
 const EXTRA_COLUMN_ID = "__data_table_extra";
-/** Identificador interno da coluna de ações por linha (slot `renderRowActions`). */
+/** Internal ID for the per-row actions column (slot `renderRowActions`). */
 const ACTIONS_COLUMN_ID = "__data_table_actions";
 
 const SKELETON_WIDTHS = ["w-24", "w-36", "w-20", "w-28", "w-16", "w-32"] as const;
@@ -34,117 +34,110 @@ const EMPTY_SORTING: SortingState = [];
 const EMPTY_VISIBILITY: VisibilityState = {};
 
 /**
- * Coluna do `DataTable`. O segundo genérico do TanStack é `any` porque cada
- * coluna pode ter um tipo de valor diferente (string, número, data, etc.).
+ * `DataTable` column. TanStack's second generic is `any` because each column
+ * may have a different value type (string, number, date, etc.).
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- TValue varia por coluna (padrão recomendado pelo TanStack Table para coleções heterogêneas).
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- TValue varies per column (recommended by TanStack Table for heterogeneous collections).
 export type DataTableColumn<TData extends RowData> = ColumnDef<TData, any>;
 
 export type DataTableDensity = "comfortable" | "compact";
 
-/** Erro exibido pelo estado de erro: `Error` (ex.: `ApiError`) ou mensagem pronta. */
+/** Error shown by the error state: `Error` (e.g. `ApiError`) or a ready message. */
 export type DataTableError = string | Error | null;
 
 export interface DataTableProps<TData extends RowData> {
-  /** Definições de coluna do TanStack Table v8 (`ColumnDef`). */
+  /** TanStack Table v8 column definitions (`ColumnDef`). */
   columns: DataTableColumn<TData>[];
-  /** Linhas da página atual (client-side ou já paginadas pelo servidor). */
+  /** Rows for the current page (client-side or already paginated by the server). */
   data: TData[];
 
-  /** Texto do `<caption>` (visualmente oculto, lido por leitores de tela). */
+  /** `<caption>` text (visually hidden, read by screen readers). */
   caption?: string;
-  /** Identificador estável de linha (padrão do TanStack: índice). */
+  /** Stable row identifier (TanStack default: index). */
   getRowId?: (originalRow: TData, index: number, parent?: Row<TData>) => string;
 
-  // Busca textual global
-  /** Habilita filtro global e campo de busca na toolbar (padrão: `true`). */
+  /** Enables global filtering and the toolbar search field (default: `true`). */
   searchable?: boolean;
   searchPlaceholder?: string;
   searchAriaLabel?: string;
-  /** Valor controlado da busca global. Use junto com `onGlobalFilterChange`. */
+  /** Controlled global search value. Use with `onGlobalFilterChange`. */
   globalFilter?: string;
-  /** Recebe o próximo valor da busca (já resolvido, sem updater). */
+  /** Receives the next search value (already resolved, no updater). */
   onGlobalFilterChange?: (value: string) => void;
-  /** Valor inicial da busca quando não controlada. */
+  /** Initial search value when uncontrolled. */
   initialGlobalFilter?: string;
-  /** Função de filtro global (padrão: `"includesString"`). */
+  /** Global filter function (default: `"includesString"`). */
   globalFilterFn?: FilterFnOption<TData>;
 
-  // Ordenação
-  /** Habilita ordenação por clique no cabeçalho (padrão: `true`). */
+  /** Enables sorting by clicking a header (default: `true`). */
   enableSorting?: boolean;
-  /** Estado de ordenação controlado externamente (ex.: server-side). */
+  /** Externally controlled sorting state (e.g. server-side). */
   sorting?: SortingState;
   onSortingChange?: (sorting: SortingState) => void;
   initialSorting?: SortingState;
-  /** Não aplica ordenação client-side (para ordenação no servidor). */
+  /** Skips client-side sorting (for server-side sorting). */
   manualSorting?: boolean;
 
-  // Paginação
-  /** Estado de paginação controlado externamente (ex.: server-side). */
+  /** Externally controlled pagination state (e.g. server-side). */
   pagination?: PaginationState;
   onPaginationChange?: (pagination: PaginationState) => void;
-  /** Tamanho inicial da página (padrão: `10`). */
+  /** Initial page size (default: `10`). */
   initialPageSize?: number;
-  /** Tamanhos oferecidos no seletor (padrão: `10, 25, 50, 100`). */
+  /** Page sizes offered in the selector (default: `10, 25, 50, 100`). */
   pageSizeOptions?: readonly number[];
-  /** Exibe o rodapé de paginação (padrão: `true`). */
+  /** Shows the pagination footer (default: `true`). */
   showPagination?: boolean;
-  /** Não pagina client-side; `data` já é a página atual (server-side). */
+  /** Skips client-side pagination; `data` is already the current page (server-side). */
   manualPagination?: boolean;
-  /** Total de páginas quando `manualPagination` está ativo (ou `-1` se desconhecido). */
+  /** Total page count when `manualPagination` is enabled (or `-1` if unknown). */
   pageCount?: number;
-  /** Total de registros para exibição (usado com `manualPagination`). */
+  /** Total record count for display (used with `manualPagination`). */
   rowCount?: number;
-  /** Não filtra client-side (para busca/filtros no servidor). */
+  /** Skips client-side filtering (for server-side search/filters). */
   manualFiltering?: boolean;
 
-  // Visibilidade de colunas
   /**
-   * Visibilidade controlada externamente — pronta para receber
-   * `hidden_columns` do tenant convertido por `visibilityFromHiddenColumns`.
+   * Externally controlled visibility — ready to receive tenant
+   * `hidden_columns` converted via `visibilityFromHiddenColumns`.
    */
   columnVisibility?: VisibilityState;
   onColumnVisibilityChange?: (visibility: VisibilityState) => void;
-  /** Visibilidade inicial quando não controlada (ex.: colunas ocultas do tenant). */
+  /** Initial visibility when uncontrolled (e.g. tenant hidden columns). */
   initialColumnVisibility?: VisibilityState;
-  /** Exibe o botão de colunas ocultáveis na toolbar (padrão: `true`). */
+  /** Shows the hideable-columns button in the toolbar (default: `true`). */
   showColumnVisibility?: boolean;
   columnsButtonLabel?: string;
 
-  // Estados
-  /** Exibe linhas de skeleton no corpo da tabela. */
+  /** Shows skeleton rows in the table body. */
   isLoading?: boolean;
-  /** Quantidade de linhas do skeleton (padrão: `5`). */
+  /** Number of skeleton rows (default: `5`). */
   loadingRowCount?: number;
-  /** Texto para leitores de tela durante o carregamento. */
+  /** Screen-reader text during loading. */
   loadingMessage?: string;
-  /** Erro de carregamento: `Error`/`ApiError` (usa `message`) ou string. */
+  /** Load error: `Error`/`ApiError` (uses `message`) or a string. */
   error?: DataTableError;
-  /** Exibe o botão "Tentar novamente" no estado de erro. */
+  /** Shows the "Try again" button in the error state. */
   onRetry?: () => void;
   retryLabel?: string;
-  /** Estado vazio customizado (substitui título/descrição/ícone padrão). */
+  /** Custom empty state (replaces the default title/description/icon). */
   emptyState?: ReactNode;
   emptyTitle?: string;
   emptyDescription?: string;
 
-  // Slots de linha
-  /** Conteúdo extra por linha (ex.: ícone/contagem de anexos). */
+  /** Extra per-row content (e.g. attachment icon/count). */
   renderRowExtra?: (row: Row<TData>) => ReactNode;
-  /** Texto acessível do cabeçalho da coluna de conteúdo extra. */
+  /** Accessible header text for the extra-content column. */
   extraColumnLabel?: string;
-  /** Ações por linha (ex.: editar/excluir). O componente não impõe ações. */
+  /** Per-row actions (e.g. edit/delete). The component imposes no actions. */
   renderRowActions?: (row: Row<TData>) => ReactNode;
   rowActionsHeader?: ReactNode;
 
-  // Toolbar e estilo
-  /** Ações extras na toolbar (ex.: botão "Novo registro"). */
+  /** Extra toolbar actions (e.g. a "New record" button). */
   toolbarActions?: ReactNode;
-  /** Filtros extras da toolbar (ex.: selects de status do módulo). */
+  /** Extra toolbar filters (e.g. module status selects). */
   toolbarFilters?: ReactNode;
   getRowClassName?: (row: Row<TData>) => string;
-  /** Densidade das células: `"comfortable"` (padrão) ou `"compact"`. */
+  /** Cell density: `"comfortable"` (default) or `"compact"`. */
   density?: DataTableDensity;
   className?: string;
   tableClassName?: string;
@@ -156,8 +149,8 @@ function applyUpdater<T>(updater: T | ((previous: T) => T), previous: T): T {
 }
 
 /**
- * Estado que aceita controle externo (valor + callback com o próximo valor) ou
- * estado interno. Converte os updaters do TanStack em valores prontos.
+ * State that accepts external control (value + callback with the next value)
+ * or internal state. Converts TanStack updaters into resolved values.
  */
 function useControllableTableState<T>(
   controlled: T | undefined,
@@ -184,71 +177,12 @@ function useControllableTableState<T>(
 }
 
 /**
- * Tabela genérica e reutilizável do WERP (TanStack Table v8).
+ * Generic, reusable WERP data table (TanStack Table v8).
  *
- * Recursos: busca textual global, ordenação por coluna, paginação client-side
- * (ou controlada/server-side), visibilidade de colunas controlável
- * externamente, estados de carregamento/vazio/erro, scroll horizontal
- * responsivo, densidade configurável e slots para ações/conteúdo extra por
- * linha e ações na toolbar — sem impor regras ou ações de negócio.
- *
- * @example
- * ```tsx
- * import type { ColumnDef } from "@tanstack/react-table";
- * import { DataTable, visibilityFromHiddenColumns } from "@/components/data-table";
- *
- * interface EmpresaRow {
- *   id: string;
- *   name: string;
- *   type: string;
- *   email: string | null;
- *   notes: string | null;
- *   attachments: number;
- * }
- *
- * const columns: ColumnDef<EmpresaRow>[] = [
- *   { accessorKey: "name", header: "Nome", meta: { label: "Nome" } },
- *   { accessorKey: "type", header: "Tipo", meta: { label: "Tipo" } },
- *   { accessorKey: "email", header: "E-mail", meta: { label: "E-mail" } },
- *   { accessorKey: "notes", header: "Observações", meta: { label: "Observações" } },
- * ];
- *
- * <DataTable
- *   columns={columns}
- *   data={empresas}
- *   caption="Empresas cadastradas"
- *   initialColumnVisibility={visibilityFromHiddenColumns(module.hidden_columns)}
- *   isLoading={isPending}
- *   error={error}
- *   onRetry={() => void refetch()}
- *   renderRowExtra={(row) => <span>{row.original.attachments} anexos</span>}
- *   renderRowActions={(row) => <Button onClick={() => edit(row.original)}>Editar</Button>}
- *   toolbarActions={<Button>Novo registro</Button>}
- * />
- *
- * // Controle externo da visibilidade (o menu de colunas atualiza o estado):
- * const [visibility, setVisibility] = useState(() =>
- *   visibilityFromHiddenColumns(module.hidden_columns),
- * );
- * <DataTable
- *   columns={columns}
- *   data={empresas}
- *   columnVisibility={visibility}
- *   onColumnVisibilityChange={setVisibility}
- * />
- *
- * // Paginação server-side (quando a API expuser paginação — WERP-019+):
- * const pageCount = Math.ceil(response.meta.total / pagination.pageSize);
- * <DataTable
- *   columns={columns}
- *   data={response.data}
- *   manualPagination
- *   pageCount={pageCount}
- *   rowCount={response.meta.total}
- *   pagination={pagination}
- *   onPaginationChange={setPagination}
- * />
- * ```
+ * Supports global search, column sorting, client-side or server-managed
+ * pagination, externally controllable column visibility, loading/empty/error
+ * states, responsive horizontal scroll, configurable density, and slots for
+ * per-row actions/extra content and toolbar actions.
  */
 export function DataTable<TData extends RowData>({
   columns,
@@ -323,8 +257,8 @@ export function DataTable<TData extends RowData>({
     initialColumnVisibility ?? EMPTY_VISIBILITY,
   );
 
-  // Colunas internas (ações/conteúdo extra) nunca podem ser ocultadas e não
-  // devem vazar para o estado controlado externamente (ex.: `hidden_columns`).
+  // Internal columns (actions/extra content) can never be hidden and must
+  // not leak into externally controlled state (e.g. `hidden_columns`).
   const handleColumnVisibilityChange = useCallback<OnChangeFn<VisibilityState>>(
     (updater) => {
       const next = applyUpdater(updater, columnVisibility);

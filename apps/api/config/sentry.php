@@ -12,12 +12,8 @@ use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /*
-|--------------------------------------------------------------------------
-| Sentry (WERP-036)
-|--------------------------------------------------------------------------
-| A integração só é ativada quando SENTRY_LARAVEL_DSN (ou SENTRY_DSN) está
-| preenchido. Sem DSN, o SDK fica inativo e nada é enviado (dev local/testes).
-| Mantenha dados pessoais desligados e filtre ruído/segredos.
+| Sentry is enabled only when SENTRY_LARAVEL_DSN (or SENTRY_DSN) is set.
+| Keep PII disabled and filter noisy errors and secrets.
 */
 
 return [
@@ -38,11 +34,11 @@ return [
         ? null
         : (float) env('SENTRY_PROFILES_SAMPLE_RATE'),
 
-    // Nunca envia IP, cookies, usuário/e-mail ou corpo sensível por padrão.
+    // Never send IP, cookies, user/email, or request body by default.
     'send_default_pii' => false,
 
-    // Erros esperados de cliente/autenticação/validação/negócio não são falhas
-    // de servidor e não devem gerar ruído no Sentry.
+    // Expected client/auth/validation/business errors are not server failures
+    // and should not create Sentry noise.
     'ignore_exceptions' => [
         AuthenticationException::class,
         AuthorizationException::class,
@@ -55,7 +51,7 @@ return [
         StorageQuotaExceededException::class,
     ],
 
-    // Remove headers/parâmetros/corpo sensíveis antes do envio.
+    // Strip sensitive headers, parameters, and body before sending.
     'before_send' => [SentryEventFilter::class, 'beforeSend'],
 
     'breadcrumbs' => [
@@ -63,7 +59,7 @@ return [
         'cache' => true,
         'livewire' => false,
         'sql_queries' => true,
-        // Bindings SQL podem conter dados de negócio; mantém desligado.
+        // SQL bindings may contain business data; keep disabled.
         'sql_bindings' => false,
         'queue_info' => true,
         'command_info' => true,
