@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['tenant_id', 'parent_id', 'name'])]
+#[Fillable(['tenant_id', 'parent_id', 'name', 'module_key'])]
 class Folder extends Model
 {
     use BelongsToTenant, HasUuids;

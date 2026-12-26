@@ -58,14 +58,14 @@ Permitir anexar arquivos diretamente no `ModuleFormDialog` (aberto pelo botão c
 
 ## Critérios de aceite
 
-- [ ] Todos os 12 módulos expõem `files_folder` no catálogo/contrato e possuem pasta raiz própria criada de forma idempotente na Central de Arquivos (ex.: `Soldadores`).
-- [ ] O modal aberto por `+ <Singular>` em qualquer módulo exibe área de drag-and-drop para arquivos do computador e permite selecionar arquivos por botão.
-- [ ] Arquivos do computador enviados no modal são armazenados na pasta do módulo e vinculados ao registro criado/editado via `file_links`, com progresso/erros e invalidação de caches/cota.
-- [ ] É possível arrastar um arquivo existente de `/arquivos` para o modal, vincular ao registro sem reenvio e movê-lo para a pasta do módulo quando necessário.
-- [ ] Cancelar a criação de um registro com arquivos pendentes não gera uploads/arquivos órfãos.
-- [ ] Erros de tipo/tamanho/cota/validação/permissão/conflito são exibidos claramente; viewer não consegue anexar/remover.
-- [ ] Testes de feature Laravel, Pint, `npm run build` e `npm run lint` passam.
-- [ ] `CONTEXT.md` atualizado.
+- [x] Todos os 12 módulos expõem `files_folder` no catálogo/contrato e possuem pasta raiz própria criada de forma idempotente na Central de Arquivos (ex.: `Soldadores`).
+- [x] O modal aberto por `+ <Singular>` em qualquer módulo exibe área de drag-and-drop para arquivos do computador e permite selecionar arquivos por botão.
+- [x] Arquivos do computador enviados no modal são armazenados na pasta do módulo e vinculados ao registro criado/editado via `file_links`, com progresso/erros e invalidação de caches/cota.
+- [x] É possível arrastar um arquivo existente de `/arquivos` para o modal, vincular ao registro sem reenvio e movê-lo para a pasta do módulo quando necessário.
+- [x] Cancelar a criação de um registro com arquivos pendentes não gera uploads/arquivos órfãos.
+- [x] Erros de tipo/tamanho/cota/validação/permissão/conflito são exibidos claramente; viewer não consegue anexar/remover.
+- [x] Testes de feature Laravel, Pint, `npm run build` e `npm run lint` passam.
+- [x] `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

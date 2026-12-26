@@ -125,6 +125,7 @@ export interface Folder {
   tenant_id: string;
   parent_id: string | null;
   name: string;
+  module_key: string | null;
   created_at: string | null;
   updated_at: string | null;
 }
@@ -251,6 +252,8 @@ export interface FolderTreeNode {
 
 export const foldersApi = {
   list: () => api.get<FolderListResponse>("/folders"),
+  ensureModuleFolder: (moduleKey: ModuleKey) =>
+    api.post<FolderResponse>("/folders/ensure-module", { module_key: moduleKey }),
   create: (payload: { name: string; parent_id?: string | null }) =>
     api.post<FolderResponse>("/folders", payload),
   update: (id: string, payload: { name?: string; parent_id?: string | null }) =>

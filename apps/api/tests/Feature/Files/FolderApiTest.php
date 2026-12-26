@@ -137,6 +137,7 @@ class FolderApiTest extends TestCase
         $this->assertSame([
             'before' => null,
             'after' => [
+                'module_key' => null,
                 'name' => 'Documentos',
                 'parent_id' => null,
             ],
@@ -285,6 +286,7 @@ class FolderApiTest extends TestCase
         $this->assertSame('delete', $audit->action->value);
         $this->assertSame([
             'before' => [
+                'module_key' => null,
                 'name' => 'Com arquivo',
                 'parent_id' => null,
             ],

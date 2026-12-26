@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { CircleAlert, Loader2 } from "lucide-react";
+import { CheckCircle2, CircleAlert, Loader2 } from "lucide-react";
 import type {
   ModuleColumnDefinition,
   ModuleColumnOption,
@@ -8,6 +8,7 @@ import type {
   ModuleKey,
 } from "@werp/shared-types";
 
+import { ModuleAttachmentsSection } from "@/components/files/ModuleAttachmentsSection";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,7 +20,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { isRetryableAttachment, useModuleAttachments } from "@/hooks/useModuleAttachments";
 import { ApiError } from "@/lib/api";
+import type { ModuleRecord } from "@/lib/module-endpoints";
 import { cn } from "@/lib/utils";
 
 import { ReferenceSelect } from "./ReferenceSelect";
@@ -50,6 +53,10 @@ export interface ModuleFormDialogProps {
 
   /** `create` (default) or `edit`, used in default titles/labels. */
   mode?: ModuleFormMode;
+  /** Record id in edit mode; required to list/remove its file links. */
+  recordId?: string | null;
+  /** Whether the current role can attach/remove files (viewer is read-only). */
+  canWrite?: boolean;
   /** Initial values for editing (e.g. a record loaded from the API). */
   initialValues?: ModuleFormInitialValues;
   /**
@@ -65,8 +72,9 @@ export interface ModuleFormDialogProps {
    * number, `boolean` as boolean, empty values as `null`). If it returns a
    * promise, the dialog stays open until it resolves and closes on success; on
    * rejection, the error is shown at the top (or use the `error` prop).
+   * Create mode returns the created record so attachments can be linked to it.
    */
-  onSubmit: (payload: ModuleFormPayload) => void | Promise<void>;
+  onSubmit: (payload: ModuleFormPayload) => void | ModuleRecord | Promise<void | ModuleRecord>;
   /** External submitting state (e.g. `mutation.isPending`). */
   isSubmitting?: boolean;
   /**
@@ -103,6 +111,8 @@ export function ModuleFormDialog({
   module,
   hiddenColumns = NO_HIDDEN_COLUMNS,
   mode = "create",
+  recordId = null,
+  canWrite = true,
   initialValues = NO_INITIAL_VALUES,
   referenceOptions,
   onSubmit,
@@ -116,8 +126,16 @@ export function ModuleFormDialog({
 }: ModuleFormDialogProps) {
   const formId = useId();
   const [localError, setLocalError] = useState<string | Error | null>(null);
+  const [createdRecord, setCreatedRecord] = useState<ModuleRecord | null>(null);
   const wasOpen = useRef(open);
   const lastServerErrorSignature = useRef<string | null>(null);
+
+  const attachments = useModuleAttachments({
+    moduleKey: module.key,
+    recordId: mode === "edit" ? recordId : null,
+    canWrite,
+  });
+  const { reset: resetAttachments } = attachments;
 
   const visibleColumns = useMemo(
     () => visibleFormColumns(module.columns, hiddenColumns),
@@ -147,17 +165,40 @@ export function ModuleFormDialog({
   const activeError = error ?? localError;
   const apiError = activeError instanceof ApiError ? activeError : null;
   const validationError = apiError?.isValidationError ? apiError : null;
-  const pending = isSubmitting || isFormSubmitting;
+  const pending = isSubmitting || isFormSubmitting || attachments.busy;
 
-  // Reset the form whenever the dialog reopens (react-hook-form state survives
-  // closing because the component stays mounted).
+  // Reset the form/attachments whenever the dialog opens or closes
+  // (react-hook-form and attachment state survive closing because the
+  // component stays mounted).
   useEffect(() => {
     if (open && !wasOpen.current) {
       reset(formValuesFromInitialValues(visibleColumns, initialValues));
       setLocalError(null);
+      setCreatedRecord(null);
+      resetAttachments();
+    } else if (!open && wasOpen.current) {
+      setCreatedRecord(null);
+      resetAttachments();
     }
     wasOpen.current = open;
-  }, [open, reset, visibleColumns, initialValues]);
+  }, [open, reset, visibleColumns, initialValues, resetAttachments]);
+
+  // Dropping files outside the drop zone must never navigate away/open the file.
+  useEffect(() => {
+    if (!open) return;
+
+    const preventFileDrop = (event: DragEvent) => {
+      event.preventDefault();
+    };
+
+    window.addEventListener("dragover", preventFileDrop);
+    window.addEventListener("drop", preventFileDrop);
+
+    return () => {
+      window.removeEventListener("dragover", preventFileDrop);
+      window.removeEventListener("drop", preventFileDrop);
+    };
+  }, [open]);
 
   // Map Laravel `422` (`ApiError.details`) to visible fields.
   useEffect(() => {
@@ -211,14 +252,30 @@ export function ModuleFormDialog({
       : errorMessage
     : null;
 
+  function closeAfterSave() {
+    reset();
+    setLocalError(null);
+    setCreatedRecord(null);
+    resetAttachments();
+    onOpenChange(false);
+  }
+
   function requestClose() {
     if (pending) return;
 
-    if (isDirty && typeof window !== "undefined" && !window.confirm(confirmDiscardMessage)) {
+    if (
+      !createdRecord &&
+      isDirty &&
+      typeof window !== "undefined" &&
+      !window.confirm(confirmDiscardMessage)
+    ) {
       return;
     }
 
     reset();
+    setLocalError(null);
+    setCreatedRecord(null);
+    resetAttachments();
     onOpenChange(false);
   }
 
@@ -231,18 +288,45 @@ export function ModuleFormDialog({
     requestClose();
   }
 
+  async function handleRetryAttachments() {
+    if (!createdRecord || pending) return;
+
+    setLocalError(null);
+    try {
+      const allDone = await attachments.commitCreate(createdRecord.id);
+      if (allDone) closeAfterSave();
+    } catch (caught) {
+      setLocalError(caught instanceof Error ? caught : "Não foi possível anexar os arquivos.");
+    }
+  }
+
   const submit = handleSubmit(async (values) => {
     setLocalError(null);
     lastServerErrorSignature.current = null;
 
     try {
-      await onSubmit(buildModuleFormPayload(visibleColumns, values));
-      reset();
-      onOpenChange(false);
+      let record = createdRecord;
+
+      if (!record) {
+        const created = await onSubmit(buildModuleFormPayload(visibleColumns, values));
+        if (mode === "create" && created) record = created;
+      }
+
+      if (mode === "create" && record && attachments.items.length > 0) {
+        setCreatedRecord(record);
+        const allDone = await attachments.commitCreate(record.id);
+        if (!allDone) return;
+      }
+
+      closeAfterSave();
     } catch (caught) {
       setLocalError(caught instanceof Error ? caught : "Não foi possível salvar o registro.");
     }
   });
+
+  const hasRetryableFailed = attachments.items.some(
+    (item) => item.status === "error" && isRetryableAttachment(item),
+  );
 
   function clearServerError(columnKey: string) {
     const fieldError = errors[columnKey];
@@ -444,7 +528,11 @@ export function ModuleFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent
+        className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => event.preventDefault()}
+      >
         <DialogHeader>
           <DialogTitle>{dialogTitle}</DialogTitle>
           <DialogDescription>{dialogDescription}</DialogDescription>
@@ -470,26 +558,84 @@ export function ModuleFormDialog({
             </div>
           )}
 
-          {visibleColumns.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2">{visibleColumns.map(renderField)}</div>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Nenhum campo disponível: todas as colunas deste módulo estão ocultas na configuração
-              do tenant.
-            </p>
+          {createdRecord && (
+            <div
+              role="status"
+              className="flex items-start gap-2 rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-sm text-success"
+            >
+              <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <p>
+                {attachments.items.length > 0
+                  ? "Registro criado com sucesso. Conclua os anexos pendentes abaixo."
+                  : "Registro criado com sucesso."}
+              </p>
+            </div>
           )}
 
+          {!createdRecord &&
+            (visibleColumns.length > 0 ? (
+              <div className="grid gap-4 sm:grid-cols-2">{visibleColumns.map(renderField)}</div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Nenhum campo disponível: todas as colunas deste módulo estão ocultas na configuração
+                do tenant.
+              </p>
+            ))}
+
+          <ModuleAttachmentsSection
+            module={module}
+            mode={mode}
+            recordId={mode === "edit" ? recordId : null}
+            createdRecordId={createdRecord?.id ?? null}
+            canWrite={canWrite}
+            allowAdd={createdRecord === null}
+            attachments={attachments}
+          />
+
           <DialogFooter>
-            {isDirty && (
-              <span className="mr-auto text-xs text-muted-foreground">Alterações não salvas</span>
+            {createdRecord ? (
+              <>
+                <span className="mr-auto text-xs text-muted-foreground">
+                  {attachments.items.length === 0
+                    ? "Registro criado com sucesso."
+                    : hasRetryableFailed
+                      ? "Registro criado. Reenvie ou remova os anexos com falha."
+                      : "Registro criado. Remova os arquivos inválidos ou conclua."}
+                </span>
+                <Button type="button" variant="outline" onClick={requestClose} disabled={pending}>
+                  Fechar
+                </Button>
+                {hasRetryableFailed ? (
+                  <Button
+                    type="button"
+                    onClick={() => void handleRetryAttachments()}
+                    disabled={pending}
+                  >
+                    {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
+                    {pending ? "Anexando..." : "Tentar anexar novamente"}
+                  </Button>
+                ) : (
+                  <Button type="button" onClick={requestClose} disabled={pending}>
+                    Concluir
+                  </Button>
+                )}
+              </>
+            ) : (
+              <>
+                {isDirty && (
+                  <span className="mr-auto text-xs text-muted-foreground">
+                    Alterações não salvas
+                  </span>
+                )}
+                <Button type="button" variant="outline" onClick={requestClose} disabled={pending}>
+                  {cancelLabel}
+                </Button>
+                <Button type="submit" disabled={pending}>
+                  {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
+                  {pending ? "Salvando..." : submitLabel}
+                </Button>
+              </>
             )}
-            <Button type="button" variant="outline" onClick={requestClose} disabled={pending}>
-              {cancelLabel}
-            </Button>
-            <Button type="submit" disabled={pending}>
-              {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
-              {pending ? "Salvando..." : submitLabel}
-            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

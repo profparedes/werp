@@ -59,6 +59,7 @@ class ModuleSettingsTest extends TestCase
                         'description',
                         'icon',
                         'api_endpoint',
+                        'files_folder',
                         'sortable_columns',
                         'filterable_columns',
                         'columns' => [

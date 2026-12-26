@@ -16,6 +16,7 @@ final class FolderResource extends DomainResource
         return [
             'parent_id' => $this->parent_id !== null ? (string) $this->parent_id : null,
             'name' => $this->name,
+            'module_key' => $this->module_key,
         ];
     }
 }

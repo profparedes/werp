@@ -297,12 +297,15 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
     remove.reset();
   }
 
-  async function handleFormSubmit(payload: ModuleFormPayload) {
+  async function handleFormSubmit(payload: ModuleFormPayload): Promise<ModuleRecord | void> {
     if (!formState) return;
+
+    let createdRecord: ModuleRecord | undefined;
 
     if (formState.mode === "create") {
       create.reset();
-      await create.mutateAsync(payload);
+      const response = await create.mutateAsync(payload);
+      createdRecord = response.data;
     } else {
       update.reset();
       await update.mutateAsync({ id: formState.record.id, payload });
@@ -312,6 +315,8 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
       type: "success",
       message: `Registro de ${module.singular_label.toLowerCase()} salvo com sucesso.`,
     });
+
+    return createdRecord;
   }
 
   async function handleDeleteConfirm() {
@@ -551,6 +556,8 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
         module={module}
         hiddenColumns={module.hidden_columns}
         mode={formState?.mode ?? "create"}
+        recordId={formState?.mode === "edit" ? formState.record.id : null}
+        canWrite={writable}
         initialValues={formInitialValues}
         onSubmit={handleFormSubmit}
         isSubmitting={create.isPending || update.isPending}

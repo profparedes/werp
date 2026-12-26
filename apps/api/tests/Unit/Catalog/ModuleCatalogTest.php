@@ -203,6 +203,37 @@ class ModuleCatalogTest extends TestCase
         }
     }
 
+    public function test_files_folder_matches_expected_root_folder_per_module(): void
+    {
+        $catalog = new ModuleCatalog;
+
+        $this->assertSame([
+            'companies' => 'Empresas',
+            'projects' => 'Projetos',
+            'welders' => 'Soldadores',
+            'rqs' => 'RQS',
+            'inspectors' => 'Inspetores',
+            'equipments' => 'Equipamentos',
+            'consumables' => 'Consumíveis',
+            'rqps' => 'RQPS',
+            'eps' => 'EPS',
+            'ieis' => 'IEIS',
+            'joints' => 'Juntas',
+            'inspections' => 'Inspeções',
+        ], array_column(array_map(
+            static fn ($module): array => [
+                'key' => $module->key->value,
+                'folder' => $module->filesFolder,
+            ],
+            $catalog->all(),
+        ), 'folder', 'key'));
+
+        foreach ($catalog->all() as $module) {
+            $this->assertNotSame('', trim($module->filesFolder), $module->key->value);
+            $this->assertSame($module->filesFolder, $module->toArray()['files_folder'], $module->key->value);
+        }
+    }
+
     public function test_serialized_contract_contains_all_expected_fields(): void
     {
         $catalog = new ModuleCatalog;
@@ -216,6 +247,7 @@ class ModuleCatalogTest extends TestCase
                 'description',
                 'icon',
                 'api_endpoint',
+                'files_folder',
                 'sortable_columns',
                 'filterable_columns',
                 'columns',
@@ -225,6 +257,7 @@ class ModuleCatalogTest extends TestCase
 
         $this->assertSame('Empresa', $payload['singular_label']);
         $this->assertSame('companies', $payload['api_endpoint']);
+        $this->assertSame('Empresas', $payload['files_folder']);
         $this->assertContains('name', $payload['sortable_columns']);
         $this->assertSame(['type'], $payload['filterable_columns']);
 

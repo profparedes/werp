@@ -6,12 +6,15 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\AuditAction;
 use App\Exceptions\ConflictException;
+use App\Http\Requests\Folder\EnsureModuleFolderRequest;
 use App\Http\Requests\Folder\StoreFolderRequest;
 use App\Http\Requests\Folder\UpdateFolderRequest;
 use App\Http\Resources\FolderResource;
 use App\Models\Folder;
 use App\Models\StoredFile;
+use App\Support\Catalog\ModuleCatalog;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -70,6 +73,90 @@ final class FolderController extends BaseCrudController
         ]);
     }
 
+    public function ensureModule(EnsureModuleFolderRequest $request, ModuleCatalog $catalog): JsonResponse
+    {
+        $this->ensureTenantContext();
+        Gate::authorize('create', Folder::class);
+
+        /** @var array{module_key: string} $data */
+        $data = $request->validated();
+        $moduleKey = (string) $data['module_key'];
+        $folderName = $catalog->get($moduleKey)->filesFolder;
+
+        try {
+            [$folder, $created] = DB::transaction(function () use ($moduleKey, $folderName): array {
+                /** @var Folder|null $existing */
+                $existing = Folder::query()
+                    ->where('module_key', $moduleKey)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($existing instanceof Folder) {
+                    if ($existing->name === $folderName) {
+                        return [$existing, false];
+                    }
+
+                    $before = $this->snapshot($existing);
+                    $existing->fill(['name' => $folderName]);
+                    $existing->save();
+                    $existing->refresh();
+
+                    $this->auditService->record(
+                        'folders',
+                        (string) $existing->getKey(),
+                        AuditAction::Update,
+                        [
+                            'before' => ['name' => $before['name'] ?? null],
+                            'after' => ['name' => $existing->name],
+                        ],
+                    );
+
+                    return [$existing, false];
+                }
+
+                /** @var Folder $folder */
+                $folder = new Folder;
+                $folder->fill([
+                    'parent_id' => null,
+                    'name' => $folderName,
+                    'module_key' => $moduleKey,
+                ]);
+                $folder->save();
+                $folder->refresh();
+
+                $this->auditService->record(
+                    'folders',
+                    (string) $folder->getKey(),
+                    AuditAction::Create,
+                    [
+                        'before' => null,
+                        'after' => $this->snapshot($folder),
+                    ],
+                );
+
+                return [$folder, true];
+            });
+        } catch (QueryException $exception) {
+            // A concurrent request may have created the module folder between
+            // the lookup and insert; the partial unique index resolves the race.
+            $folder = Folder::query()
+                ->where('module_key', $moduleKey)
+                ->first();
+
+            if ($folder instanceof Folder) {
+                return response()->json([
+                    'data' => FolderResource::make($folder)->resolve($request),
+                ]);
+            }
+
+            $this->rethrowAsConflict($exception);
+        }
+
+        return response()->json([
+            'data' => FolderResource::make($folder)->resolve($request),
+        ], $created ? 201 : 200);
+    }
+
     public function destroy(string $id): JsonResponse
     {
         if ($this->tenantContext->id() === null) {
@@ -116,6 +203,36 @@ final class FolderController extends BaseCrudController
         });
 
         return response()->json(['data' => null]);
+    }
+
+    private function ensureTenantContext(): void
+    {
+        if ($this->tenantContext->id() === null) {
+            throw new \LogicException('TenantContext não definido para operação de CRUD.');
+        }
+    }
+
+    private function rethrowAsConflict(QueryException $exception): never
+    {
+        $sqlState = is_array($exception->errorInfo) && isset($exception->errorInfo[0])
+            ? (string) $exception->errorInfo[0]
+            : (string) $exception->getCode();
+        $driverMessage = $exception->getMessage();
+
+        if ($sqlState === '23505' || str_contains($driverMessage, 'UNIQUE constraint failed')) {
+            throw new ConflictException('Já existe uma pasta com este nome ou vinculada a este módulo.');
+        }
+
+        if (
+            str_starts_with($sqlState, '23')
+            || str_contains($driverMessage, 'FOREIGN KEY constraint failed')
+            || str_contains($driverMessage, 'CHECK constraint failed')
+            || str_contains($driverMessage, 'NOT NULL constraint failed')
+        ) {
+            throw new ConflictException('Operação viola uma restrição de integridade dos dados.');
+        }
+
+        throw $exception;
     }
 
     /**

@@ -136,6 +136,7 @@ final class ModuleCatalog
                 description: 'Clientes, fornecedores e parceiros.',
                 icon: 'building-2',
                 apiEndpoint: 'companies',
+                filesFolder: 'Empresas',
                 sortableColumns: ['name', 'type', 'document', 'created_at', 'updated_at'],
                 filterableColumns: ['type'],
                 columns: [
@@ -160,6 +161,7 @@ final class ModuleCatalog
                 description: 'Obras, contratos e escopos para geração de Data Book.',
                 icon: 'folder-kanban',
                 apiEndpoint: 'projects',
+                filesFolder: 'Projetos',
                 sortableColumns: ['code', 'name', 'status', 'start_date', 'end_date', 'created_at', 'updated_at'],
                 filterableColumns: ['status', 'company_id'],
                 columns: [
@@ -186,6 +188,7 @@ final class ModuleCatalog
                 description: 'Cadastro base de soldadores e identificação por sinete.',
                 icon: 'hard-hat',
                 apiEndpoint: 'welders',
+                filesFolder: 'Soldadores',
                 sortableColumns: ['name', 'sinete', 'registration_code', 'status', 'created_at', 'updated_at'],
                 filterableColumns: ['status'],
                 columns: [
@@ -207,6 +210,7 @@ final class ModuleCatalog
                 description: 'Registro de Qualificação de Soldadores.',
                 icon: 'award',
                 apiEndpoint: 'rqs',
+                filesFolder: 'RQS',
                 sortableColumns: ['welder_id', 'code', 'process', 'standard', 'position', 'issue_date', 'expiration_date', 'status', 'created_at', 'updated_at'],
                 filterableColumns: ['welder_id', 'status', 'process', 'standard', 'position'],
                 columns: [
@@ -234,6 +238,7 @@ final class ModuleCatalog
                 description: 'Cadastro de inspetores, certificação e validade.',
                 icon: 'search-check',
                 apiEndpoint: 'inspectors',
+                filesFolder: 'Inspetores',
                 sortableColumns: ['name', 'certification_level', 'modality', 'registration_code', 'expiration_date', 'status', 'created_at', 'updated_at'],
                 filterableColumns: ['status', 'certification_level', 'modality'],
                 columns: [
@@ -257,6 +262,7 @@ final class ModuleCatalog
                 description: 'Máquinas de solda, estufas e instrumentos com controle de calibração.',
                 icon: 'wrench',
                 apiEndpoint: 'equipments',
+                filesFolder: 'Equipamentos',
                 sortableColumns: ['name', 'type', 'serial_number', 'manufacturer', 'model', 'last_calibration_date', 'calibration_expiration_date', 'status', 'created_at', 'updated_at'],
                 filterableColumns: ['status', 'type'],
                 columns: [
@@ -287,6 +293,7 @@ final class ModuleCatalog
                 description: 'Eletrodos, arames e gases com classificação AWS, lote e certificado.',
                 icon: 'package',
                 apiEndpoint: 'consumables',
+                filesFolder: 'Consumíveis',
                 sortableColumns: ['name', 'type', 'aws_classification', 'batch_number', 'certificate_number', 'expiration_date', 'status', 'created_at', 'updated_at'],
                 filterableColumns: ['status', 'type'],
                 columns: [
@@ -316,6 +323,7 @@ final class ModuleCatalog
                 description: 'Registro da Qualificação de Procedimento de Soldagem.',
                 icon: 'file-text',
                 apiEndpoint: 'rqps',
+                filesFolder: 'RQPS',
                 sortableColumns: ['code', 'title', 'process', 'standard', 'revision', 'issue_date', 'expiration_date', 'status', 'created_at', 'updated_at'],
                 filterableColumns: ['status', 'process', 'standard'],
                 columns: [
@@ -338,6 +346,7 @@ final class ModuleCatalog
                 description: 'Especificação de Procedimento de Soldagem vinculada à RQPS.',
                 icon: 'file-cog',
                 apiEndpoint: 'eps',
+                filesFolder: 'EPS',
                 sortableColumns: ['rqps_id', 'code', 'revision', 'process', 'status', 'created_at', 'updated_at'],
                 filterableColumns: ['rqps_id', 'status', 'process'],
                 columns: [
@@ -358,6 +367,7 @@ final class ModuleCatalog
                 description: 'Instrução de Execução e Inspeção de Soldagem vinculada à EPS e ao projeto.',
                 icon: 'file-check',
                 apiEndpoint: 'ieis',
+                filesFolder: 'IEIS',
                 sortableColumns: ['eps_id', 'project_id', 'code', 'revision', 'status', 'created_at', 'updated_at'],
                 filterableColumns: ['eps_id', 'project_id', 'status'],
                 columns: [
@@ -377,6 +387,7 @@ final class ModuleCatalog
                 description: 'Rastreabilidade da junta: projeto, soldador, EPS, consumível e equipamento.',
                 icon: 'git-branch',
                 apiEndpoint: 'joints',
+                filesFolder: 'Juntas',
                 sortableColumns: ['project_id', 'welder_id', 'eps_id', 'code', 'joint_type', 'position', 'weld_date', 'inspection_date', 'status', 'created_at', 'updated_at'],
                 filterableColumns: ['project_id', 'welder_id', 'eps_id', 'status'],
                 columns: [
@@ -412,6 +423,7 @@ final class ModuleCatalog
                 description: 'Laudos de ensaios não destrutivos vinculados à junta e ao inspetor.',
                 icon: 'clipboard-check',
                 apiEndpoint: 'inspections',
+                filesFolder: 'Inspeções',
                 sortableColumns: ['joint_id', 'inspector_id', 'type', 'code', 'inspection_date', 'result', 'created_at', 'updated_at'],
                 filterableColumns: ['joint_id', 'inspector_id', 'type', 'result'],
                 columns: [

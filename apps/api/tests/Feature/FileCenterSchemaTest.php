@@ -190,6 +190,36 @@ class FileCenterSchemaTest extends TestCase
         }
     }
 
+    public function test_folder_module_key_is_unique_per_tenant_but_shared_across_tenants(): void
+    {
+        $tenantA = Tenant::factory()->create();
+        $tenantB = Tenant::factory()->create();
+
+        $folderA = Folder::create([
+            'tenant_id' => $tenantA->id,
+            'name' => 'Soldadores',
+            'module_key' => 'welders',
+        ]);
+        $folderB = Folder::create([
+            'tenant_id' => $tenantB->id,
+            'name' => 'Soldadores',
+            'module_key' => 'welders',
+        ]);
+
+        $this->assertTrue($folderA->exists);
+        $this->assertTrue($folderB->exists);
+        $this->assertSame('welders', $folderA->refresh()->module_key);
+
+        $this->assertQueryException(
+            fn () => Folder::create([
+                'tenant_id' => $tenantA->id,
+                'name' => 'Outra pasta de soldadores',
+                'module_key' => 'welders',
+            ]),
+            'Era esperada uma violação do índice único parcial de module_key por tenant.'
+        );
+    }
+
     public function test_storage_key_and_file_link_uniqueness_constraints(): void
     {
         $tenant = Tenant::factory()->create();
@@ -287,7 +317,7 @@ class FileCenterSchemaTest extends TestCase
     public function test_file_center_tables_have_expected_columns(): void
     {
         $expected = [
-            'folders' => ['id', 'tenant_id', 'parent_id', 'name', 'created_at', 'updated_at'],
+            'folders' => ['id', 'tenant_id', 'parent_id', 'name', 'created_at', 'updated_at', 'module_key'],
             'files' => ['id', 'tenant_id', 'folder_id', 'name', 'storage_key', 'mime_type', 'size_bytes', 'deleted_at', 'uploaded_by', 'created_at', 'updated_at'],
             'file_links' => ['id', 'tenant_id', 'file_id', 'entity_type', 'entity_id', 'created_at'],
         ];

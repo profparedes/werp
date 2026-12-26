@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useState, type DragEvent } from "react";
 import {
   CheckCircle2,
   ChevronLeft,
@@ -28,6 +28,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useFileList, useFileMutations, useFolderMutations, useFolders } from "@/hooks/useFiles";
+import { serializeWerpFileDragPayload, WERP_FILE_DRAG_MIME } from "@/lib/file-drag";
 import {
   describeFileError,
   fileTypeLabel,
@@ -215,6 +216,25 @@ export function FilesPage() {
   function handleDetailsDelete(file: StoredFileItem) {
     setDetailsFile(null);
     openDeleteFile(file);
+  }
+
+  function handleFileDragStart(event: DragEvent<HTMLTableRowElement>, file: StoredFileItem) {
+    if (!canWrite || !event.dataTransfer) {
+      event.preventDefault();
+      return;
+    }
+
+    event.dataTransfer.effectAllowed = "copy";
+    event.dataTransfer.setData(
+      WERP_FILE_DRAG_MIME,
+      serializeWerpFileDragPayload({
+        fileId: file.id,
+        name: file.name,
+        mimeType: file.mime_type,
+        sizeBytes: file.size_bytes,
+        folderId: file.folder_id,
+      }),
+    );
   }
 
   return (
@@ -483,7 +503,16 @@ export function FilesPage() {
                     </thead>
                     <tbody className="divide-y">
                       {files.map((file) => (
-                        <tr key={file.id} className="transition-colors hover:bg-muted/30">
+                        <tr
+                          key={file.id}
+                          draggable={canWrite}
+                          onDragStart={(event) => handleFileDragStart(event, file)}
+                          data-werp-file-id={file.id}
+                          className={cn(
+                            "transition-colors hover:bg-muted/30",
+                            canWrite && "cursor-grab active:cursor-grabbing",
+                          )}
+                        >
                           <td className="max-w-[280px] px-4 py-2.5 sm:px-5">
                             <button
                               type="button"

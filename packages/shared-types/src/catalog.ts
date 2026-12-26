@@ -68,6 +68,8 @@ export interface ModuleDefinition {
   icon: string;
   /** Module REST segment in the Laravel API (e.g., `companies` → `/api/companies`). */
   api_endpoint: string;
+  /** Root folder name owned by this module in the File Center (e.g., `Soldadores`). */
+  files_folder: string;
   /** Columns accepted in `?sort=` (API allowlist; may include timestamps). */
   sortable_columns: string[];
   /** Exact-filter query params supported by the API (column keys). */

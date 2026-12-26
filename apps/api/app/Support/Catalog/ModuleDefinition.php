@@ -23,6 +23,7 @@ final readonly class ModuleDefinition
         public string $description,
         public string $icon,
         public string $apiEndpoint,
+        public string $filesFolder,
         public array $columns,
         public array $sortableColumns = [],
         public array $filterableColumns = [],
@@ -30,6 +31,12 @@ final readonly class ModuleDefinition
         if ($this->columns === []) {
             throw new InvalidArgumentException(
                 sprintf('O módulo "%s" precisa de ao menos uma coluna.', $this->key->value)
+            );
+        }
+
+        if (trim($this->filesFolder) === '') {
+            throw new InvalidArgumentException(
+                sprintf('O módulo "%s" precisa de uma pasta de arquivos.', $this->key->value)
             );
         }
 
@@ -106,6 +113,7 @@ final readonly class ModuleDefinition
      *     description: string,
      *     icon: string,
      *     api_endpoint: string,
+     *     files_folder: string,
      *     sortable_columns: list<string>,
      *     filterable_columns: list<string>,
      *     columns: list<array<string, mixed>>
@@ -120,6 +128,7 @@ final readonly class ModuleDefinition
             'description' => $this->description,
             'icon' => $this->icon,
             'api_endpoint' => $this->apiEndpoint,
+            'files_folder' => $this->filesFolder,
             'sortable_columns' => array_values($this->sortableColumns),
             'filterable_columns' => array_values($this->filterableColumns),
             'columns' => array_map(

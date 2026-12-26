@@ -55,6 +55,8 @@ Route::middleware([EstablishTenantContext::class, 'auth:sanctum', ResolveTenant:
 
         Route::prefix('folders')->group(function (): void {
             Route::get('/', [FolderController::class, 'index'])->name('api.folders.index');
+            Route::post('/ensure-module', [FolderController::class, 'ensureModule'])
+                ->name('api.folders.ensure-module');
             Route::post('/', [FolderController::class, 'store'])->name('api.folders.store');
             Route::patch('/{id}', [FolderController::class, 'update'])->name('api.folders.update');
             Route::delete('/{id}', [FolderController::class, 'destroy'])->name('api.folders.destroy');
