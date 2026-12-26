@@ -71,7 +71,36 @@ Tickets pequenos e sequenciais, pensados para serem executados em solicitações
 | [WERP-036](./WERP-036-deploy-ci-observabilidade.md) | Deploy, CI/CD e observabilidade (Laravel + Vercel + Render) | 001, 010, 018, 028, 030 |
 | [WERP-037](./WERP-037-polimento-demo-smoke.md) | Polimento final da demo e smoke test | 032, 033, 034, 035, 036, 038 |
 
-## Sugestão de execução paralela
+### Fase 5 — Pós-MVP: Operacional, RQS e Juntas
+
+| Ticket | Título | Depende de |
+| --- | --- | --- |
+| [WERP-039](./WERP-039-schema-operacional-rqs-juntas.md) | Schema aditivo: Operacional, identidade do soldador na RQS e vínculo da Junta com RQS | 038 |
+| [WERP-040](./WERP-040-rqs-juntas-identidade-soldador.md) | Backend: RQS como cadastro de soldadores e Juntas vinculadas à RQS | 039 |
+| [WERP-041](./WERP-041-operacional-api-remocao-soldadores.md) | Backend: módulo Operacional, substituição de Soldadores e limpeza do legado | 040 |
+| [WERP-042](./WERP-042-frontend-operacional-rqs-juntas.md) | Front-end: contrato, rótulos e fluxos de Operacional, RQS e Juntas | 041 |
+
+### Fase 6 — Pós-MVP: Modal de detalhes
+
+| Ticket | Título | Depende de |
+| --- | --- | --- |
+| [WERP-043](./WERP-043-modal-detalhes-registro.md) | Modal reutilizável de detalhes do registro e abertura por referências | 042 |
+| [WERP-044](./WERP-044-modal-detalhes-outras-navegacoes.md) | Modal de detalhes no Dashboard e na Central de Arquivos | 043 |
+
+### Fase 7 — Pós-MVP: Timeline
+
+| Ticket | Título | Depende de |
+| --- | --- | --- |
+| [WERP-045](./WERP-045-api-timeline.md) | API autenticada da Timeline de prazos | 044 |
+| [WERP-046](./WERP-046-pagina-timeline.md) | Página Timeline no menu, abaixo do Dashboard | 045 |
+
+## Sequência pós-MVP
+
+As fases 5–7 são **estritamente sequenciais**: cada ticket depende do anterior e deve ser executado em uma solicitação separada, na ordem `WERP-039 → WERP-040 → WERP-041 → WERP-042 → WERP-043 → WERP-044 → WERP-045 → WERP-046`. Nenhum ticket antecipa o escopo do seguinte.
+
+## Sugestão de execução paralela (MVP)
+
+> A sugestão abaixo vale apenas para o planejamento original do MVP (WERP-001 a WERP-038). Os tickets pós-MVP (WERP-039 a WERP-046) devem ser executados em sequência, conforme a seção anterior.
 
 - **Trilha banco/Laravel:** 001 → 002 → 003 → 004 → 005 → 006 → 007 → 019 → 015–018 → 020–023.
 - **Trilha front-end:** 008 → 009 → 010 → 013 → 014 (podem avançar em paralelo usando mocks até 011/024).
