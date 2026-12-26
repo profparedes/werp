@@ -40,12 +40,12 @@ Validar o fluxo completo Laravel + React de ponta a ponta com dados de demonstra
 
 ## Critérios de aceite
 
-- [ ] Roteiro de smoke test executado e resultados registrados no `CONTEXT.md`.
-- [ ] Bugs críticos encontrados no fluxo demo corrigidos (ou documentados com justificativa/plano).
-- [ ] Roteiro de demonstração documentado passo a passo.
-- [ ] Limitações conhecidas do MVP listadas claramente.
-- [ ] Testes Laravel, Pint, build e lint do front passam (ou pendências justificadas).
-- [ ] `CONTEXT.md` atualizado.
+- [x] Roteiro de smoke test executado e resultados registrados no `CONTEXT.md` (111/111 checks de API em SQLite descartável + disk `local`; comando de alertas manual com 6 alertas e auditoria).
+- [x] Bugs críticos encontrados no fluxo demo corrigidos (ou documentados com justificativa/plano) — textos pt-BR sem "tenant", status Ativo/Inativo, mensagem de cota unificada, Dashboard coerente com módulos desativados; itens maiores registrados em Limitações/Issues no `CONTEXT.md`.
+- [x] Roteiro de demonstração documentado passo a passo.
+- [x] Limitações conhecidas do MVP listadas claramente.
+- [x] Testes Laravel, Pint, build e lint do front passam (ou pendências justificadas) — `php artisan test` 314 testes (309 pass, 5 skip PostgreSQL), Pint PASS, `npm run build` PASS, `npm run lint` PASS, Prettier PASS.
+- [x] `CONTEXT.md` atualizado (estado, roteiro, smoke, limitações, issues, próximos passos, histórico e próximo passo).
 
 ## Arquivos/áreas esperadas
 

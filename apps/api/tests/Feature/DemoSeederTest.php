@@ -206,6 +206,28 @@ class DemoSeederTest extends TestCase
         );
     }
 
+    public function test_demo_seed_uses_only_fictitious_contact_data(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $emails = User::query()->pluck('email')
+            ->merge(Company::query()->whereNotNull('email')->pluck('email'));
+
+        $this->assertNotEmpty($emails);
+        foreach ($emails as $email) {
+            $this->assertStringEndsWith('.example', strtolower((string) $email), "E-mail demo não usa domínio reservado: {$email}");
+        }
+
+        $documents = Company::query()->whereNotNull('document')->pluck('document');
+        $this->assertCount(5, $documents);
+        foreach ($documents as $document) {
+            $this->assertMatchesRegularExpression('/^\d{2}\.\d{3}\.\d{3}\/0001-\d{2}$/', (string) $document);
+        }
+
+        $tenantCnpj = Tenant::query()->findOrFail(DemoTenantSeeder::TENANT_ID)->cnpj;
+        $this->assertMatchesRegularExpression('/^\d{2}\.\d{3}\.\d{3}\/0001-\d{2}$/', (string) $tenantCnpj);
+    }
+
     public function test_demo_seeder_is_idempotent(): void
     {
         $this->seed(DatabaseSeeder::class);

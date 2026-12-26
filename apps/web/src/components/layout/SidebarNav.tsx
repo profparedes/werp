@@ -142,7 +142,7 @@ function ModulesError({ collapsed, retrying, onRetry }: ModulesErrorProps) {
         Módulos indisponíveis
       </p>
       <p className="text-xs text-sidebar-foreground/70">
-        Não foi possível carregar os módulos do tenant.
+        Não foi possível carregar os módulos da empresa.
       </p>
       <Button
         type="button"
@@ -238,7 +238,7 @@ export function SidebarNav({
             />
           ) : modules.length === 0 ? (
             <p className={cn("px-3 text-xs text-sidebar-foreground/60", collapsed && "sr-only")}>
-              Nenhum módulo habilitado.
+              Nenhum módulo ativo.
             </p>
           ) : (
             modules.map((module) => (

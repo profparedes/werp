@@ -6,6 +6,7 @@ import { Link, useParams } from "react-router";
 import { ModuleWorkspace } from "@/components/modules/ModuleWorkspace";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useModuleSettings } from "@/hooks/useModuleSettings";
 import { ApiError } from "@/lib/api";
 import { canWriteModule } from "@/lib/permissions";
@@ -83,6 +84,15 @@ export function ModulePage() {
     refetch,
   } = useModuleSettings();
   const module = moduleKey ? modules.find((item) => item.key === moduleKey) : undefined;
+  useDocumentTitle(
+    isPending
+      ? null
+      : !module
+        ? "Módulo não encontrado"
+        : !module.is_enabled
+          ? `${module.label} (desativado)`
+          : module.label,
+  );
 
   if (isPending) {
     return <ModulePageSkeleton />;
@@ -132,7 +142,7 @@ export function ModulePage() {
       <ModulePageState
         icon={PowerOff}
         title={`${module.label} está desativado`}
-        description="Este módulo foi desativado para o seu tenant e não pode ser acessado pela URL direta. Um administrador pode reativá-lo nas configurações."
+        description="Este módulo foi desativado para a sua empresa e não pode ser acessado pela URL direta. Um administrador pode reativá-lo nas configurações."
       >
         <Button asChild variant="outline">
           <Link to="/">

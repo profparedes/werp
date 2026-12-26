@@ -44,7 +44,7 @@ export function AppShell() {
         >
           <SheetTitle className="sr-only">Navegação principal</SheetTitle>
           <SheetDescription className="sr-only">
-            Atalhos e módulos habilitados para o seu tenant.
+            Atalhos e módulos habilitados para a sua empresa.
           </SheetDescription>
           <SidebarNav onNavigate={closeMobileSidebar} onRequestClose={closeMobileSidebar} />
         </SheetContent>

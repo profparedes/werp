@@ -578,7 +578,7 @@ export function ModuleFormDialog({
             ) : (
               <p className="text-sm text-muted-foreground">
                 Nenhum campo disponível: todas as colunas deste módulo estão ocultas na configuração
-                do tenant.
+                da empresa.
               </p>
             ))}
 

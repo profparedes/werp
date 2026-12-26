@@ -15,6 +15,7 @@ import { AuthLoading } from "@/components/auth/AuthLoading";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { ApiError } from "@/lib/api";
 import { useAuthStore } from "@/store/auth-store";
 
@@ -43,7 +44,7 @@ const highlights = [
 function getLoginErrorMessage(error: ApiError): string {
   if (error.status === 403) {
     if (error.message.toLocaleLowerCase("pt-BR").includes("inativo")) {
-      return "Usuário inativo. Entre em contato com o administrador do seu tenant.";
+      return "Usuário inativo. Entre em contato com o administrador da sua empresa.";
     }
     return error.message || "Acesso negado.";
   }
@@ -62,6 +63,7 @@ function getLoginErrorMessage(error: ApiError): string {
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  useDocumentTitle("Entrar");
   const status = useAuthStore((state) => state.status);
   const signIn = useAuthStore((state) => state.signIn);
   const sessionNotice = useAuthStore((state) => state.sessionNotice);
@@ -175,7 +177,7 @@ export function LoginPage() {
           </h1>
           <p className="text-sm leading-relaxed opacity-80 xl:text-base">
             Centralize normas, qualificações, inspeções e documentos técnicos em um único ambiente
-            multi-tenant.
+            integrado.
           </p>
           <ul className="space-y-3 text-sm">
             {highlights.map((item) => (
@@ -190,7 +192,7 @@ export function LoginPage() {
         </div>
 
         <p className="relative text-xs opacity-70">
-          Acesso restrito a usuários autorizados do seu tenant.
+          Acesso restrito a usuários autorizados da sua empresa.
         </p>
       </aside>
 
@@ -307,7 +309,7 @@ export function LoginPage() {
           </Card>
 
           <p className="text-center text-xs text-muted-foreground">
-            Problemas para acessar? Procure o administrador do seu tenant.
+            Problemas para acessar? Procure o administrador da sua empresa.
           </p>
         </div>
       </main>

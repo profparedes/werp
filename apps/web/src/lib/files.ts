@@ -17,7 +17,7 @@ export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 export const FOLDER_NAME_MAX_LENGTH = 150;
 export const FILE_NAME_MAX_LENGTH = 255;
 export const STORAGE_QUOTA_EXCEEDED_CODE = "STORAGE_QUOTA_EXCEEDED";
-export const STORAGE_QUOTA_EXCEEDED_MESSAGE = "Cota de armazenamento do tenant excedida.";
+export const STORAGE_QUOTA_EXCEEDED_MESSAGE = "Cota de armazenamento excedida.";
 
 export interface StorageQuotaSnapshot {
   storage_used_bytes: number;

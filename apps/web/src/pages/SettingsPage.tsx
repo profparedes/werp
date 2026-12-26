@@ -26,6 +26,7 @@ import {
   useUpdateModuleSetting,
   type ModuleSetting,
 } from "@/hooks/useModuleSettings";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { ApiError } from "@/lib/api";
 import { columnTypeLabel } from "@/lib/labels";
 import { moduleIcon } from "@/lib/module-icons";
@@ -51,6 +52,7 @@ function sameColumnKeys(a: string[], b: string[]): boolean {
 export function SettingsPage() {
   const role = useAuthStore((state) => state.user?.role);
   const isAdmin = role === "admin";
+  useDocumentTitle("Configurações");
   const {
     data: modules = [],
     isPending,
@@ -70,7 +72,7 @@ export function SettingsPage() {
               Acesso restrito
             </CardTitle>
             <CardDescription>
-              Somente administradores podem ativar módulos e escolher colunas ocultas do tenant.
+              Somente administradores podem ativar módulos e escolher colunas ocultas da empresa.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -98,7 +100,7 @@ export function SettingsPage() {
           <h1 className="text-3xl font-semibold tracking-tight">Configurações de módulos</h1>
           <p className="max-w-2xl text-muted-foreground">
             Ative os módulos que sua equipe utiliza e escolha quais colunas opcionais ficam
-            visíveis. As alterações valem para todos os usuários do tenant.
+            visíveis. As alterações valem para todos os usuários da empresa.
           </p>
         </div>
 
@@ -149,7 +151,7 @@ export function SettingsPage() {
           </CardHeader>
         </Card>
       ) : (
-        <section className="space-y-4" aria-label="Módulos do tenant">
+        <section className="space-y-4" aria-label="Módulos da empresa">
           {modules.map((module) => (
             <ModuleSettingCard key={module.key} module={module} />
           ))}
@@ -246,7 +248,7 @@ function ModuleSettingCard({ module }: ModuleSettingCardProps) {
               <CardDescription>{module.description}</CardDescription>
               <div className="flex flex-wrap gap-2 pt-1">
                 <Badge variant={enabled ? "success" : "secondary"}>
-                  {enabled ? "Habilitado" : "Desabilitado"}
+                  {enabled ? "Ativo" : "Inativo"}
                 </Badge>
                 <Badge variant="outline">
                   {hiddenCount === 1 ? "1 coluna oculta" : `${hiddenCount} colunas ocultas`}

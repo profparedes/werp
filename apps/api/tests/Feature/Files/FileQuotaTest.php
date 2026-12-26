@@ -69,7 +69,7 @@ class FileQuotaTest extends TestCase
 
         $blocked->assertStatus(413)
             ->assertJsonPath('error.code', 'STORAGE_QUOTA_EXCEEDED')
-            ->assertJsonPath('error.message', 'Cota de armazenamento do tenant excedida.')
+            ->assertJsonPath('error.message', 'Cota de armazenamento excedida.')
             ->assertJsonPath('error.details.used_bytes', 100)
             ->assertJsonPath('error.details.requested_bytes', 1)
             ->assertJsonPath('error.details.limit_bytes', 100)

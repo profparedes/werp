@@ -25,11 +25,13 @@ import {
   type InspectorExpirationItem,
   type RqsExpirationItem,
 } from "@/hooks/useDashboard";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useEnabledModules } from "@/hooks/useModuleSettings";
 import { ApiError } from "@/lib/api";
 import { features } from "@/lib/features";
 import { formatModuleDate } from "@/lib/module-format";
 import { moduleIcon } from "@/lib/module-icons";
+import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
 
 const numberFormatter = new Intl.NumberFormat("pt-BR");
@@ -329,6 +331,7 @@ export function DashboardPage() {
   const user = useAuthStore((state) => state.user);
   const isAdmin = user?.role === "admin";
   const firstName = user?.name.trim().split(/\s+/)[0] ?? "";
+  useDocumentTitle("Dashboard");
 
   const summaryQuery = useDashboardSummary();
   const {
@@ -362,6 +365,15 @@ export function DashboardPage() {
     ? normalizeEquipmentExpirations(summary.expirations.equipments)
     : null;
 
+  const enabledModuleKeys = new Set(modules.map((module) => module.key));
+  const showRqsExpirations = enabledModuleKeys.has("rqs");
+  const showInspectorExpirations = enabledModuleKeys.has("inspectors");
+  const showEquipmentExpirations = enabledModuleKeys.has("equipments");
+  const showAnyExpirations =
+    showRqsExpirations || showInspectorExpirations || showEquipmentExpirations;
+  const showJointsTotals = enabledModuleKeys.has("joints");
+  const showInspectionsTotals = enabledModuleKeys.has("inspections");
+
   return (
     <div className="space-y-8">
       <section className="space-y-3">
@@ -371,7 +383,7 @@ export function DashboardPage() {
             {firstName ? `Olá, ${firstName}` : "Painel"}
           </h1>
           <p className="max-w-2xl text-muted-foreground">
-            Acompanhe os indicadores do seu tenant, os vencimentos de RQS, certificados e
+            Acompanhe os indicadores da sua empresa, os vencimentos de RQS, certificados e
             calibrações e o andamento das juntas e inspeções.
           </p>
         </div>
@@ -406,7 +418,7 @@ export function DashboardPage() {
                   Indicadores por módulo
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  Registros ativos (não excluídos) de cada módulo habilitado no seu tenant.
+                  Registros ativos (não excluídos) de cada módulo habilitado na sua empresa.
                 </p>
               </div>
               {modules.length > 0 && <Badge variant="secondary">{modules.length} ativos</Badge>}
@@ -417,12 +429,12 @@ export function DashboardPage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <LayoutGrid className="size-5 text-primary" aria-hidden="true" />
-                    Nenhum módulo habilitado
+                    Nenhum módulo ativo
                   </CardTitle>
                   <CardDescription>
                     {isAdmin
                       ? "Ative os módulos que sua equipe utiliza para acompanhar indicadores e montar a navegação."
-                      : "Peça ao administrador do tenant para ativar os módulos da sua equipe."}
+                      : "Peça ao administrador da empresa para ativar os módulos da sua equipe."}
                   </CardDescription>
                 </CardHeader>
                 {isAdmin && (
@@ -473,126 +485,146 @@ export function DashboardPage() {
             )}
           </section>
 
-          <section className="space-y-4" aria-labelledby="dashboard-expirations">
-            <div>
-              <h2 id="dashboard-expirations" className="text-lg font-semibold tracking-tight">
-                Vencimentos
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                RQS, certificados de inspetores e calibrações de equipamentos vencidos ou vencendo
-                nos próximos {summary.window_days} dias.
-              </p>
-            </div>
-            <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-              <ExpirationCard
-                title="RQS"
-                description="Qualificações de soldadores com validade próxima ou vencida."
-                icon={Wrench}
-                moduleKey="rqs"
-                linkLabel="Abrir RQS"
-                windowDays={summary.window_days}
-                expiration={rqsExpiration}
-                upcomingEmptyMessage={`Nenhuma RQS vence nos próximos ${summary.window_days} dias.`}
-                expiredEmptyMessage="Nenhuma RQS vencida."
-              />
-              <ExpirationCard
-                title="Inspetores"
-                description="Certificados de inspetores vencendo ou vencidos."
-                icon={UserCheck}
-                moduleKey="inspectors"
-                linkLabel="Abrir inspetores"
-                windowDays={summary.window_days}
-                expiration={inspectorExpiration}
-                upcomingEmptyMessage={`Nenhum certificado vence nos próximos ${summary.window_days} dias.`}
-                expiredEmptyMessage="Nenhum certificado vencido."
-              />
-              <ExpirationCard
-                title="Equipamentos"
-                description="Calibrações de equipamentos vencendo ou vencidas."
-                icon={ClipboardCheck}
-                moduleKey="equipments"
-                linkLabel="Abrir equipamentos"
-                windowDays={summary.window_days}
-                expiration={equipmentExpiration}
-                upcomingEmptyMessage={`Nenhuma calibração vence nos próximos ${summary.window_days} dias.`}
-                expiredEmptyMessage="Nenhuma calibração vencida."
-              />
-            </div>
-          </section>
+          {showAnyExpirations && (
+            <section className="space-y-4" aria-labelledby="dashboard-expirations">
+              <div>
+                <h2 id="dashboard-expirations" className="text-lg font-semibold tracking-tight">
+                  Vencimentos
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  RQS, certificados de inspetores e calibrações de equipamentos vencidos ou vencendo
+                  nos próximos {summary.window_days} dias.
+                </p>
+              </div>
+              <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+                {showRqsExpirations && (
+                  <ExpirationCard
+                    title="RQS"
+                    description="Qualificações de soldadores com validade próxima ou vencida."
+                    icon={Wrench}
+                    moduleKey="rqs"
+                    linkLabel="Abrir RQS"
+                    windowDays={summary.window_days}
+                    expiration={rqsExpiration}
+                    upcomingEmptyMessage={`Nenhuma RQS vence nos próximos ${summary.window_days} dias.`}
+                    expiredEmptyMessage="Nenhuma RQS vencida."
+                  />
+                )}
+                {showInspectorExpirations && (
+                  <ExpirationCard
+                    title="Inspetores"
+                    description="Certificados de inspetores vencendo ou vencidos."
+                    icon={UserCheck}
+                    moduleKey="inspectors"
+                    linkLabel="Abrir inspetores"
+                    windowDays={summary.window_days}
+                    expiration={inspectorExpiration}
+                    upcomingEmptyMessage={`Nenhum certificado vence nos próximos ${summary.window_days} dias.`}
+                    expiredEmptyMessage="Nenhum certificado vencido."
+                  />
+                )}
+                {showEquipmentExpirations && (
+                  <ExpirationCard
+                    title="Equipamentos"
+                    description="Calibrações de equipamentos vencendo ou vencidas."
+                    icon={ClipboardCheck}
+                    moduleKey="equipments"
+                    linkLabel="Abrir equipamentos"
+                    windowDays={summary.window_days}
+                    expiration={equipmentExpiration}
+                    upcomingEmptyMessage={`Nenhuma calibração vence nos próximos ${summary.window_days} dias.`}
+                    expiredEmptyMessage="Nenhuma calibração vencida."
+                  />
+                )}
+              </div>
+            </section>
+          )}
 
-          <section className="grid gap-4 lg:grid-cols-2" aria-label="Totais de juntas e inspeções">
-            <Card>
-              <CardHeader>
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="space-y-1.5">
-                    <CardTitle className="flex items-center gap-2">
-                      <GitBranch className="size-5 text-primary" aria-hidden="true" />
-                      Juntas por status
-                    </CardTitle>
-                    <CardDescription>
-                      Distribuição das juntas ativas no mapa de solda.
-                    </CardDescription>
-                  </div>
-                  <Button variant="link" className="h-auto px-0" asChild>
-                    <Link to="/modulos/joints">
-                      Abrir juntas
-                      <ArrowRight />
-                    </Link>
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  {JOINT_STATUS_ITEMS.map((item) => (
-                    <div key={item.key} className="rounded-lg border bg-muted/30 p-3">
-                      <dt>
-                        <Badge variant={item.variant}>{item.label}</Badge>
-                      </dt>
-                      <dd className="mt-2 text-2xl font-semibold tabular-nums">
-                        {formatCount(summary.joints_by_status[item.key] ?? 0)}
-                      </dd>
+          {(showJointsTotals || showInspectionsTotals) && (
+            <section
+              className={cn(
+                "grid gap-4",
+                showJointsTotals && showInspectionsTotals && "lg:grid-cols-2",
+              )}
+              aria-label="Totais de juntas e inspeções"
+            >
+              {showJointsTotals && (
+                <Card>
+                  <CardHeader>
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="space-y-1.5">
+                        <CardTitle className="flex items-center gap-2">
+                          <GitBranch className="size-5 text-primary" aria-hidden="true" />
+                          Juntas por status
+                        </CardTitle>
+                        <CardDescription>
+                          Distribuição das juntas ativas no mapa de solda.
+                        </CardDescription>
+                      </div>
+                      <Button variant="link" className="h-auto px-0" asChild>
+                        <Link to="/modulos/joints">
+                          Abrir juntas
+                          <ArrowRight />
+                        </Link>
+                      </Button>
                     </div>
-                  ))}
-                </dl>
-              </CardContent>
-            </Card>
+                  </CardHeader>
+                  <CardContent>
+                    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      {JOINT_STATUS_ITEMS.map((item) => (
+                        <div key={item.key} className="rounded-lg border bg-muted/30 p-3">
+                          <dt>
+                            <Badge variant={item.variant}>{item.label}</Badge>
+                          </dt>
+                          <dd className="mt-2 text-2xl font-semibold tabular-nums">
+                            {formatCount(summary.joints_by_status[item.key] ?? 0)}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </CardContent>
+                </Card>
+              )}
 
-            <Card>
-              <CardHeader>
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="space-y-1.5">
-                    <CardTitle className="flex items-center gap-2">
-                      <ClipboardCheck className="size-5 text-primary" aria-hidden="true" />
-                      Inspeções por resultado
-                    </CardTitle>
-                    <CardDescription>
-                      Resultado consolidado dos laudos de inspeção e END.
-                    </CardDescription>
-                  </div>
-                  <Button variant="link" className="h-auto px-0" asChild>
-                    <Link to="/modulos/inspections">
-                      Abrir inspeções
-                      <ArrowRight />
-                    </Link>
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <dl className="grid grid-cols-3 gap-3">
-                  {INSPECTION_RESULT_ITEMS.map((item) => (
-                    <div key={item.key} className="rounded-lg border bg-muted/30 p-3">
-                      <dt>
-                        <Badge variant={item.variant}>{item.label}</Badge>
-                      </dt>
-                      <dd className="mt-2 text-2xl font-semibold tabular-nums">
-                        {formatCount(summary.inspections_by_result[item.key] ?? 0)}
-                      </dd>
+              {showInspectionsTotals && (
+                <Card>
+                  <CardHeader>
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="space-y-1.5">
+                        <CardTitle className="flex items-center gap-2">
+                          <ClipboardCheck className="size-5 text-primary" aria-hidden="true" />
+                          Inspeções por resultado
+                        </CardTitle>
+                        <CardDescription>
+                          Resultado consolidado dos laudos de inspeção e END.
+                        </CardDescription>
+                      </div>
+                      <Button variant="link" className="h-auto px-0" asChild>
+                        <Link to="/modulos/inspections">
+                          Abrir inspeções
+                          <ArrowRight />
+                        </Link>
+                      </Button>
                     </div>
-                  ))}
-                </dl>
-              </CardContent>
-            </Card>
-          </section>
+                  </CardHeader>
+                  <CardContent>
+                    <dl className="grid grid-cols-3 gap-3">
+                      {INSPECTION_RESULT_ITEMS.map((item) => (
+                        <div key={item.key} className="rounded-lg border bg-muted/30 p-3">
+                          <dt>
+                            <Badge variant={item.variant}>{item.label}</Badge>
+                          </dt>
+                          <dd className="mt-2 text-2xl font-semibold tabular-nums">
+                            {formatCount(summary.inspections_by_result[item.key] ?? 0)}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </CardContent>
+                </Card>
+              )}
+            </section>
+          )}
         </>
       )}
 
@@ -631,7 +663,7 @@ export function DashboardPage() {
                   Configurações
                 </CardTitle>
                 <CardDescription>
-                  Ative módulos e defina colunas visíveis para o tenant.
+                  Ative módulos e defina colunas visíveis para a empresa.
                 </CardDescription>
               </CardHeader>
               <CardContent>

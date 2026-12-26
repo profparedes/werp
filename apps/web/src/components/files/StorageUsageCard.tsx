@@ -56,7 +56,7 @@ export function StorageUsageCard() {
             </p>
             <div
               role="progressbar"
-              aria-label="Uso de armazenamento do tenant"
+              aria-label="Uso de armazenamento da empresa"
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(barPercent)}

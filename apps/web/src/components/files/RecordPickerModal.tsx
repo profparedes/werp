@@ -140,7 +140,7 @@ export function RecordPickerModal({
           <div className="flex items-start gap-2 rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
             <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <p>
-              Nenhum módulo está habilitado para este tenant. Peça a um administrador para ativar um
+              Nenhum módulo está ativo para a sua empresa. Peça a um administrador para ativar um
               módulo em Configurações antes de vincular arquivos.
             </p>
           </div>
@@ -191,7 +191,7 @@ export function RecordPickerModal({
                 />
               )}
               <p className="text-xs text-muted-foreground">
-                A busca considera apenas registros ativos do tenant (excluídos não podem receber
+                A busca considera apenas registros ativos da empresa (excluídos não podem receber
                 novos vínculos).
               </p>
             </div>

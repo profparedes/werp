@@ -82,7 +82,7 @@ export function RenameMoveFileDialog({
           <DialogHeader>
             <DialogTitle>Renomear ou mover arquivo</DialogTitle>
             <DialogDescription>
-              Atualize o nome e escolha a pasta de destino do arquivo no tenant.
+              Atualize o nome e escolha a pasta de destino do arquivo.
             </DialogDescription>
           </DialogHeader>
 

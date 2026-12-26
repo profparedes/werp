@@ -165,7 +165,7 @@ export const useAuthStore = create<AuthStore>()((set, get) => {
           let notice = "Não foi possível validar sua sessão. Entre novamente.";
           if (error instanceof ApiError) {
             if (error.status === 403) {
-              notice = "Usuário inativo. Entre em contato com o administrador do seu tenant.";
+              notice = "Usuário inativo. Entre em contato com o administrador da sua empresa.";
             } else if (error.isUnauthenticated) {
               notice = "Sua sessão expirou. Entre novamente.";
             }
@@ -209,7 +209,7 @@ export const useAuthStore = create<AuthStore>()((set, get) => {
       } catch (error) {
         const notice =
           error instanceof ApiError && error.status === 403
-            ? "Usuário inativo. Entre em contato com o administrador do seu tenant."
+            ? "Usuário inativo. Entre em contato com o administrador da sua empresa."
             : "Não foi possível validar sua sessão. Entre novamente.";
         clearLocalSession(notice);
         throw error;

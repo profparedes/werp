@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useFileList, useFileMutations, useFolderMutations, useFolders } from "@/hooks/useFiles";
 import { serializeWerpFileDragPayload, WERP_FILE_DRAG_MIME } from "@/lib/file-drag";
 import {
@@ -67,6 +68,7 @@ interface Feedback {
 export function FilesPage() {
   const role = useAuthStore((state) => state.user?.role);
   const canWrite = canWriteModule(role);
+  useDocumentTitle("Central de Arquivos");
 
   const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
