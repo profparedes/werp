@@ -25,11 +25,8 @@ final class StoreRqsRequest extends CrudFormRequest
     public function rules(): array
     {
         return [
-            'welder_id' => [
-                'required',
-                'uuid',
-                $this->tenantExistsRule('welders', 'id'),
-            ],
+            'welder_name' => ['required', 'string', 'max:150'],
+            'sinete' => ['required', 'string', 'max:30'],
             'code' => [
                 'required',
                 'string',

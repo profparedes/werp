@@ -20,7 +20,6 @@ use App\Models\Project;
 use App\Models\Rqps;
 use App\Models\Rqs;
 use App\Models\StoredFile;
-use App\Models\Welder;
 use App\Support\DataBook\SimplePdfBuilder;
 use App\Support\Files\FileLinkEntityResolver;
 use App\Support\Files\StorageKey;
@@ -38,8 +37,8 @@ use ZipArchive;
 /**
  * Basic Data Book export per Project/OS.
  *
- * Consolidates the company, IEIS, EPS/RQPS, involved welders' RQS, joints
- * (with welder/EPS/consumable/equipment), inspections, and files linked via
+ * Consolidates the company, IEIS, EPS/RQPS, involved RQS, joints
+ * (with RQS/EPS/consumable/equipment), inspections, and files linked via
  * `file_links`. Builds on demand (no queue/Redis) with configurable limits
  * (`config/data_book`): summary PDF, ZIP with linked PDFs downloaded from
  * Storage, and a manifest of temporary signed URLs (`StorageService`).
@@ -160,7 +159,6 @@ final class DataBookService
      *     rqs: Collection<int, Rqs>,
      *     joints: Collection<int, Joint>,
      *     inspections: Collection<int, Inspection>,
-     *     welders: Collection<int, Welder>,
      *     consumables: Collection<int, Consumable>,
      *     equipments: Collection<int, Equipment>,
      *     inspectors: Collection<int, Inspector>
@@ -178,7 +176,7 @@ final class DataBookService
         $joints = Joint::query()
             ->where('tenant_id', $tenantId)
             ->where('project_id', $project->id)
-            ->with(['welder', 'eps.rqps', 'consumable', 'equipment', 'inspections.inspector'])
+            ->with(['rqs', 'eps.rqps', 'consumable', 'equipment', 'inspections.inspector'])
             ->orderBy('code')
             ->get();
 
@@ -210,21 +208,12 @@ final class DataBookService
             ->sortBy('code')
             ->values();
 
-        $welderIds = $joints->pluck('welder_id')->filter()->unique()->values();
-        $welders = $welderIds->isEmpty()
-            ? new Collection
-            : Welder::query()
-                ->where('tenant_id', $tenantId)
-                ->whereIn('id', $welderIds->all())
-                ->orderBy('name')
-                ->get();
-
-        $rqs = $welderIds->isEmpty()
+        $rqsIds = $joints->pluck('rqs_id')->filter()->unique()->values();
+        $rqs = $rqsIds->isEmpty()
             ? new Collection
             : Rqs::query()
                 ->where('tenant_id', $tenantId)
-                ->whereIn('welder_id', $welderIds->all())
-                ->with('welder')
+                ->whereIn('id', $rqsIds->all())
                 ->orderBy('code')
                 ->get();
 
@@ -262,7 +251,6 @@ final class DataBookService
             'rqs' => $rqs,
             'joints' => $joints,
             'inspections' => $inspections,
-            'welders' => $welders,
             'consumables' => $consumables,
             'equipments' => $equipments,
             'inspectors' => $inspectors,
@@ -318,10 +306,6 @@ final class DataBookService
 
         foreach ($data['inspections'] as $record) {
             $addEntity('inspections', (string) $record->id, (string) $record->code);
-        }
-
-        foreach ($data['welders'] as $record) {
-            $addEntity('welders', (string) $record->id, (string) $record->name);
         }
 
         foreach ($data['consumables'] as $record) {
@@ -580,26 +564,9 @@ final class DataBookService
 
         $hasAttachment = static fn (string $entityType, string $entityId): bool => isset($attachments[$entityType][$entityId]);
 
-        $rqsByWelder = $data['rqs']->groupBy('welder_id');
-
-        foreach ($data['welders'] as $welder) {
-            $welderRqs = $rqsByWelder->get((string) $welder->id);
-
-            if ($welderRqs === null || $welderRqs->isEmpty()) {
-                $add(
-                    'welder_without_rqs',
-                    self::SEVERITY_WARNING,
-                    'welders',
-                    (string) $welder->id,
-                    (string) $welder->name,
-                    sprintf('Soldador "%s" não possui RQS cadastrada no tenant.', (string) $welder->name),
-                );
-            }
-        }
-
         foreach ($data['rqs'] as $rqs) {
             $date = $this->dateValue($rqs->expiration_date);
-            $welderName = $rqs->welder !== null ? (string) $rqs->welder->name : 'soldador não encontrado';
+            $welderName = $rqs->welder_name !== null ? (string) $rqs->welder_name : 'soldador não informado';
             $label = (string) $rqs->code;
             $status = $rqs->status;
 
@@ -662,6 +629,17 @@ final class DataBookService
 
         foreach ($data['joints'] as $joint) {
             $jointLabel = (string) $joint->code;
+
+            if ($joint->rqs_id === null || $joint->rqs === null) {
+                $add(
+                    'joint_without_rqs',
+                    self::SEVERITY_WARNING,
+                    'joints',
+                    (string) $joint->id,
+                    $jointLabel,
+                    sprintf('Junta %s não possui RQS vinculada.', $jointLabel),
+                );
+            }
 
             if ($joint->status === JointStatus::Rejected) {
                 $add(
@@ -835,9 +813,8 @@ final class DataBookService
         $rqs = $data['rqs']->map(fn (Rqs $record): array => [
             'id' => (string) $record->id,
             'code' => (string) $record->code,
-            'welder_id' => (string) $record->welder_id,
-            'welder_name' => $record->welder?->name,
-            'welder_sinete' => $record->welder?->sinete,
+            'welder_name' => $record->welder_name,
+            'welder_sinete' => $record->sinete,
             'process' => $this->enumValue($record->process),
             'standard' => $this->enumValue($record->standard),
             'position' => $this->enumValue($record->position),
@@ -849,9 +826,10 @@ final class DataBookService
         $joints = $data['joints']->map(fn (Joint $joint): array => [
             'id' => (string) $joint->id,
             'code' => (string) $joint->code,
-            'welder_id' => (string) $joint->welder_id,
-            'welder_name' => $joint->welder?->name,
-            'welder_sinete' => $joint->welder?->sinete,
+            'rqs_id' => $joint->rqs_id !== null ? (string) $joint->rqs_id : null,
+            'rqs_code' => $joint->rqs?->code,
+            'welder_name' => $joint->rqs?->welder_name,
+            'welder_sinete' => $joint->rqs?->sinete,
             'eps_id' => (string) $joint->eps_id,
             'eps_code' => $joint->eps?->code,
             'consumable_id' => $joint->consumable_id !== null ? (string) $joint->consumable_id : null,

@@ -147,7 +147,6 @@ final class ExpirationAlertService
         $windowEndDate = $today->copy()->addDays($resolvedWindowDays)->toDateString();
 
         $rqsRecords = Rqs::query()
-            ->with(['welder:id,name'])
             ->where('tenant_id', $tenantId)
             ->whereNotNull('expiration_date')
             ->whereDate('expiration_date', '<=', $windowEndDate)
@@ -242,8 +241,8 @@ final class ExpirationAlertService
             'days_remaining' => $this->daysRemaining($date, $today),
             'status' => $this->enumValue($rqs->status),
             'code' => (string) $rqs->code,
-            'welder_id' => $rqs->welder_id !== null ? (string) $rqs->welder_id : null,
-            'welder_name' => $rqs->welder?->name,
+            'welder_name' => $rqs->welder_name,
+            'welder_sinete' => $rqs->sinete,
         ];
     }
 

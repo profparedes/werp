@@ -29,22 +29,16 @@ class RqsFactory extends Factory
 
         return [
             'tenant_id' => Tenant::factory(),
-            'welder_id' => fn (array $attributes): string => Welder::factory()
-                ->create(['tenant_id' => $attributes['tenant_id']])
-                ->getKey(),
+            'welder_id' => null,
             'welder_name' => function (array $attributes): string {
-                $welder = isset($attributes['welder_id'])
-                    ? Welder::withoutGlobalScope('tenant')->find($attributes['welder_id'])
-                    : null;
+                $welder = $this->findWelder($attributes['welder_id'] ?? null);
 
                 return $welder?->name ?? fake()->name();
             },
             'sinete' => function (array $attributes): string {
-                $welder = isset($attributes['welder_id'])
-                    ? Welder::withoutGlobalScope('tenant')->find($attributes['welder_id'])
-                    : null;
+                $welder = $this->findWelder($attributes['welder_id'] ?? null);
 
-                return $welder?->sinete ?? strtoupper(fake()->bothify('??-###'));
+                return $welder?->sinete ?? strtoupper(fake()->unique()->bothify('??-###'));
             },
             'code' => fake()->unique()->bothify('RQS-####/####'),
             'process' => fake()->randomElement(WeldingProcess::cases()),
@@ -57,5 +51,14 @@ class RqsFactory extends Factory
             'status' => RqsStatus::Active,
             'notes' => fake()->optional()->sentence(),
         ];
+    }
+
+    private function findWelder(mixed $welderId): ?Welder
+    {
+        if (! is_string($welderId) || $welderId === '') {
+            return null;
+        }
+
+        return Welder::withoutGlobalScope('tenant')->find($welderId);
     }
 }

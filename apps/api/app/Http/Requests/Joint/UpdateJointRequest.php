@@ -40,11 +40,11 @@ final class UpdateJointRequest extends CrudFormRequest
                 'max:80',
                 $this->uniqueCodePerProject($this->effectiveProjectId(), $this->currentRecordId()),
             ],
-            'welder_id' => [
+            'rqs_id' => [
                 'sometimes',
                 'required',
                 'uuid',
-                $this->tenantExistsRule('welders', 'id'),
+                $this->tenantExistsRule('rqs', 'id'),
             ],
             'eps_id' => [
                 'sometimes',

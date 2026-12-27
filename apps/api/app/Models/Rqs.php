@@ -53,7 +53,7 @@ class Rqs extends DomainModel
      */
     public function auditExcludedAttributes(): array
     {
-        return ['welder_name', 'sinete'];
+        return ['welder_id'];
     }
 
     /**

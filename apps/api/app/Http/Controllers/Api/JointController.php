@@ -46,7 +46,7 @@ final class JointController extends BaseCrudController
     {
         return [
             'project_id' => 'project_id',
-            'welder_id' => 'welder_id',
+            'rqs_id' => 'rqs_id',
             'eps_id' => 'eps_id',
             'status' => 'status',
         ];
@@ -56,7 +56,7 @@ final class JointController extends BaseCrudController
     {
         return [
             'project_id',
-            'welder_id',
+            'rqs_id',
             'eps_id',
             'code',
             'joint_type',

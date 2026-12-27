@@ -64,11 +64,11 @@ Passar a API, o catálogo (metadados de RQS/Juntas) e os serviços do backend a 
 
 ## Critérios de aceite
 
-- [ ] Catálogo de RQS expõe `welder_name`/`sinete` e não referencia mais `welder_id`; catálogo de Juntas referencia `rqs` por `rqs_id`.
-- [ ] `/api/rqs` cria/edita RQS sem `welder_id`, aceita múltiplas RQS com o mesmo sinete, busca por nome/sinete/código, bloqueia exclusão com Juntas ativas (`409`) e mantém validações/auditoria/permissões.
-- [ ] `/api/joints` exige `rqs_id` do tenant não deletado, filtra/ordena por `rqs_id` e não expõe `welder_id`.
-- [ ] Dashboard, alertas de vencimento, Data Book, seed demo e testes continuam coerentes usando a identidade da RQS, sem regressões de tenant/RLS/soft delete.
-- [ ] `php artisan test` e `./vendor/bin/pint --test` passam; `CONTEXT.md` atualizado.
+- [x] Catálogo de RQS expõe `welder_name`/`sinete` e não referencia mais `welder_id`; catálogo de Juntas referencia `rqs` por `rqs_id`.
+- [x] `/api/rqs` cria/edita RQS sem `welder_id`, aceita múltiplas RQS com o mesmo sinete, busca por nome/sinete/código, bloqueia exclusão com Juntas ativas (`409`) e mantém validações/auditoria/permissões.
+- [x] `/api/joints` exige `rqs_id` do tenant não deletado, filtra/ordena por `rqs_id` e não expõe `welder_id`.
+- [x] Dashboard, alertas de vencimento, Data Book, seed demo e testes continuam coerentes usando a identidade da RQS, sem regressões de tenant/RLS/soft delete.
+- [x] `php artisan test` e `./vendor/bin/pint --test` passam; `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

@@ -16,7 +16,7 @@ final class JointResource extends DomainResource
         return [
             'project_id' => $this->project_id,
             'code' => $this->code,
-            'welder_id' => $this->welder_id,
+            'rqs_id' => $this->rqs_id,
             'eps_id' => $this->eps_id,
             'joint_type' => $this->enumValue($this->joint_type),
             'position' => $this->enumValue($this->position),

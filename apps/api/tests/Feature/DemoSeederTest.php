@@ -23,6 +23,7 @@ use App\Models\Rqs;
 use App\Models\Tenant;
 use App\Models\TenantModuleSetting;
 use App\Models\User;
+use App\Models\Welder;
 use App\Services\TenantContext;
 use App\Support\Catalog\ModuleKey;
 use Database\Seeders\DatabaseSeeder;
@@ -97,12 +98,14 @@ class DemoSeederTest extends TestCase
 
         $today = Carbon::today();
 
-        $rqs = Rqs::query()->with('welder')->get();
+        $rqs = Rqs::query()->get();
+        $weldersBySinete = Welder::query()->get()->keyBy('sinete');
         foreach ($rqs as $rqsRecord) {
-            $this->assertNotNull($rqsRecord->welder_id);
-            $this->assertNotNull($rqsRecord->welder);
-            $this->assertSame($rqsRecord->welder->name, $rqsRecord->welder_name);
-            $this->assertSame($rqsRecord->welder->sinete, $rqsRecord->sinete);
+            $welder = $weldersBySinete->get($rqsRecord->sinete);
+            $this->assertNotNull($welder);
+            $this->assertNull($rqsRecord->welder_id);
+            $this->assertSame($welder->name, $rqsRecord->welder_name);
+            $this->assertSame($welder->sinete, $rqsRecord->sinete);
         }
         $this->assertTrue($rqs->contains(
             static fn (Rqs $rqs): bool => $rqs->status === RqsStatus::Active
@@ -139,7 +142,6 @@ class DemoSeederTest extends TestCase
             $this->assertNotNull($joint->rqs_id);
             $this->assertNotNull($joint->rqs);
             $this->assertSame($tenant->id, $joint->rqs->tenant_id);
-            $this->assertSame($joint->welder_id, $joint->rqs->welder_id);
             $this->assertSame($joint->welder->name, $joint->rqs->welder_name);
             $this->assertSame($joint->welder->sinete, $joint->rqs->sinete);
 
@@ -168,13 +170,15 @@ class DemoSeederTest extends TestCase
                 $this->assertTrue(
                     Rqs::query()
                         ->where('tenant_id', $tenant->id)
-                        ->where('welder_id', $joint->welder_id)
+                        ->whereKey($joint->rqs_id)
+                        ->where('welder_name', $joint->welder->name)
+                        ->where('sinete', $joint->welder->sinete)
                         ->where('process', $joint->eps->process)
                         ->where('status', RqsStatus::Active->value)
                         ->whereDate('issue_date', '<=', $joint->weld_date)
                         ->whereDate('expiration_date', '>=', $joint->weld_date)
                         ->exists(),
-                    "O soldador da junta {$joint->code} deve ter RQS ativa cobrindo a data de solda."
+                    "A RQS da junta {$joint->code} deve estar ativa, ser do mesmo soldador/sinete/processo e cobrir a data de solda."
                 );
             }
 

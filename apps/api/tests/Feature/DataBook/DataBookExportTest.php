@@ -21,7 +21,6 @@ use App\Models\Rqps;
 use App\Models\Rqs;
 use App\Models\Tenant;
 use App\Models\User;
-use App\Models\Welder;
 use App\Services\TenantContext;
 use App\Support\Files\StorageKey;
 use Database\Seeders\DatabaseSeeder;
@@ -96,13 +95,10 @@ class DataBookExportTest extends TestCase
             'project_id' => $project->id,
             'code' => 'IEIS-DB-001',
         ]);
-        $welder = Welder::factory()->create([
-            'tenant_id' => $tenant->id,
-            'name' => 'Soldador Data Book',
-        ]);
         $rqs = Rqs::factory()->create([
             'tenant_id' => $tenant->id,
-            'welder_id' => $welder->id,
+            'welder_name' => 'Soldador Data Book',
+            'sinete' => 'SD-01',
             'code' => 'RQS-DB-001',
             'status' => RqsStatus::Expired,
             'expiration_date' => now()->subDay()->toDateString(),
@@ -110,7 +106,7 @@ class DataBookExportTest extends TestCase
         $joint = Joint::factory()->create([
             'tenant_id' => $tenant->id,
             'project_id' => $project->id,
-            'welder_id' => $welder->id,
+            'rqs_id' => $rqs->id,
             'eps_id' => $eps->id,
             'code' => 'J-DB-100',
             'status' => JointStatus::Rejected,
@@ -118,7 +114,7 @@ class DataBookExportTest extends TestCase
         $jointWithoutInspection = Joint::factory()->create([
             'tenant_id' => $tenant->id,
             'project_id' => $project->id,
-            'welder_id' => $welder->id,
+            'rqs_id' => $rqs->id,
             'eps_id' => $eps->id,
             'code' => 'J-DB-101',
             'status' => JointStatus::Welded,
@@ -218,6 +214,12 @@ class DataBookExportTest extends TestCase
         $this->assertSame('EPS-DB-001', $summary['eps'][0]['code']);
         $this->assertSame('RQPS-DB-001', $summary['rqps'][0]['code']);
         $this->assertSame('RQS-DB-001', $summary['rqs'][0]['code']);
+        $this->assertSame('Soldador Data Book', $summary['rqs'][0]['welder_name']);
+        $this->assertSame('SD-01', $summary['rqs'][0]['welder_sinete']);
+        $this->assertArrayNotHasKey('welder_id', $summary['rqs'][0]);
+        $this->assertSame('J-DB-100', $summary['joints'][0]['code']);
+        $this->assertSame($rqs->id, $summary['joints'][0]['rqs_id']);
+        $this->assertSame('Soldador Data Book', $summary['joints'][0]['welder_name']);
         $this->assertSame('LAU-DB-100', $summary['inspections'][0]['code']);
         $this->assertSame('J-DB-100', $summary['inspections'][0]['joint_code']);
         $this->assertSame(
@@ -380,6 +382,65 @@ class DataBookExportTest extends TestCase
 
         $manifest = json_decode($entries['links-assinados.json'], true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame([], $manifest['files']);
+    }
+
+    public function test_export_checklist_uses_rqs_identity_and_flags_joint_without_rqs(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $user = User::factory()->for($tenant)->create(['role' => UserRole::Viewer]);
+        $token = $user->createToken('data-book-rqs-identity')->plainTextToken;
+        $project = Project::factory()->create(['tenant_id' => $tenant->id]);
+        $rqs = Rqs::factory()->create([
+            'tenant_id' => $tenant->id,
+            'welder_name' => 'Soldador Suspenso',
+            'sinete' => 'SS-01',
+            'code' => 'RQS-SUSPENDED',
+            'status' => RqsStatus::Suspended,
+            'issue_date' => now()->subMonth()->toDateString(),
+            'expiration_date' => now()->addYear()->toDateString(),
+        ]);
+        $junction = Joint::factory()->create([
+            'tenant_id' => $tenant->id,
+            'project_id' => $project->id,
+            'rqs_id' => $rqs->id,
+            'code' => 'J-RQS-1',
+        ]);
+        $jointWithoutRqs = Joint::factory()->create([
+            'tenant_id' => $tenant->id,
+            'project_id' => $project->id,
+            'rqs_id' => $rqs->id,
+            'code' => 'J-ORPHAN',
+        ]);
+        $jointWithoutRqs->update(['rqs_id' => null]);
+        $this->assertNotNull($junction->rqs_id);
+        $this->assertNull($jointWithoutRqs->fresh()->rqs_id);
+
+        $response = $this->asToken($token)->get("/api/projects/{$project->id}/data-book");
+        $response->assertOk();
+
+        $entries = $this->zipEntries((string) $response->getContent());
+        $summary = json_decode($entries['resumo.json'], true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertSame('Soldador Suspenso', $summary['rqs'][0]['welder_name']);
+        $this->assertSame('SS-01', $summary['rqs'][0]['welder_sinete']);
+        $this->assertArrayNotHasKey('welder_id', $summary['rqs'][0]);
+        $jointsByCode = array_column($summary['joints'], null, 'code');
+        $this->assertSame($rqs->id, $jointsByCode['J-RQS-1']['rqs_id']);
+        $this->assertSame('RQS-SUSPENDED', $jointsByCode['J-RQS-1']['rqs_code']);
+        $this->assertSame('Soldador Suspenso', $jointsByCode['J-RQS-1']['welder_name']);
+        $this->assertNull($jointsByCode['J-ORPHAN']['rqs_id']);
+        $this->assertNull($jointsByCode['J-ORPHAN']['rqs_code']);
+
+        $codes = array_count_values(array_column($summary['checklist']['items'], 'code'));
+        $this->assertSame(1, $codes['rqs_suspended']);
+        $this->assertSame(1, $codes['joint_without_rqs']);
+        $this->assertArrayNotHasKey('welder_without_rqs', $codes);
+
+        $itemsByCode = array_column($summary['checklist']['items'], null, 'code');
+        $this->assertSame('RQS-SUSPENDED', $itemsByCode['rqs_suspended']['entity_label']);
+        $this->assertStringContainsString('Soldador Suspenso', $itemsByCode['rqs_suspended']['message']);
+        $this->assertSame('J-ORPHAN', $itemsByCode['joint_without_rqs']['entity_label']);
+        $this->assertSame('Junta J-ORPHAN não possui RQS vinculada.', $itemsByCode['joint_without_rqs']['message']);
     }
 
     public function test_export_respects_limits_and_reports_missing_or_omitted_pdfs(): void

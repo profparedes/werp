@@ -14,7 +14,8 @@ final class RqsResource extends DomainResource
     protected function fields(): array
     {
         return [
-            'welder_id' => $this->welder_id,
+            'welder_name' => $this->welder_name,
+            'sinete' => $this->sinete,
             'code' => $this->code,
             'process' => $this->enumValue($this->process),
             'standard' => $this->enumValue($this->standard),

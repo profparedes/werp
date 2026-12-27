@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\ConflictException;
 use App\Http\Controllers\Api\Concerns\AppliesDateRangeFilters;
 use App\Http\Requests\Rqs\StoreRqsRequest;
 use App\Http\Requests\Rqs\UpdateRqsRequest;
 use App\Http\Resources\RqsResource;
+use App\Models\Joint;
 use App\Models\Rqs;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 
 /**
@@ -41,13 +44,12 @@ final class RqsController extends BaseCrudController
 
     protected function searchableColumns(): array
     {
-        return ['code'];
+        return ['code', 'welder_name', 'sinete'];
     }
 
     protected function filterableColumns(): array
     {
         return [
-            'welder_id' => 'welder_id',
             'status' => 'status',
             'process' => 'process',
             'standard' => 'standard',
@@ -58,7 +60,8 @@ final class RqsController extends BaseCrudController
     protected function sortableColumns(): array
     {
         return [
-            'welder_id',
+            'welder_name',
+            'sinete',
             'code',
             'process',
             'standard',
@@ -86,5 +89,22 @@ final class RqsController extends BaseCrudController
         parent::applyFilters($query, $request);
 
         $this->applyDateRangeFilter($query, $request, 'expiration_from', 'expiration_to', 'expiration_date');
+    }
+
+    /**
+     * RQS with active (non-soft-deleted) joints cannot be deleted.
+     */
+    protected function beforeDestroy(Model $record): void
+    {
+        $jointsCount = Joint::query()->where('rqs_id', $record->getKey())->count();
+
+        if ($jointsCount === 0) {
+            return;
+        }
+
+        throw new ConflictException(
+            'Não é possível excluir a RQS porque existem juntas vinculadas.',
+            ['dependents' => ['joints' => $jointsCount]],
+        );
     }
 }

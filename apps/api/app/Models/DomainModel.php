@@ -34,8 +34,8 @@ abstract class DomainModel extends Model
     }
 
     /**
-     * Transitional attributes kept out of audit snapshots until the API
-     * requests/resources start exposing them (WERP-040/WERP-041).
+     * Transitional legacy columns remain hidden from audit snapshots until
+     * they are removed (WERP-041), keeping audits aligned with the API.
      *
      * @return list<string>
      */

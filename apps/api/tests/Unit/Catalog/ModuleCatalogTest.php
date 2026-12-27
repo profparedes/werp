@@ -198,9 +198,22 @@ class ModuleCatalogTest extends TestCase
         $this->assertTrue($welder->column('sinete')?->required);
 
         $rqs = $catalog->get('rqs');
-        foreach (['code', 'process', 'standard', 'issue_date', 'expiration_date', 'welder_id'] as $key) {
+        foreach (['welder_name', 'sinete', 'code', 'process', 'standard', 'issue_date', 'expiration_date'] as $key) {
             $this->assertTrue($rqs->column($key)?->required, sprintf('rqs.%s deve ser obrigatória.', $key));
         }
+        $this->assertNull($rqs->column('welder_id'));
+        $this->assertSame(['welder_name', 'sinete'], array_slice($rqs->sortableColumns, 0, 2));
+        $this->assertNotContains('welder_id', $rqs->sortableColumns);
+        $this->assertNotContains('welder_id', $rqs->filterableColumns);
+
+        $joints = $catalog->get('joints');
+        $this->assertTrue($joints->column('rqs_id')?->required);
+        $this->assertSame(ModuleKey::Rqs, $joints->column('rqs_id')?->referenceModule);
+        $this->assertNull($joints->column('welder_id'));
+        $this->assertContains('rqs_id', $joints->sortableColumns);
+        $this->assertContains('rqs_id', $joints->filterableColumns);
+        $this->assertNotContains('welder_id', $joints->sortableColumns);
+        $this->assertNotContains('welder_id', $joints->filterableColumns);
     }
 
     public function test_files_folder_matches_expected_root_folder_per_module(): void

@@ -122,9 +122,10 @@ class DashboardSummaryTest extends TestCase
         Company::factory()->create(['tenant_id' => $tenantA->id]);
         Company::factory()->create(['tenant_id' => $tenantA->id])->delete();
 
-        Rqs::factory()->create([
+        $rqsA = Rqs::factory()->create([
             'tenant_id' => $tenantA->id,
-            'welder_id' => $base['welder']->id,
+            'welder_name' => 'Soldador A',
+            'sinete' => 'SA-01',
             'issue_date' => '2025-01-01',
             'expiration_date' => '2027-01-01',
         ]);
@@ -135,16 +136,17 @@ class DashboardSummaryTest extends TestCase
             'project_id' => $base['project']->id,
         ]);
 
-        $joint = $this->joint($tenantA, $base);
+        $joint = $this->joint($tenantA, $base, ['rqs_id' => $rqsA->id]);
         $this->inspection($tenantA, $base, $joint);
 
         [$tenantB, $tokenB] = $this->tenantAndToken();
         $baseB = $this->baseRegisters($tenantB);
-        Rqs::factory()->count(2)->create([
+        $rqsB = Rqs::factory()->count(2)->create([
             'tenant_id' => $tenantB->id,
-            'welder_id' => $baseB['welder']->id,
+            'welder_name' => 'Soldador B',
+            'sinete' => 'SB-01',
         ]);
-        $this->joint($tenantB, $baseB);
+        $this->joint($tenantB, $baseB, ['rqs_id' => $rqsB->first()->id]);
         Company::factory()->count(3)->create(['tenant_id' => $tenantB->id]);
 
         $response = $this->asToken($tokenA)->getJson('/api/dashboard/summary');
@@ -254,7 +256,7 @@ class DashboardSummaryTest extends TestCase
             ->assertJsonCount(2, 'data.expirations.rqs.expiring_soon_items')
             ->assertJsonPath('data.expirations.rqs.expiring_soon_items.0.id', $todayRqs->id)
             ->assertJsonPath('data.expirations.rqs.expiring_soon_items.0.code', 'RQS-TODAY')
-            ->assertJsonPath('data.expirations.rqs.expiring_soon_items.0.welder_name', $base['welder']->name)
+            ->assertJsonPath('data.expirations.rqs.expiring_soon_items.0.welder_name', 'Soldador RQS-TODAY')
             ->assertJsonPath('data.expirations.rqs.expiring_soon_items.0.expiration_date', '2026-06-15')
             ->assertJsonPath('data.expirations.rqs.expiring_soon_items.0.days_remaining', 0)
             ->assertJsonPath('data.expirations.rqs.expiring_soon_items.0.status', RqsStatus::Active->value)
@@ -425,7 +427,8 @@ class DashboardSummaryTest extends TestCase
     {
         return Rqs::factory()->create([
             'tenant_id' => $tenant->id,
-            'welder_id' => $base['welder']->id,
+            'welder_name' => 'Soldador '.$code,
+            'sinete' => 'SIN-'.$code,
             'code' => $code,
             'issue_date' => '2025-01-01',
             'expiration_date' => $expirationDate,

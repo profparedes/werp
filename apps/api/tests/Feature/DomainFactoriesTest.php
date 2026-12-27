@@ -60,16 +60,17 @@ class DomainFactoriesTest extends TestCase
         }
 
         $inspection = Inspection::factory()->create();
-        $inspection->load(['joint.project.company', 'joint.welder', 'joint.eps.rqps', 'joint.consumable', 'joint.equipment', 'inspector']);
+        $inspection->load(['joint.project.company', 'joint.rqs', 'joint.eps.rqps', 'joint.consumable', 'joint.equipment', 'inspector']);
         $joint = $inspection->joint;
         $eps = $joint->eps;
 
         $this->assertNotNull($joint->project->company);
+        $this->assertNotNull($joint->rqs);
         $this->assertSame($inspection->tenant_id, $joint->tenant_id);
         $this->assertSame($inspection->tenant_id, $inspection->inspector->tenant_id);
         $this->assertSame($inspection->tenant_id, $joint->project->tenant_id);
         $this->assertSame($inspection->tenant_id, $joint->project->company->tenant_id);
-        $this->assertSame($inspection->tenant_id, $joint->welder->tenant_id);
+        $this->assertSame($inspection->tenant_id, $joint->rqs->tenant_id);
         $this->assertSame($inspection->tenant_id, $eps->tenant_id);
         $this->assertSame($inspection->tenant_id, $eps->rqps->tenant_id);
 
@@ -82,7 +83,9 @@ class DomainFactoriesTest extends TestCase
         }
 
         $rqs = Rqs::factory()->create();
-        $this->assertSame($rqs->tenant_id, $rqs->welder->tenant_id);
+        $this->assertNotNull($rqs->tenant_id);
+        $this->assertNotNull($rqs->welder_name);
+        $this->assertNotNull($rqs->sinete);
 
         $ieis = Ieis::factory()->create();
         $this->assertSame($ieis->tenant_id, $ieis->eps->tenant_id);
@@ -144,6 +147,7 @@ class DomainFactoriesTest extends TestCase
         $this->assertSame(RqsStatus::Expired, $rqs->fresh()?->status);
         $this->assertTrue($joint->project->is($project));
         $this->assertTrue($joint->welder->is($welder));
+        $this->assertTrue($joint->rqs?->is($rqs));
         $this->assertTrue($joint->eps->is($eps));
         $this->assertTrue($inspection->joint->is($joint));
         $this->assertTrue($inspection->inspector->is($inspector));

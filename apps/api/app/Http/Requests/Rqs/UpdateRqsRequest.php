@@ -27,12 +27,8 @@ final class UpdateRqsRequest extends CrudFormRequest
     public function rules(): array
     {
         return [
-            'welder_id' => [
-                'sometimes',
-                'required',
-                'uuid',
-                $this->tenantExistsRule('welders', 'id'),
-            ],
+            'welder_name' => ['sometimes', 'required', 'string', 'max:150'],
+            'sinete' => ['sometimes', 'required', 'string', 'max:30'],
             'code' => [
                 'sometimes',
                 'required',

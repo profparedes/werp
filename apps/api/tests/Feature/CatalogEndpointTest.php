@@ -86,6 +86,42 @@ class CatalogEndpointTest extends TestCase
         $this->assertTrue($notes['required'] === false);
         $this->assertTrue($notes['hideable']);
         $this->assertTrue($notes['default_hidden']);
+
+        $rqs = collect($response->json('data'))->firstWhere('key', 'rqs');
+        $this->assertIsArray($rqs);
+        $this->assertSame(
+            ['welder_name', 'sinete'],
+            array_slice(array_column($rqs['columns'], 'key'), 0, 2),
+        );
+        $this->assertNull(collect($rqs['columns'])->firstWhere('key', 'welder_id'));
+        $welderName = collect($rqs['columns'])->firstWhere('key', 'welder_name');
+        $rqsSinete = collect($rqs['columns'])->firstWhere('key', 'sinete');
+        $this->assertSame('Nome do soldador', $welderName['label']);
+        $this->assertSame('text', $welderName['type']);
+        $this->assertTrue($welderName['required']);
+        $this->assertSame('Sinete', $rqsSinete['label']);
+        $this->assertSame('text', $rqsSinete['type']);
+        $this->assertTrue($rqsSinete['required']);
+        $this->assertSame(
+            ['status', 'process', 'standard', 'position'],
+            $rqs['filterable_columns'],
+        );
+        $this->assertContains('welder_name', $rqs['sortable_columns']);
+        $this->assertContains('sinete', $rqs['sortable_columns']);
+        $this->assertNotContains('welder_id', $rqs['sortable_columns']);
+
+        $joints = collect($response->json('data'))->firstWhere('key', 'joints');
+        $this->assertIsArray($joints);
+        $rqsId = collect($joints['columns'])->firstWhere('key', 'rqs_id');
+        $this->assertSame('RQS / Soldador', $rqsId['label']);
+        $this->assertSame('reference', $rqsId['type']);
+        $this->assertSame('rqs', $rqsId['reference_module']);
+        $this->assertTrue($rqsId['required']);
+        $this->assertNull(collect($joints['columns'])->firstWhere('key', 'welder_id'));
+        $this->assertContains('rqs_id', $joints['sortable_columns']);
+        $this->assertContains('rqs_id', $joints['filterable_columns']);
+        $this->assertNotContains('welder_id', $joints['sortable_columns']);
+        $this->assertNotContains('welder_id', $joints['filterable_columns']);
     }
 
     public function test_catalog_is_available_to_users_from_different_tenants(): void

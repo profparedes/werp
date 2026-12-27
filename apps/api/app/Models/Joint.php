@@ -60,7 +60,7 @@ class Joint extends DomainModel
      */
     public function auditExcludedAttributes(): array
     {
-        return ['rqs_id'];
+        return ['welder_id'];
     }
 
     /**

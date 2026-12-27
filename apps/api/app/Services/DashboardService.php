@@ -29,7 +29,7 @@ use LogicException;
  * All queries explicitly filter by `tenant_id` (in addition to RLS) and
  * exclude soft-deleted records (`deleted_at is null`). Counts for the 12
  * modules, joints, and inspections are consolidated into a single query.
- * Expirations reuse `ExpirationAlertService` criteria: welder RQS, inspector
+ * Expirations reuse `ExpirationAlertService` criteria: RQS, inspector
  * certificates, and equipment calibrations that are expired or expiring
  * within the inclusive configurable window (default 30 days, UTC).
  */

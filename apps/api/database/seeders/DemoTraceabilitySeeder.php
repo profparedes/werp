@@ -26,9 +26,10 @@ use Illuminate\Support\Carbon;
 use RuntimeException;
 
 /**
- * Demo company traceability: joints tied to project, welder, EPS (with IEIS
- * from the same project), consumable, equipment, and inspections/NDT consistent
- * with inspector modalities and joint results.
+ * Demo company traceability: joints tied to project, RQS (with legacy welder
+ * kept during the transition), EPS (with IEIS from the same project),
+ * consumable, equipment, and inspections/NDT consistent with inspector
+ * modalities and joint results.
  */
 class DemoTraceabilitySeeder extends Seeder
 {

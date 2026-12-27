@@ -23,7 +23,7 @@ use RuntimeException;
 
 /**
  * Demo company technical documents: RQS, RQPS, EPS, and IEIS consistent with
- * each other (RQS tied to a welder; EPS to RQPS; IEIS to EPS and project).
+ * each other (RQS carries the welder identity; EPS to RQPS; IEIS to EPS and project).
  */
 class DemoTechnicalDocumentsSeeder extends Seeder
 {
@@ -125,7 +125,6 @@ class DemoTechnicalDocumentsSeeder extends Seeder
                     'code' => $row['code'],
                 ],
                 [
-                    'welder_id' => $welder?->id,
                     'welder_name' => $welder?->name,
                     'sinete' => $welder?->sinete,
                     'process' => $row['process'],

@@ -14,7 +14,6 @@ use App\Models\Equipment;
 use App\Models\Inspector;
 use App\Models\Rqs;
 use App\Models\Tenant;
-use App\Models\Welder;
 use App\Services\ExpirationAlertService;
 use App\Services\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -70,13 +69,12 @@ class ExpirationAlertsTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-06-15 12:00:00', 'UTC'));
 
         $tenantA = Tenant::factory()->create();
-        $welderA = Welder::factory()->create(['tenant_id' => $tenantA->id]);
 
-        $expiredRqs = $this->rqs($tenantA, $welderA, 'RQS-EXPIRED', '2026-06-14');
-        $todayRqs = $this->rqs($tenantA, $welderA, 'RQS-TODAY', '2026-06-15');
-        $this->rqs($tenantA, $welderA, 'RQS-30-DAYS', '2026-07-15');
-        $this->rqs($tenantA, $welderA, 'RQS-31-DAYS', '2026-07-16');
-        $deletedRqs = $this->rqs($tenantA, $welderA, 'RQS-DELETED', '2026-06-01');
+        $expiredRqs = $this->rqs($tenantA, 'Soldador A', 'SA-01', 'RQS-EXPIRED', '2026-06-14');
+        $todayRqs = $this->rqs($tenantA, 'Soldador A', 'SA-01', 'RQS-TODAY', '2026-06-15');
+        $this->rqs($tenantA, 'Soldador A', 'SA-01', 'RQS-30-DAYS', '2026-07-15');
+        $this->rqs($tenantA, 'Soldador A', 'SA-01', 'RQS-31-DAYS', '2026-07-16');
+        $deletedRqs = $this->rqs($tenantA, 'Soldador A', 'SA-01', 'RQS-DELETED', '2026-06-01');
         $deletedRqs->delete();
 
         $expiredInspector = $this->inspector($tenantA, 'Inspetor Vencido', 'SNQC-001', '2026-06-10');
@@ -88,8 +86,7 @@ class ExpirationAlertsTest extends TestCase
         $this->equipment($tenantA, 'Equipamento Nulo', 'EQ-NULL', null);
 
         $tenantB = Tenant::factory()->create();
-        $welderB = Welder::factory()->create(['tenant_id' => $tenantB->id]);
-        $this->rqs($tenantB, $welderB, 'RQS-OTHER', '2026-06-01');
+        $this->rqs($tenantB, 'Soldador B', 'SB-01', 'RQS-OTHER', '2026-06-01');
 
         $response = $this->postJson(
             '/api/jobs/expiration-alerts',
@@ -135,6 +132,8 @@ class ExpirationAlertsTest extends TestCase
         $this->assertSame('2026-06-14', $expiredRqsAlert['expiration_date']);
         $this->assertSame(-1, $expiredRqsAlert['days_remaining']);
         $this->assertSame('RQS-EXPIRED', $expiredRqsAlert['code']);
+        $this->assertSame('Soldador A', $expiredRqsAlert['welder_name']);
+        $this->assertSame('SA-01', $expiredRqsAlert['welder_sinete']);
 
         $this->assertSame('expiring_soon', $this->pick($tenantAAlerts, 'id', $todayRqs->id)[0]['bucket']);
         $this->assertSame(0, $this->pick($tenantAAlerts, 'id', $todayRqs->id)[0]['days_remaining']);
@@ -222,10 +221,9 @@ class ExpirationAlertsTest extends TestCase
         config()->set('expiration_alerts.window_days', 10);
 
         $tenant = Tenant::factory()->create();
-        $welder = Welder::factory()->create(['tenant_id' => $tenant->id]);
 
-        $this->rqs($tenant, $welder, 'RQS-10-DAYS', '2026-06-25');
-        $this->rqs($tenant, $welder, 'RQS-11-DAYS', '2026-06-26');
+        $this->rqs($tenant, 'Soldador Janela', 'SJ-01', 'RQS-10-DAYS', '2026-06-25');
+        $this->rqs($tenant, 'Soldador Janela', 'SJ-01', 'RQS-11-DAYS', '2026-06-26');
         $this->inspector($tenant, 'Inspetor 10 dias', 'SNQC-010', '2026-06-25');
         $this->inspector($tenant, 'Inspetor 11 dias', 'SNQC-011', '2026-06-26');
 
@@ -255,8 +253,7 @@ class ExpirationAlertsTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-06-15 08:00:00', 'UTC'));
 
         $tenant = Tenant::factory()->create();
-        $welder = Welder::factory()->create(['tenant_id' => $tenant->id]);
-        $this->rqs($tenant, $welder, 'RQS-ONCE', '2026-06-20');
+        $this->rqs($tenant, 'Soldador Único', 'SU-01', 'RQS-ONCE', '2026-06-20');
 
         $first = $this->postJson(
             '/api/jobs/expiration-alerts',
@@ -288,12 +285,7 @@ class ExpirationAlertsTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-06-15 09:00:00', 'UTC'));
 
         $tenant = Tenant::factory()->create();
-        $this->rqs(
-            $tenant,
-            Welder::factory()->create(['tenant_id' => $tenant->id]),
-            'RQS-JSON',
-            '2026-06-20',
-        );
+        $this->rqs($tenant, 'Soldador JSON', 'SJ-02', 'RQS-JSON', '2026-06-20');
 
         $exitCode = Artisan::call('werp:expiration-alerts', ['--json' => true, '--days' => 5]);
 
@@ -340,14 +332,16 @@ class ExpirationAlertsTest extends TestCase
 
     private function rqs(
         Tenant $tenant,
-        Welder $welder,
+        string $welderName,
+        string $sinete,
         string $code,
         string $expirationDate,
         RqsStatus $status = RqsStatus::Active,
     ): Rqs {
         return Rqs::factory()->create([
             'tenant_id' => $tenant->id,
-            'welder_id' => $welder->id,
+            'welder_name' => $welderName,
+            'sinete' => $sinete,
             'code' => $code,
             'issue_date' => '2025-01-01',
             'expiration_date' => $expirationDate,

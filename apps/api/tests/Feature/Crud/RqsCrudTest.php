@@ -10,10 +10,10 @@ use App\Enums\WeldingPosition;
 use App\Enums\WeldingProcess;
 use App\Enums\WeldingStandard;
 use App\Models\AuditLog;
+use App\Models\Joint;
 use App\Models\Rqs;
 use App\Models\Tenant;
 use App\Models\User;
-use App\Models\Welder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -27,7 +27,8 @@ class RqsCrudTest extends TestCase
     {
         $id = (string) Str::uuid();
         $payload = [
-            'welder_id' => (string) Str::uuid(),
+            'welder_name' => 'João Soldador',
+            'sinete' => 'JS-01',
             'code' => 'RQS-001/2026',
             'process' => 'tig',
             'standard' => 'asme_ix',
@@ -61,11 +62,9 @@ class RqsCrudTest extends TestCase
         $tenant = Tenant::factory()->create();
         $token = $this->tokenFor($tenant);
 
-        $welderA = Welder::factory()->create(['tenant_id' => $tenant->id]);
-        $welderB = Welder::factory()->create(['tenant_id' => $tenant->id]);
-
         $this->createRqs($tenant, [
-            'welder_id' => $welderA->id,
+            'welder_name' => 'Carlos Eduardo Silva',
+            'sinete' => 'CES-01',
             'code' => 'RQS-003/2026',
             'process' => WeldingProcess::Tig,
             'standard' => WeldingStandard::AsmeIx,
@@ -75,7 +74,8 @@ class RqsCrudTest extends TestCase
             'status' => RqsStatus::Active,
         ]);
         $this->createRqs($tenant, [
-            'welder_id' => $welderB->id,
+            'welder_name' => 'José Antônio Ferreira',
+            'sinete' => 'JAF-02',
             'code' => 'RQS-001/2026',
             'process' => WeldingProcess::Er,
             'standard' => WeldingStandard::AwsD11,
@@ -85,7 +85,8 @@ class RqsCrudTest extends TestCase
             'status' => RqsStatus::Suspended,
         ]);
         $this->createRqs($tenant, [
-            'welder_id' => $welderA->id,
+            'welder_name' => 'Carlos Eduardo Silva',
+            'sinete' => 'CES-01',
             'code' => 'RQS-002/2026',
             'process' => WeldingProcess::MigMag,
             'standard' => WeldingStandard::Iso9606,
@@ -95,7 +96,7 @@ class RqsCrudTest extends TestCase
             'status' => RqsStatus::Expired,
         ]);
 
-        $this->asToken($token)->getJson('/api/rqs?page=1&pageSize=2')
+        $list = $this->asToken($token)->getJson('/api/rqs?page=1&pageSize=2')
             ->assertOk()
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('meta.page', 1)
@@ -108,7 +109,8 @@ class RqsCrudTest extends TestCase
                     '*' => [
                         'id',
                         'tenant_id',
-                        'welder_id',
+                        'welder_name',
+                        'sinete',
                         'code',
                         'process',
                         'standard',
@@ -126,6 +128,8 @@ class RqsCrudTest extends TestCase
                 'meta' => ['page', 'pageSize', 'total'],
             ]);
 
+        $this->assertArrayNotHasKey('welder_id', $list->json('data.0'));
+
         $this->asToken($token)->getJson('/api/rqs?page=2&pageSize=2')
             ->assertOk()
             ->assertJsonCount(1, 'data')
@@ -137,11 +141,16 @@ class RqsCrudTest extends TestCase
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.process', 'mig_mag');
 
-        $this->asToken($token)->getJson("/api/rqs?welder_id={$welderA->id}")
+        $this->asToken($token)->getJson('/api/rqs?search='.urlencode('Carlos Eduardo'))
             ->assertOk()
             ->assertJsonPath('meta.total', 2);
 
-        $this->asToken($token)->getJson("/api/rqs?welder_id={$welderB->id}&status=suspended")
+        $this->asToken($token)->getJson('/api/rqs?search=JAF-02')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.code', 'RQS-001/2026');
+
+        $this->asToken($token)->getJson('/api/rqs?status=suspended')
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.code', 'RQS-001/2026');
@@ -152,6 +161,16 @@ class RqsCrudTest extends TestCase
             ->assertJsonPath('data.0.code', 'RQS-003/2026');
 
         $this->asToken($token)->getJson('/api/rqs?process=tig')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.code', 'RQS-003/2026');
+
+        $this->asToken($token)->getJson('/api/rqs?standard=aws_d1_1')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.code', 'RQS-001/2026');
+
+        $this->asToken($token)->getJson('/api/rqs?position=6g')
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.code', 'RQS-003/2026');
@@ -178,6 +197,15 @@ class RqsCrudTest extends TestCase
             ->assertJsonPath('data.0.code', 'RQS-001/2026')
             ->assertJsonPath('data.2.code', 'RQS-003/2026');
 
+        $this->asToken($token)->getJson('/api/rqs?sort=welder_name&direction=asc')
+            ->assertOk()
+            ->assertJsonPath('data.0.welder_name', 'Carlos Eduardo Silva')
+            ->assertJsonPath('data.2.welder_name', 'José Antônio Ferreira');
+
+        $this->asToken($token)->getJson('/api/rqs?sort=sinete&direction=desc')
+            ->assertOk()
+            ->assertJsonPath('data.0.sinete', 'JAF-02');
+
         $this->asToken($token)->getJson('/api/rqs?sort='.urlencode('code; DROP TABLE rqs'))
             ->assertOk()
             ->assertJsonPath('data.0.code', 'RQS-001/2026');
@@ -194,6 +222,8 @@ class RqsCrudTest extends TestCase
         $tokenA = $this->tokenFor($tenantA);
 
         $rqsA = $this->createRqs($tenantA, [
+            'welder_name' => 'Ana Soldadora',
+            'sinete' => 'AS-09',
             'code' => 'RQS-A/2026',
             'process' => WeldingProcess::Tig,
             'standard' => WeldingStandard::AsmeIx,
@@ -211,7 +241,8 @@ class RqsCrudTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.id', $rqsA->id)
             ->assertJsonPath('data.tenant_id', $tenantA->id)
-            ->assertJsonPath('data.welder_id', $rqsA->welder_id)
+            ->assertJsonPath('data.welder_name', 'Ana Soldadora')
+            ->assertJsonPath('data.sinete', 'AS-09')
             ->assertJsonPath('data.code', 'RQS-A/2026')
             ->assertJsonPath('data.process', 'tig')
             ->assertJsonPath('data.standard', 'asme_ix')
@@ -238,17 +269,17 @@ class RqsCrudTest extends TestCase
             ->assertJsonPath('error.code', 'NOT_FOUND');
     }
 
-    public function test_store_creates_an_rqs_in_the_current_tenant_and_audits_it(): void
+    public function test_store_creates_an_rqs_with_identity_in_the_current_tenant_and_audits_it(): void
     {
         $tenant = Tenant::factory()->create();
         $otherTenant = Tenant::factory()->create();
         $user = User::factory()->for($tenant)->create(['role' => UserRole::Engineer]);
         $token = $user->createToken('rqs-store')->plainTextToken;
-        $welder = Welder::factory()->create(['tenant_id' => $tenant->id]);
 
         $payload = [
             'tenant_id' => $otherTenant->id,
-            'welder_id' => $welder->id,
+            'welder_name' => 'Soldador Teste',
+            'sinete' => 'ST-01',
             'code' => 'RQS-100/2026',
             'process' => 'tig',
             'standard' => 'asme_ix',
@@ -265,7 +296,8 @@ class RqsCrudTest extends TestCase
 
         $response->assertCreated()
             ->assertJsonPath('data.tenant_id', $tenant->id)
-            ->assertJsonPath('data.welder_id', $welder->id)
+            ->assertJsonPath('data.welder_name', 'Soldador Teste')
+            ->assertJsonPath('data.sinete', 'ST-01')
             ->assertJsonPath('data.code', 'RQS-100/2026')
             ->assertJsonPath('data.process', 'tig')
             ->assertJsonPath('data.standard', 'asme_ix')
@@ -275,14 +307,17 @@ class RqsCrudTest extends TestCase
             ->assertJsonPath('data.issue_date', '2026-01-10')
             ->assertJsonPath('data.expiration_date', '2027-01-10')
             ->assertJsonPath('data.status', 'active')
-            ->assertJsonPath('data.notes', 'Observação');
+            ->assertJsonPath('data.notes', 'Observação')
+            ->assertJsonMissingPath('data.welder_id');
 
         $rqsId = $response->json('data.id');
 
         $this->assertDatabaseHas('rqs', [
             'id' => $rqsId,
             'tenant_id' => $tenant->id,
-            'welder_id' => $welder->id,
+            'welder_id' => null,
+            'welder_name' => 'Soldador Teste',
+            'sinete' => 'ST-01',
             'code' => 'RQS-100/2026',
             'process' => 'tig',
         ]);
@@ -308,25 +343,55 @@ class RqsCrudTest extends TestCase
                 'notes' => 'Observação',
                 'position' => '6g',
                 'process' => 'tig',
+                'sinete' => 'ST-01',
                 'standard' => 'asme_ix',
                 'status' => 'active',
                 'thickness_range' => '3,0 a 12,7 mm',
-                'welder_id' => $welder->id,
+                'welder_name' => 'Soldador Teste',
             ],
         ], $audit->diff);
     }
 
-    public function test_store_validates_required_fields_enums_dates_welder_and_code_uniqueness(): void
+    public function test_multiple_rqs_may_share_the_same_sinete(): void
     {
         $tenant = Tenant::factory()->create();
-        $otherTenant = Tenant::factory()->create();
         $token = $this->tokenFor($tenant);
-        $welder = Welder::factory()->create(['tenant_id' => $tenant->id]);
+
+        $payload = [
+            'welder_name' => 'João Soldador',
+            'sinete' => 'JS-01',
+            'process' => 'tig',
+            'standard' => 'asme_ix',
+            'issue_date' => '2026-01-01',
+            'expiration_date' => '2027-01-01',
+        ];
+
+        $this->asToken($token)->postJson('/api/rqs', [
+            ...$payload,
+            'code' => 'RQS-JS-TIG',
+            'process' => 'tig',
+        ])->assertCreated();
+
+        $this->asToken($token)->postJson('/api/rqs', [
+            ...$payload,
+            'code' => 'RQS-JS-ER',
+            'process' => 'er',
+        ])->assertCreated();
+
+        $this->assertDatabaseCount('rqs', 2);
+        $this->assertDatabaseCount('welders', 0);
+    }
+
+    public function test_store_validates_identity_fields_enums_dates_and_code_uniqueness(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $token = $this->tokenFor($tenant);
 
         $empty = $this->asToken($token)->postJson('/api/rqs', []);
         $empty->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
         foreach ([
-            'welder_id',
+            'welder_name',
+            'sinete',
             'code',
             'process',
             'standard',
@@ -335,9 +400,37 @@ class RqsCrudTest extends TestCase
         ] as $field) {
             $this->assertArrayHasKey($field, $empty->json('error.details'));
         }
+        $this->assertArrayNotHasKey('welder_id', $empty->json('error.details'));
+
+        $invalidIdentity = $this->asToken($token)->postJson('/api/rqs', [
+            'welder_name' => str_repeat('a', 151),
+            'sinete' => str_repeat('b', 31),
+            'code' => 'RQS-IDENTITY',
+            'process' => 'tig',
+            'standard' => 'asme_ix',
+            'issue_date' => '2026-01-10',
+            'expiration_date' => '2027-01-10',
+        ]);
+        $invalidIdentity->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
+        $this->assertArrayHasKey('welder_name', $invalidIdentity->json('error.details'));
+        $this->assertArrayHasKey('sinete', $invalidIdentity->json('error.details'));
+
+        $invalidTypes = $this->asToken($token)->postJson('/api/rqs', [
+            'welder_name' => ['not', 'a', 'string'],
+            'sinete' => ['not', 'a', 'string'],
+            'code' => 'RQS-IDENTITY-2',
+            'process' => 'tig',
+            'standard' => 'asme_ix',
+            'issue_date' => '2026-01-10',
+            'expiration_date' => '2027-01-10',
+        ]);
+        $invalidTypes->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
+        $this->assertArrayHasKey('welder_name', $invalidTypes->json('error.details'));
+        $this->assertArrayHasKey('sinete', $invalidTypes->json('error.details'));
 
         $invalidEnums = $this->asToken($token)->postJson('/api/rqs', [
-            'welder_id' => $welder->id,
+            'welder_name' => 'João Soldador',
+            'sinete' => 'JS-01',
             'code' => 'RQS-INV',
             'process' => 'laser',
             'standard' => 'other_standard',
@@ -352,7 +445,8 @@ class RqsCrudTest extends TestCase
         }
 
         $invalidDates = $this->asToken($token)->postJson('/api/rqs', [
-            'welder_id' => $welder->id,
+            'welder_name' => 'João Soldador',
+            'sinete' => 'JS-01',
             'code' => 'RQS-DATE',
             'process' => 'tig',
             'standard' => 'asme_ix',
@@ -363,7 +457,8 @@ class RqsCrudTest extends TestCase
         $this->assertArrayHasKey('expiration_date', $invalidDates->json('error.details'));
 
         $invalidCalendarDate = $this->asToken($token)->postJson('/api/rqs', [
-            'welder_id' => $welder->id,
+            'welder_name' => 'João Soldador',
+            'sinete' => 'JS-01',
             'code' => 'RQS-DATE2',
             'process' => 'tig',
             'standard' => 'asme_ix',
@@ -373,35 +468,11 @@ class RqsCrudTest extends TestCase
         $invalidCalendarDate->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
         $this->assertArrayHasKey('expiration_date', $invalidCalendarDate->json('error.details'));
 
-        $otherWelder = Welder::factory()->create(['tenant_id' => $otherTenant->id]);
-        $foreignWelder = $this->asToken($token)->postJson('/api/rqs', [
-            'welder_id' => $otherWelder->id,
-            'code' => 'RQS-FOREIGN',
-            'process' => 'tig',
-            'standard' => 'asme_ix',
-            'issue_date' => '2026-01-01',
-            'expiration_date' => '2027-01-01',
-        ]);
-        $foreignWelder->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
-        $this->assertArrayHasKey('welder_id', $foreignWelder->json('error.details'));
-
-        $deletedWelder = Welder::factory()->create(['tenant_id' => $tenant->id]);
-        $deletedWelder->delete();
-        $deletedWelderResponse = $this->asToken($token)->postJson('/api/rqs', [
-            'welder_id' => $deletedWelder->id,
-            'code' => 'RQS-DELETED-WELDER',
-            'process' => 'tig',
-            'standard' => 'asme_ix',
-            'issue_date' => '2026-01-01',
-            'expiration_date' => '2027-01-01',
-        ]);
-        $deletedWelderResponse->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
-        $this->assertArrayHasKey('welder_id', $deletedWelderResponse->json('error.details'));
-
         $this->createRqs($tenant, ['code' => 'RQS-DUP']);
 
         $duplicate = $this->asToken($token)->postJson('/api/rqs', [
-            'welder_id' => $welder->id,
+            'welder_name' => 'João Soldador',
+            'sinete' => 'JS-01',
             'code' => 'RQS-DUP',
             'process' => 'tig',
             'standard' => 'asme_ix',
@@ -415,7 +486,8 @@ class RqsCrudTest extends TestCase
         $softDeleted->delete();
 
         $reuseDeleted = $this->asToken($token)->postJson('/api/rqs', [
-            'welder_id' => $welder->id,
+            'welder_name' => 'João Soldador',
+            'sinete' => 'JS-01',
             'code' => 'RQS-SOFT',
             'process' => 'tig',
             'standard' => 'asme_ix',
@@ -429,7 +501,8 @@ class RqsCrudTest extends TestCase
         $this->assertDatabaseCount('audit_log', 0);
 
         $minimal = $this->asToken($token)->postJson('/api/rqs', [
-            'welder_id' => $welder->id,
+            'welder_name' => 'João Soldador',
+            'sinete' => 'JS-01',
             'code' => 'RQS-MIN',
             'process' => 'er',
             'standard' => 'aws_d1_1',
@@ -437,6 +510,8 @@ class RqsCrudTest extends TestCase
             'expiration_date' => '2027-01-01',
         ]);
         $minimal->assertCreated()
+            ->assertJsonPath('data.welder_name', 'João Soldador')
+            ->assertJsonPath('data.sinete', 'JS-01')
             ->assertJsonPath('data.position', null)
             ->assertJsonPath('data.thickness_range', null)
             ->assertJsonPath('data.diameter_range', null)
@@ -449,10 +524,9 @@ class RqsCrudTest extends TestCase
         $user = User::factory()->for($tenant)->create(['role' => UserRole::Inspector]);
         $token = $user->createToken('rqs-update')->plainTextToken;
 
-        $welder = Welder::factory()->create(['tenant_id' => $tenant->id]);
-        $otherWelder = Welder::factory()->create(['tenant_id' => $tenant->id]);
         $rqs = $this->createRqs($tenant, [
-            'welder_id' => $welder->id,
+            'welder_name' => 'Soldador Original',
+            'sinete' => 'SO-01',
             'code' => 'RQS-OLD',
             'process' => WeldingProcess::Tig,
             'standard' => WeldingStandard::AsmeIx,
@@ -464,7 +538,8 @@ class RqsCrudTest extends TestCase
         ]);
 
         $response = $this->asToken($token)->putJson("/api/rqs/{$rqs->id}", [
-            'welder_id' => $otherWelder->id,
+            'welder_name' => 'Soldador Atualizado',
+            'sinete' => 'SA-02',
             'code' => 'RQS-OLD',
             'process' => 'mig_mag',
             'standard' => 'aws_d1_1',
@@ -475,7 +550,8 @@ class RqsCrudTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('data.id', $rqs->id)
-            ->assertJsonPath('data.welder_id', $otherWelder->id)
+            ->assertJsonPath('data.welder_name', 'Soldador Atualizado')
+            ->assertJsonPath('data.sinete', 'SA-02')
             ->assertJsonPath('data.code', 'RQS-OLD')
             ->assertJsonPath('data.process', 'mig_mag')
             ->assertJsonPath('data.standard', 'aws_d1_1')
@@ -493,17 +569,19 @@ class RqsCrudTest extends TestCase
                 'notes' => null,
                 'position' => '6g',
                 'process' => 'tig',
+                'sinete' => 'SO-01',
                 'standard' => 'asme_ix',
                 'status' => 'active',
-                'welder_id' => $welder->id,
+                'welder_name' => 'Soldador Original',
             ],
             'after' => [
                 'notes' => 'Atualizada',
                 'position' => '3g',
                 'process' => 'mig_mag',
+                'sinete' => 'SA-02',
                 'standard' => 'aws_d1_1',
                 'status' => 'suspended',
-                'welder_id' => $otherWelder->id,
+                'welder_name' => 'Soldador Atualizado',
             ],
         ], $audit->diff);
 
@@ -514,6 +592,14 @@ class RqsCrudTest extends TestCase
         ]);
         $duplicate->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
         $this->assertArrayHasKey('code', $duplicate->json('error.details'));
+
+        $invalidIdentity = $this->asToken($token)->putJson("/api/rqs/{$rqs->id}", [
+            'welder_name' => '',
+            'sinete' => str_repeat('x', 31),
+        ]);
+        $invalidIdentity->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
+        $this->assertArrayHasKey('welder_name', $invalidIdentity->json('error.details'));
+        $this->assertArrayHasKey('sinete', $invalidIdentity->json('error.details'));
 
         $invalid = $this->asToken($token)->putJson("/api/rqs/{$rqs->id}", [
             'process' => 'invalid',
@@ -602,11 +688,57 @@ class RqsCrudTest extends TestCase
             ->assertJsonPath('data', []);
     }
 
+    public function test_destroy_returns_conflict_while_active_joints_reference_the_rqs(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $user = User::factory()->for($tenant)->create(['role' => UserRole::Admin]);
+        $token = $user->createToken('rqs-delete-dependents')->plainTextToken;
+        $rqs = $this->createRqs($tenant, ['code' => 'RQS-WITH-JOINTS']);
+
+        $jointA = Joint::factory()->create([
+            'tenant_id' => $tenant->id,
+            'rqs_id' => $rqs->id,
+        ]);
+        $jointB = Joint::factory()->create([
+            'tenant_id' => $tenant->id,
+            'rqs_id' => $rqs->id,
+        ]);
+        $deletedJoint = Joint::factory()->create([
+            'tenant_id' => $tenant->id,
+            'rqs_id' => $rqs->id,
+        ]);
+        $deletedJoint->delete();
+
+        $this->asToken($token)->deleteJson("/api/rqs/{$rqs->id}")
+            ->assertStatus(409)
+            ->assertJsonPath('error.code', 'CONFLICT')
+            ->assertJsonPath(
+                'error.message',
+                'Não é possível excluir a RQS porque existem juntas vinculadas.',
+            )
+            ->assertJsonPath('error.details.dependents.joints', 2);
+        $this->assertNotSoftDeleted('rqs', ['id' => $rqs->id]);
+        $this->assertDatabaseCount('audit_log', 0);
+
+        $jointA->delete();
+
+        $this->asToken($token)->deleteJson("/api/rqs/{$rqs->id}")
+            ->assertStatus(409)
+            ->assertJsonPath('error.details.dependents.joints', 1);
+
+        $jointB->delete();
+
+        $this->asToken($token)->deleteJson("/api/rqs/{$rqs->id}")
+            ->assertOk()
+            ->assertJsonPath('data', null);
+        $this->assertSoftDeleted('rqs', ['id' => $rqs->id]);
+        $this->assertDatabaseCount('audit_log', 1);
+    }
+
     public function test_viewer_is_read_only_and_write_roles_follow_the_default_policy(): void
     {
         $tenant = Tenant::factory()->create();
-        $welder = Welder::factory()->create(['tenant_id' => $tenant->id]);
-        $rqs = $this->createRqs($tenant, ['welder_id' => $welder->id, 'code' => 'RQS-BASE']);
+        $rqs = $this->createRqs($tenant, ['code' => 'RQS-BASE']);
 
         $viewer = User::factory()->for($tenant)->create(['role' => UserRole::Viewer]);
         $viewerToken = $viewer->createToken('rqs-viewer')->plainTextToken;
@@ -619,7 +751,8 @@ class RqsCrudTest extends TestCase
             ->assertJsonPath('data.id', $rqs->id);
 
         $this->asToken($viewerToken)->postJson('/api/rqs', [
-            'welder_id' => $welder->id,
+            'welder_name' => 'João Soldador',
+            'sinete' => 'JS-01',
             'code' => 'RQS-VIEWER',
             'process' => 'tig',
             'standard' => 'asme_ix',
@@ -638,7 +771,8 @@ class RqsCrudTest extends TestCase
             $token = $user->createToken('rqs-write-'.$role->value)->plainTextToken;
 
             $this->asToken($token)->postJson('/api/rqs', [
-                'welder_id' => $welder->id,
+                'welder_name' => 'João Soldador',
+                'sinete' => 'JS-01',
                 'code' => 'RQS-'.$role->value,
                 'process' => 'tig',
                 'standard' => 'asme_ix',
@@ -652,17 +786,23 @@ class RqsCrudTest extends TestCase
         $this->assertDatabaseCount('audit_log', 3);
     }
 
-    public function test_tenants_are_isolated_in_lists_writes_references_and_code_uniqueness(): void
+    public function test_tenants_are_isolated_in_lists_writes_and_code_uniqueness(): void
     {
         $tenantA = Tenant::factory()->create();
         $tenantB = Tenant::factory()->create();
         $tokenA = $this->tokenFor($tenantA);
         $tokenB = $this->tokenFor($tenantB);
 
-        $welderA = Welder::factory()->create(['tenant_id' => $tenantA->id]);
-        $welderB = Welder::factory()->create(['tenant_id' => $tenantB->id]);
-        $rqsA = $this->createRqs($tenantA, ['welder_id' => $welderA->id, 'code' => 'RQS-SAME']);
-        $rqsB = $this->createRqs($tenantB, ['welder_id' => $welderB->id, 'code' => 'RQS-OTHER']);
+        $rqsA = $this->createRqs($tenantA, [
+            'welder_name' => 'Soldador A',
+            'sinete' => 'SA-01',
+            'code' => 'RQS-SAME',
+        ]);
+        $rqsB = $this->createRqs($tenantB, [
+            'welder_name' => 'Soldador B',
+            'sinete' => 'SB-01',
+            'code' => 'RQS-OTHER',
+        ]);
 
         $this->asToken($tokenA)->getJson('/api/rqs')
             ->assertOk()
@@ -674,7 +814,8 @@ class RqsCrudTest extends TestCase
         $this->asToken($tokenA)->deleteJson("/api/rqs/{$rqsB->id}")->assertNotFound();
 
         $this->asToken($tokenB)->postJson('/api/rqs', [
-            'welder_id' => $welderB->id,
+            'welder_name' => 'Soldador B',
+            'sinete' => 'SB-01',
             'code' => 'RQS-SAME',
             'process' => 'tig',
             'standard' => 'asme_ix',
@@ -683,7 +824,8 @@ class RqsCrudTest extends TestCase
         ])->assertCreated();
 
         $this->asToken($tokenA)->postJson('/api/rqs', [
-            'welder_id' => $welderA->id,
+            'welder_name' => 'Soldador A',
+            'sinete' => 'SA-01',
             'code' => 'RQS-OTHER',
             'process' => 'tig',
             'standard' => 'asme_ix',
@@ -692,15 +834,16 @@ class RqsCrudTest extends TestCase
         ])->assertCreated();
 
         $this->asToken($tokenA)->postJson('/api/rqs', [
-            'welder_id' => $welderB->id,
-            'code' => 'RQS-FOREIGN',
+            'welder_name' => 'Soldador A',
+            'sinete' => 'SA-01',
+            'code' => 'RQS-SAME',
             'process' => 'tig',
             'standard' => 'asme_ix',
             'issue_date' => '2026-01-01',
             'expiration_date' => '2027-01-01',
         ])->assertUnprocessable()
             ->assertJsonPath('error.code', 'VALIDATION_ERROR')
-            ->assertJsonStructure(['error' => ['details' => ['welder_id']]]);
+            ->assertJsonStructure(['error' => ['details' => ['code']]]);
 
         $this->assertDatabaseHas('rqs', ['id' => $rqsA->id, 'tenant_id' => $tenantA->id]);
         $this->assertDatabaseHas('rqs', ['id' => $rqsB->id, 'tenant_id' => $tenantB->id]);

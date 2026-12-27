@@ -115,11 +115,10 @@ class RqsJointTransitionSchemaTest extends TestCase
         $rqs = Rqs::factory()->create(['tenant_id' => $tenant->id]);
         $rqs->refresh();
 
-        $this->assertNotNull($rqs->welder_id);
-        $this->assertNotNull($rqs->welder);
-        $this->assertSame($tenant->id, $rqs->welder->tenant_id);
-        $this->assertSame($rqs->welder->name, $rqs->welder_name);
-        $this->assertSame($rqs->welder->sinete, $rqs->sinete);
+        $this->assertNull($rqs->welder_id);
+        $this->assertNull($rqs->welder);
+        $this->assertNotNull($rqs->welder_name);
+        $this->assertNotNull($rqs->sinete);
 
         $joint = Joint::factory()->create(['tenant_id' => $tenant->id]);
         $joint->refresh();
@@ -128,14 +127,17 @@ class RqsJointTransitionSchemaTest extends TestCase
         $this->assertNotNull($joint->rqs);
         $this->assertSame($tenant->id, $joint->rqs->tenant_id);
         $this->assertSame($joint->rqs->welder_id, $joint->welder_id);
-        $this->assertNotNull($joint->welder);
-        $this->assertSame($tenant->id, $joint->welder->tenant_id);
+        $this->assertNull($joint->welder_id);
+        $this->assertNull($joint->welder);
 
         $welder = Welder::factory()->create(['tenant_id' => $tenant->id]);
         $existingRqs = Rqs::factory()->create([
             'tenant_id' => $tenant->id,
             'welder_id' => $welder->id,
         ]);
+
+        $this->assertSame($welder->name, $existingRqs->welder_name);
+        $this->assertSame($welder->sinete, $existingRqs->sinete);
 
         $jointForWelder = Joint::factory()->create([
             'tenant_id' => $tenant->id,

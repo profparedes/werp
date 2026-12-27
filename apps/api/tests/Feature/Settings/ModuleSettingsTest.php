@@ -88,6 +88,57 @@ class ModuleSettingsTest extends TestCase
         $this->assertDatabaseCount('tenant_module_settings', 0);
     }
 
+    public function test_rqs_and_joints_settings_expose_identity_and_rqs_reference_metadata(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $token = $admin->createToken('settings-rqs-joints')->plainTextToken;
+
+        $response = $this->withToken($token)->getJson('/api/settings/modules');
+        $response->assertOk();
+
+        $modules = collect($response->json('data'))->keyBy('key');
+        $rqs = $modules['rqs'];
+        $joints = $modules['joints'];
+
+        $rqsColumns = collect($rqs['columns'])->keyBy('key');
+        $this->assertSame(['welder_name', 'sinete'], $rqsColumns->keys()->take(2)->all());
+        $this->assertNull($rqsColumns->get('welder_id'));
+        $this->assertSame('Nome do soldador', $rqsColumns['welder_name']['label']);
+        $this->assertSame('Sinete', $rqsColumns['sinete']['label']);
+        $this->assertTrue($rqsColumns['welder_name']['required']);
+        $this->assertTrue($rqsColumns['sinete']['required']);
+        $this->assertSame(['status', 'process', 'standard', 'position'], $rqs['filterable_columns']);
+        $this->assertContains('welder_name', $rqs['sortable_columns']);
+        $this->assertContains('sinete', $rqs['sortable_columns']);
+        $this->assertNotContains('welder_id', $rqs['sortable_columns']);
+
+        $jointColumns = collect($joints['columns'])->keyBy('key');
+        $this->assertSame('RQS / Soldador', $jointColumns['rqs_id']['label']);
+        $this->assertSame('reference', $jointColumns['rqs_id']['type']);
+        $this->assertSame('rqs', $jointColumns['rqs_id']['reference_module']);
+        $this->assertTrue($jointColumns['rqs_id']['required']);
+        $this->assertNull($jointColumns->get('welder_id'));
+        $this->assertContains('rqs_id', $joints['sortable_columns']);
+        $this->assertContains('rqs_id', $joints['filterable_columns']);
+        $this->assertNotContains('welder_id', $joints['sortable_columns']);
+        $this->assertNotContains('welder_id', $joints['filterable_columns']);
+
+        foreach ([['rqs', 'welder_name'], ['rqs', 'sinete'], ['joints', 'rqs_id']] as [$moduleKey, $column]) {
+            $invalid = $this->withToken($token)->putJson("/api/settings/modules/{$moduleKey}", [
+                'hidden_columns' => [$column],
+            ]);
+            $invalid->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
+        }
+
+        $removedReference = $this->withToken($token)->putJson('/api/settings/modules/joints', [
+            'hidden_columns' => ['welder_id'],
+        ]);
+        $removedReference->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
+
+        $this->assertDatabaseCount('tenant_module_settings', 0);
+        $this->assertDatabaseCount('audit_log', 0);
+    }
+
     public function test_get_settings_modules_merges_the_tenant_configuration(): void
     {
         $tenant = Tenant::factory()->create();

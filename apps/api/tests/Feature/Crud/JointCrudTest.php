@@ -15,9 +15,9 @@ use App\Models\Equipment;
 use App\Models\Inspection;
 use App\Models\Joint;
 use App\Models\Project;
+use App\Models\Rqs;
 use App\Models\Tenant;
 use App\Models\User;
-use App\Models\Welder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -32,7 +32,7 @@ class JointCrudTest extends TestCase
         $id = (string) Str::uuid();
         $payload = [
             'project_id' => (string) Str::uuid(),
-            'welder_id' => (string) Str::uuid(),
+            'rqs_id' => (string) Str::uuid(),
             'eps_id' => (string) Str::uuid(),
             'code' => 'J-001',
         ];
@@ -64,13 +64,13 @@ class JointCrudTest extends TestCase
         $token = $this->tokenFor($tenant);
         $projectA = Project::factory()->create(['tenant_id' => $tenant->id]);
         $projectB = Project::factory()->create(['tenant_id' => $tenant->id]);
-        $welderA = Welder::factory()->create(['tenant_id' => $tenant->id]);
-        $welderB = Welder::factory()->create(['tenant_id' => $tenant->id]);
+        $rqsA = Rqs::factory()->create(['tenant_id' => $tenant->id]);
+        $rqsB = Rqs::factory()->create(['tenant_id' => $tenant->id]);
         $eps = Eps::factory()->create(['tenant_id' => $tenant->id]);
 
         $this->createJoint($tenant, [
             'project_id' => $projectA->id,
-            'welder_id' => $welderA->id,
+            'rqs_id' => $rqsA->id,
             'eps_id' => $eps->id,
             'code' => 'J-003',
             'status' => JointStatus::Approved,
@@ -79,7 +79,7 @@ class JointCrudTest extends TestCase
         ]);
         $this->createJoint($tenant, [
             'project_id' => $projectB->id,
-            'welder_id' => $welderB->id,
+            'rqs_id' => $rqsB->id,
             'eps_id' => $eps->id,
             'code' => 'J-001',
             'status' => JointStatus::Pending,
@@ -88,7 +88,7 @@ class JointCrudTest extends TestCase
         ]);
         $this->createJoint($tenant, [
             'project_id' => $projectA->id,
-            'welder_id' => $welderB->id,
+            'rqs_id' => $rqsB->id,
             'eps_id' => $eps->id,
             'code' => 'J-002',
             'status' => JointStatus::Welded,
@@ -96,7 +96,7 @@ class JointCrudTest extends TestCase
             'inspection_date' => null,
         ]);
 
-        $this->asToken($token)->getJson('/api/joints?page=1&pageSize=2')
+        $list = $this->asToken($token)->getJson('/api/joints?page=1&pageSize=2')
             ->assertOk()
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('meta.page', 1)
@@ -111,7 +111,7 @@ class JointCrudTest extends TestCase
                         'tenant_id',
                         'project_id',
                         'code',
-                        'welder_id',
+                        'rqs_id',
                         'eps_id',
                         'joint_type',
                         'position',
@@ -128,6 +128,8 @@ class JointCrudTest extends TestCase
                 'meta' => ['page', 'pageSize', 'total'],
             ]);
 
+        $this->assertArrayNotHasKey('welder_id', $list->json('data.0'));
+
         $this->asToken($token)->getJson('/api/joints?page=2&pageSize=2')
             ->assertOk()
             ->assertJsonCount(1, 'data')
@@ -143,7 +145,7 @@ class JointCrudTest extends TestCase
             ->assertOk()
             ->assertJsonPath('meta.total', 2);
 
-        $this->asToken($token)->getJson("/api/joints?welder_id={$welderA->id}")
+        $this->asToken($token)->getJson("/api/joints?rqs_id={$rqsA->id}")
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.code', 'J-003');
@@ -153,7 +155,7 @@ class JointCrudTest extends TestCase
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.code', 'J-002');
 
-        $this->asToken($token)->getJson("/api/joints?project_id={$projectA->id}&welder_id={$welderB->id}&status=welded")
+        $this->asToken($token)->getJson("/api/joints?project_id={$projectA->id}&rqs_id={$rqsB->id}&status=welded")
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.code', 'J-002');
@@ -161,6 +163,10 @@ class JointCrudTest extends TestCase
         $this->asToken($token)->getJson('/api/joints?sort=code&direction=desc')
             ->assertOk()
             ->assertJsonPath('data.0.code', 'J-003');
+
+        $this->asToken($token)->getJson('/api/joints?sort=rqs_id&direction=asc')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 3);
 
         $this->asToken($token)->getJson('/api/joints?sort='.urlencode('code; DROP TABLE joints'))
             ->assertOk()
@@ -178,14 +184,14 @@ class JointCrudTest extends TestCase
         $tokenA = $this->tokenFor($tenantA);
 
         $projectA = Project::factory()->create(['tenant_id' => $tenantA->id]);
-        $welderA = Welder::factory()->create(['tenant_id' => $tenantA->id]);
+        $rqsA = Rqs::factory()->create(['tenant_id' => $tenantA->id]);
         $epsA = Eps::factory()->create(['tenant_id' => $tenantA->id]);
         $consumableA = Consumable::factory()->create(['tenant_id' => $tenantA->id]);
         $equipmentA = Equipment::factory()->create(['tenant_id' => $tenantA->id]);
 
         $jointA = $this->createJoint($tenantA, [
             'project_id' => $projectA->id,
-            'welder_id' => $welderA->id,
+            'rqs_id' => $rqsA->id,
             'eps_id' => $epsA->id,
             'consumable_id' => $consumableA->id,
             'equipment_id' => $equipmentA->id,
@@ -199,13 +205,13 @@ class JointCrudTest extends TestCase
         ]);
         $jointB = Joint::factory()->create(['tenant_id' => $tenantB->id]);
 
-        $this->asToken($tokenA)->getJson("/api/joints/{$jointA->id}")
+        $show = $this->asToken($tokenA)->getJson("/api/joints/{$jointA->id}")
             ->assertOk()
             ->assertJsonPath('data.id', $jointA->id)
             ->assertJsonPath('data.tenant_id', $tenantA->id)
             ->assertJsonPath('data.project_id', $projectA->id)
             ->assertJsonPath('data.code', 'J-100')
-            ->assertJsonPath('data.welder_id', $welderA->id)
+            ->assertJsonPath('data.rqs_id', $rqsA->id)
             ->assertJsonPath('data.eps_id', $epsA->id)
             ->assertJsonPath('data.joint_type', 'butt')
             ->assertJsonPath('data.position', '6g')
@@ -215,6 +221,8 @@ class JointCrudTest extends TestCase
             ->assertJsonPath('data.inspection_date', '2026-01-12')
             ->assertJsonPath('data.status', 'approved')
             ->assertJsonPath('data.notes', 'Observação');
+
+        $this->assertArrayNotHasKey('welder_id', $show->json('data'));
 
         $this->asToken($tokenA)->getJson('/api/joints/'.Str::uuid())
             ->assertNotFound()
@@ -239,7 +247,7 @@ class JointCrudTest extends TestCase
         $token = $user->createToken('joints-store')->plainTextToken;
 
         $project = Project::factory()->create(['tenant_id' => $tenant->id]);
-        $welder = Welder::factory()->create(['tenant_id' => $tenant->id]);
+        $rqs = Rqs::factory()->create(['tenant_id' => $tenant->id]);
         $eps = Eps::factory()->create(['tenant_id' => $tenant->id]);
         $consumable = Consumable::factory()->create(['tenant_id' => $tenant->id]);
         $equipment = Equipment::factory()->create(['tenant_id' => $tenant->id]);
@@ -248,7 +256,7 @@ class JointCrudTest extends TestCase
             'tenant_id' => $otherTenant->id,
             'project_id' => $project->id,
             'code' => 'J-100/2026',
-            'welder_id' => $welder->id,
+            'rqs_id' => $rqs->id,
             'eps_id' => $eps->id,
             'joint_type' => 'butt',
             'position' => '6g',
@@ -266,7 +274,7 @@ class JointCrudTest extends TestCase
             ->assertJsonPath('data.tenant_id', $tenant->id)
             ->assertJsonPath('data.project_id', $project->id)
             ->assertJsonPath('data.code', 'J-100/2026')
-            ->assertJsonPath('data.welder_id', $welder->id)
+            ->assertJsonPath('data.rqs_id', $rqs->id)
             ->assertJsonPath('data.eps_id', $eps->id)
             ->assertJsonPath('data.joint_type', 'butt')
             ->assertJsonPath('data.position', '6g')
@@ -284,7 +292,7 @@ class JointCrudTest extends TestCase
             'tenant_id' => $tenant->id,
             'project_id' => $project->id,
             'code' => 'J-100/2026',
-            'welder_id' => $welder->id,
+            'rqs_id' => $rqs->id,
             'eps_id' => $eps->id,
         ]);
         $this->assertDatabaseMissing('joints', [
@@ -311,9 +319,9 @@ class JointCrudTest extends TestCase
                 'notes' => 'Junta de topo',
                 'position' => '6g',
                 'project_id' => $project->id,
+                'rqs_id' => $rqs->id,
                 'status' => 'welded',
                 'weld_date' => '2026-01-10',
-                'welder_id' => $welder->id,
             ],
         ], $audit->diff);
     }
@@ -325,21 +333,21 @@ class JointCrudTest extends TestCase
         $token = $this->tokenFor($tenant);
         $projectA = Project::factory()->create(['tenant_id' => $tenant->id]);
         $projectB = Project::factory()->create(['tenant_id' => $tenant->id]);
-        $welder = Welder::factory()->create(['tenant_id' => $tenant->id]);
+        $rqs = Rqs::factory()->create(['tenant_id' => $tenant->id]);
         $eps = Eps::factory()->create(['tenant_id' => $tenant->id]);
         $consumable = Consumable::factory()->create(['tenant_id' => $tenant->id]);
         $equipment = Equipment::factory()->create(['tenant_id' => $tenant->id]);
 
         $empty = $this->asToken($token)->postJson('/api/joints', []);
         $empty->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
-        foreach (['project_id', 'code', 'welder_id', 'eps_id'] as $field) {
+        foreach (['project_id', 'code', 'rqs_id', 'eps_id'] as $field) {
             $this->assertArrayHasKey($field, $empty->json('error.details'));
         }
 
         $invalidEnums = $this->asToken($token)->postJson('/api/joints', [
             'project_id' => $projectA->id,
             'code' => 'J-INV',
-            'welder_id' => $welder->id,
+            'rqs_id' => $rqs->id,
             'eps_id' => $eps->id,
             'joint_type' => 'socket',
             'position' => '7g',
@@ -353,20 +361,20 @@ class JointCrudTest extends TestCase
         $foreign = $this->asToken($token)->postJson('/api/joints', [
             'project_id' => Project::factory()->create(['tenant_id' => $otherTenant->id])->id,
             'code' => 'J-FOREIGN',
-            'welder_id' => Welder::factory()->create(['tenant_id' => $otherTenant->id])->id,
+            'rqs_id' => Rqs::factory()->create(['tenant_id' => $otherTenant->id])->id,
             'eps_id' => Eps::factory()->create(['tenant_id' => $otherTenant->id])->id,
             'consumable_id' => Consumable::factory()->create(['tenant_id' => $otherTenant->id])->id,
             'equipment_id' => Equipment::factory()->create(['tenant_id' => $otherTenant->id])->id,
         ]);
         $foreign->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
-        foreach (['project_id', 'welder_id', 'eps_id', 'consumable_id', 'equipment_id'] as $field) {
+        foreach (['project_id', 'rqs_id', 'eps_id', 'consumable_id', 'equipment_id'] as $field) {
             $this->assertArrayHasKey($field, $foreign->json('error.details'));
         }
 
         $deletedProject = Project::factory()->create(['tenant_id' => $tenant->id]);
         $deletedProject->delete();
-        $deletedWelder = Welder::factory()->create(['tenant_id' => $tenant->id]);
-        $deletedWelder->delete();
+        $deletedRqs = Rqs::factory()->create(['tenant_id' => $tenant->id]);
+        $deletedRqs->delete();
         $deletedEps = Eps::factory()->create(['tenant_id' => $tenant->id]);
         $deletedEps->delete();
         $deletedConsumable = Consumable::factory()->create(['tenant_id' => $tenant->id]);
@@ -377,20 +385,20 @@ class JointCrudTest extends TestCase
         $deleted = $this->asToken($token)->postJson('/api/joints', [
             'project_id' => $deletedProject->id,
             'code' => 'J-DELETED-REFS',
-            'welder_id' => $deletedWelder->id,
+            'rqs_id' => $deletedRqs->id,
             'eps_id' => $deletedEps->id,
             'consumable_id' => $deletedConsumable->id,
             'equipment_id' => $deletedEquipment->id,
         ]);
         $deleted->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
-        foreach (['project_id', 'welder_id', 'eps_id', 'consumable_id', 'equipment_id'] as $field) {
+        foreach (['project_id', 'rqs_id', 'eps_id', 'consumable_id', 'equipment_id'] as $field) {
             $this->assertArrayHasKey($field, $deleted->json('error.details'));
         }
 
         $incoherentDates = $this->asToken($token)->postJson('/api/joints', [
             'project_id' => $projectA->id,
             'code' => 'J-DATES',
-            'welder_id' => $welder->id,
+            'rqs_id' => $rqs->id,
             'eps_id' => $eps->id,
             'weld_date' => '2026-02-10',
             'inspection_date' => '2026-02-01',
@@ -401,7 +409,7 @@ class JointCrudTest extends TestCase
         $invalidDates = $this->asToken($token)->postJson('/api/joints', [
             'project_id' => $projectA->id,
             'code' => 'J-BAD-DATES',
-            'welder_id' => $welder->id,
+            'rqs_id' => $rqs->id,
             'eps_id' => $eps->id,
             'weld_date' => '2026-02-30',
             'inspection_date' => 'invalid',
@@ -412,7 +420,7 @@ class JointCrudTest extends TestCase
 
         $this->createJoint($tenant, [
             'project_id' => $projectA->id,
-            'welder_id' => $welder->id,
+            'rqs_id' => $rqs->id,
             'eps_id' => $eps->id,
             'code' => 'J-DUP',
         ]);
@@ -420,7 +428,7 @@ class JointCrudTest extends TestCase
         $duplicate = $this->asToken($token)->postJson('/api/joints', [
             'project_id' => $projectA->id,
             'code' => 'J-DUP',
-            'welder_id' => $welder->id,
+            'rqs_id' => $rqs->id,
             'eps_id' => $eps->id,
         ]);
         $duplicate->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
@@ -428,7 +436,7 @@ class JointCrudTest extends TestCase
 
         $softDeleted = $this->createJoint($tenant, [
             'project_id' => $projectA->id,
-            'welder_id' => $welder->id,
+            'rqs_id' => $rqs->id,
             'eps_id' => $eps->id,
             'code' => 'J-SOFT',
         ]);
@@ -437,7 +445,7 @@ class JointCrudTest extends TestCase
         $reuseDeleted = $this->asToken($token)->postJson('/api/joints', [
             'project_id' => $projectA->id,
             'code' => 'J-SOFT',
-            'welder_id' => $welder->id,
+            'rqs_id' => $rqs->id,
             'eps_id' => $eps->id,
         ]);
         $reuseDeleted->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
@@ -448,7 +456,7 @@ class JointCrudTest extends TestCase
         $sameCodeOtherProject = $this->asToken($token)->postJson('/api/joints', [
             'project_id' => $projectB->id,
             'code' => 'J-DUP',
-            'welder_id' => $welder->id,
+            'rqs_id' => $rqs->id,
             'eps_id' => $eps->id,
         ]);
         $sameCodeOtherProject->assertCreated()
@@ -458,7 +466,7 @@ class JointCrudTest extends TestCase
         $minimal = $this->asToken($token)->postJson('/api/joints', [
             'project_id' => $projectA->id,
             'code' => 'J-MIN',
-            'welder_id' => $welder->id,
+            'rqs_id' => $rqs->id,
             'eps_id' => $eps->id,
         ]);
         $minimal->assertCreated()
@@ -481,8 +489,8 @@ class JointCrudTest extends TestCase
 
         $projectA = Project::factory()->create(['tenant_id' => $tenant->id]);
         $projectB = Project::factory()->create(['tenant_id' => $tenant->id]);
-        $welderA = Welder::factory()->create(['tenant_id' => $tenant->id]);
-        $welderB = Welder::factory()->create(['tenant_id' => $tenant->id]);
+        $rqsA = Rqs::factory()->create(['tenant_id' => $tenant->id]);
+        $rqsB = Rqs::factory()->create(['tenant_id' => $tenant->id]);
         $epsA = Eps::factory()->create(['tenant_id' => $tenant->id]);
         $epsB = Eps::factory()->create(['tenant_id' => $tenant->id]);
         $consumable = Consumable::factory()->create(['tenant_id' => $tenant->id]);
@@ -490,7 +498,7 @@ class JointCrudTest extends TestCase
 
         $joint = $this->createJoint($tenant, [
             'project_id' => $projectA->id,
-            'welder_id' => $welderA->id,
+            'rqs_id' => $rqsA->id,
             'eps_id' => $epsA->id,
             'consumable_id' => null,
             'equipment_id' => null,
@@ -505,7 +513,7 @@ class JointCrudTest extends TestCase
 
         $response = $this->asToken($token)->putJson("/api/joints/{$joint->id}", [
             'project_id' => $projectB->id,
-            'welder_id' => $welderB->id,
+            'rqs_id' => $rqsB->id,
             'eps_id' => $epsB->id,
             'consumable_id' => $consumable->id,
             'equipment_id' => $equipment->id,
@@ -521,7 +529,7 @@ class JointCrudTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('data.id', $joint->id)
             ->assertJsonPath('data.project_id', $projectB->id)
-            ->assertJsonPath('data.welder_id', $welderB->id)
+            ->assertJsonPath('data.rqs_id', $rqsB->id)
             ->assertJsonPath('data.eps_id', $epsB->id)
             ->assertJsonPath('data.consumable_id', $consumable->id)
             ->assertJsonPath('data.equipment_id', $equipment->id)
@@ -548,9 +556,9 @@ class JointCrudTest extends TestCase
                 'notes' => null,
                 'position' => '6g',
                 'project_id' => $projectA->id,
+                'rqs_id' => $rqsA->id,
                 'status' => 'pending',
                 'weld_date' => '2026-01-10',
-                'welder_id' => $welderA->id,
             ],
             'after' => [
                 'consumable_id' => $consumable->id,
@@ -561,15 +569,15 @@ class JointCrudTest extends TestCase
                 'notes' => 'Atualizada',
                 'position' => '3g',
                 'project_id' => $projectB->id,
+                'rqs_id' => $rqsB->id,
                 'status' => 'approved',
                 'weld_date' => '2026-02-01',
-                'welder_id' => $welderB->id,
             ],
         ], $audit->diff);
 
         $this->createJoint($tenant, [
             'project_id' => $projectB->id,
-            'welder_id' => $welderA->id,
+            'rqs_id' => $rqsA->id,
             'eps_id' => $epsA->id,
             'code' => 'J-DUP',
         ]);
@@ -582,13 +590,13 @@ class JointCrudTest extends TestCase
 
         $foreign = $this->asToken($token)->putJson("/api/joints/{$joint->id}", [
             'project_id' => Project::factory()->create(['tenant_id' => $otherTenant->id])->id,
-            'welder_id' => Welder::factory()->create(['tenant_id' => $otherTenant->id])->id,
+            'rqs_id' => Rqs::factory()->create(['tenant_id' => $otherTenant->id])->id,
             'eps_id' => Eps::factory()->create(['tenant_id' => $otherTenant->id])->id,
             'consumable_id' => Consumable::factory()->create(['tenant_id' => $otherTenant->id])->id,
             'equipment_id' => Equipment::factory()->create(['tenant_id' => $otherTenant->id])->id,
         ]);
         $foreign->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
-        foreach (['project_id', 'welder_id', 'eps_id', 'consumable_id', 'equipment_id'] as $field) {
+        foreach (['project_id', 'rqs_id', 'eps_id', 'consumable_id', 'equipment_id'] as $field) {
             $this->assertArrayHasKey($field, $foreign->json('error.details'));
         }
 
@@ -599,6 +607,14 @@ class JointCrudTest extends TestCase
         ]);
         $deleted->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
         $this->assertArrayHasKey('project_id', $deleted->json('error.details'));
+
+        $deletedRqs = Rqs::factory()->create(['tenant_id' => $tenant->id]);
+        $deletedRqs->delete();
+        $deletedReference = $this->asToken($token)->putJson("/api/joints/{$joint->id}", [
+            'rqs_id' => $deletedRqs->id,
+        ]);
+        $deletedReference->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
+        $this->assertArrayHasKey('rqs_id', $deletedReference->json('error.details'));
 
         $invalid = $this->asToken($token)->putJson("/api/joints/{$joint->id}", [
             'joint_type' => 'invalid',
@@ -639,11 +655,11 @@ class JointCrudTest extends TestCase
         $user = User::factory()->for($tenant)->create(['role' => UserRole::Admin]);
         $token = $user->createToken('joints-delete')->plainTextToken;
         $project = Project::factory()->create(['tenant_id' => $tenant->id]);
-        $welder = Welder::factory()->create(['tenant_id' => $tenant->id]);
+        $rqs = Rqs::factory()->create(['tenant_id' => $tenant->id]);
         $eps = Eps::factory()->create(['tenant_id' => $tenant->id]);
         $joint = $this->createJoint($tenant, [
             'project_id' => $project->id,
-            'welder_id' => $welder->id,
+            'rqs_id' => $rqs->id,
             'eps_id' => $eps->id,
             'code' => 'J-DEL',
             'joint_type' => JointType::Butt,
@@ -718,11 +734,11 @@ class JointCrudTest extends TestCase
     {
         $tenant = Tenant::factory()->create();
         $project = Project::factory()->create(['tenant_id' => $tenant->id]);
-        $welder = Welder::factory()->create(['tenant_id' => $tenant->id]);
+        $rqs = Rqs::factory()->create(['tenant_id' => $tenant->id]);
         $eps = Eps::factory()->create(['tenant_id' => $tenant->id]);
         $joint = $this->createJoint($tenant, [
             'project_id' => $project->id,
-            'welder_id' => $welder->id,
+            'rqs_id' => $rqs->id,
             'eps_id' => $eps->id,
             'code' => 'J-BASE',
         ]);
@@ -739,7 +755,7 @@ class JointCrudTest extends TestCase
 
         $this->asToken($viewerToken)->postJson('/api/joints', [
             'project_id' => $project->id,
-            'welder_id' => $welder->id,
+            'rqs_id' => $rqs->id,
             'eps_id' => $eps->id,
             'code' => 'J-VIEWER',
         ])->assertForbidden()->assertJsonPath('error.code', 'FORBIDDEN');
@@ -756,7 +772,7 @@ class JointCrudTest extends TestCase
 
             $this->asToken($token)->postJson('/api/joints', [
                 'project_id' => $project->id,
-                'welder_id' => $welder->id,
+                'rqs_id' => $rqs->id,
                 'eps_id' => $eps->id,
                 'code' => 'J-'.$role->value,
             ])->assertCreated()
@@ -776,20 +792,20 @@ class JointCrudTest extends TestCase
 
         $projectA = Project::factory()->create(['tenant_id' => $tenantA->id]);
         $projectB = Project::factory()->create(['tenant_id' => $tenantB->id]);
-        $welderA = Welder::factory()->create(['tenant_id' => $tenantA->id]);
-        $welderB = Welder::factory()->create(['tenant_id' => $tenantB->id]);
+        $rqsA = Rqs::factory()->create(['tenant_id' => $tenantA->id]);
+        $rqsB = Rqs::factory()->create(['tenant_id' => $tenantB->id]);
         $epsA = Eps::factory()->create(['tenant_id' => $tenantA->id]);
         $epsB = Eps::factory()->create(['tenant_id' => $tenantB->id]);
 
         $jointA = $this->createJoint($tenantA, [
             'project_id' => $projectA->id,
-            'welder_id' => $welderA->id,
+            'rqs_id' => $rqsA->id,
             'eps_id' => $epsA->id,
             'code' => 'J-SAME',
         ]);
         $jointB = $this->createJoint($tenantB, [
             'project_id' => $projectB->id,
-            'welder_id' => $welderB->id,
+            'rqs_id' => $rqsB->id,
             'eps_id' => $epsB->id,
             'code' => 'J-OTHER',
         ]);
@@ -805,26 +821,26 @@ class JointCrudTest extends TestCase
 
         $this->asToken($tokenB)->postJson('/api/joints', [
             'project_id' => $projectB->id,
-            'welder_id' => $welderB->id,
+            'rqs_id' => $rqsB->id,
             'eps_id' => $epsB->id,
             'code' => 'J-SAME',
         ])->assertCreated();
 
         $this->asToken($tokenA)->postJson('/api/joints', [
             'project_id' => $projectA->id,
-            'welder_id' => $welderA->id,
+            'rqs_id' => $rqsA->id,
             'eps_id' => $epsA->id,
             'code' => 'J-OTHER',
         ])->assertCreated();
 
         $this->asToken($tokenA)->postJson('/api/joints', [
             'project_id' => $projectB->id,
-            'welder_id' => $welderB->id,
+            'rqs_id' => $rqsB->id,
             'eps_id' => $epsB->id,
             'code' => 'J-FOREIGN',
         ])->assertUnprocessable()
             ->assertJsonPath('error.code', 'VALIDATION_ERROR')
-            ->assertJsonStructure(['error' => ['details' => ['project_id', 'welder_id', 'eps_id']]]);
+            ->assertJsonStructure(['error' => ['details' => ['project_id', 'rqs_id', 'eps_id']]]);
 
         $this->assertDatabaseHas('joints', ['id' => $jointA->id, 'tenant_id' => $tenantA->id]);
         $this->assertDatabaseHas('joints', ['id' => $jointB->id, 'tenant_id' => $tenantB->id]);
