@@ -10,10 +10,13 @@ use App\Enums\WeldingProcess;
 use App\Enums\WeldingStandard;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'tenant_id',
     'welder_id',
+    'welder_name',
+    'sinete',
     'code',
     'process',
     'standard',
@@ -35,6 +38,22 @@ class Rqs extends DomainModel
     public function welder(): BelongsTo
     {
         return $this->belongsTo(Welder::class);
+    }
+
+    /**
+     * @return HasMany<Joint, $this>
+     */
+    public function joints(): HasMany
+    {
+        return $this->hasMany(Joint::class);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function auditExcludedAttributes(): array
+    {
+        return ['welder_name', 'sinete'];
     }
 
     /**

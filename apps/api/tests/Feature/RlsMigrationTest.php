@@ -29,6 +29,7 @@ class RlsMigrationTest extends TestCase
             'companies',
             'projects',
             'welders',
+            'operational',
             'inspectors',
             'equipments',
             'consumables',

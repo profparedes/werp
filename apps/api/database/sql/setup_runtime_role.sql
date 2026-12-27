@@ -34,6 +34,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
     companies,
     projects,
     welders,
+    operational,
     inspectors,
     equipments,
     consumables,

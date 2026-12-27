@@ -32,6 +32,20 @@ class RqsFactory extends Factory
             'welder_id' => fn (array $attributes): string => Welder::factory()
                 ->create(['tenant_id' => $attributes['tenant_id']])
                 ->getKey(),
+            'welder_name' => function (array $attributes): string {
+                $welder = isset($attributes['welder_id'])
+                    ? Welder::withoutGlobalScope('tenant')->find($attributes['welder_id'])
+                    : null;
+
+                return $welder?->name ?? fake()->name();
+            },
+            'sinete' => function (array $attributes): string {
+                $welder = isset($attributes['welder_id'])
+                    ? Welder::withoutGlobalScope('tenant')->find($attributes['welder_id'])
+                    : null;
+
+                return $welder?->sinete ?? strtoupper(fake()->bothify('??-###'));
+            },
             'code' => fake()->unique()->bothify('RQS-####/####'),
             'process' => fake()->randomElement(WeldingProcess::cases()),
             'standard' => fake()->randomElement(WeldingStandard::cases()),

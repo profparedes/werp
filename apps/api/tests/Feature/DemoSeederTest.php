@@ -97,7 +97,13 @@ class DemoSeederTest extends TestCase
 
         $today = Carbon::today();
 
-        $rqs = Rqs::query()->get();
+        $rqs = Rqs::query()->with('welder')->get();
+        foreach ($rqs as $rqsRecord) {
+            $this->assertNotNull($rqsRecord->welder_id);
+            $this->assertNotNull($rqsRecord->welder);
+            $this->assertSame($rqsRecord->welder->name, $rqsRecord->welder_name);
+            $this->assertSame($rqsRecord->welder->sinete, $rqsRecord->sinete);
+        }
         $this->assertTrue($rqs->contains(
             static fn (Rqs $rqs): bool => $rqs->status === RqsStatus::Active
                 && $rqs->expiration_date !== null
@@ -125,11 +131,17 @@ class DemoSeederTest extends TestCase
         }
 
         $jointStatuses = [];
-        foreach (Joint::query()->with(['project', 'welder', 'eps', 'consumable', 'equipment'])->get() as $joint) {
+        foreach (Joint::query()->with(['project', 'welder', 'rqs', 'eps', 'consumable', 'equipment'])->get() as $joint) {
             $this->assertSame($tenant->id, $joint->tenant_id);
             $this->assertSame($tenant->id, $joint->project->tenant_id);
             $this->assertSame($tenant->id, $joint->welder->tenant_id);
             $this->assertSame($tenant->id, $joint->eps->tenant_id);
+            $this->assertNotNull($joint->rqs_id);
+            $this->assertNotNull($joint->rqs);
+            $this->assertSame($tenant->id, $joint->rqs->tenant_id);
+            $this->assertSame($joint->welder_id, $joint->rqs->welder_id);
+            $this->assertSame($joint->welder->name, $joint->rqs->welder_name);
+            $this->assertSame($joint->welder->sinete, $joint->rqs->sinete);
 
             if ($joint->consumable !== null) {
                 $this->assertSame($tenant->id, $joint->consumable->tenant_id);

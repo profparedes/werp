@@ -16,6 +16,7 @@ use App\Models\Inspection;
 use App\Models\Inspector;
 use App\Models\Joint;
 use App\Models\Project;
+use App\Models\Rqs;
 use App\Models\Tenant;
 use App\Models\Welder;
 use App\Services\TenantContext;
@@ -42,12 +43,13 @@ class DemoTraceabilitySeeder extends Seeder
 
             $projects = Project::query()->get()->keyBy('code');
             $welders = Welder::query()->get()->keyBy('sinete');
+            $rqs = Rqs::query()->get()->keyBy('sinete');
             $eps = Eps::query()->get()->keyBy('code');
             $consumables = Consumable::query()->get()->keyBy('name');
             $equipments = Equipment::query()->get()->keyBy('serial_number');
             $inspectors = Inspector::query()->get()->keyBy('registration_code');
 
-            $joints = $this->seedJoints($today, $projects, $welders, $eps, $consumables, $equipments);
+            $joints = $this->seedJoints($today, $projects, $welders, $rqs, $eps, $consumables, $equipments);
             $this->seedInspections($today, $joints, $inspectors);
         });
     }
@@ -55,6 +57,7 @@ class DemoTraceabilitySeeder extends Seeder
     /**
      * @param  Collection<string, Project>  $projects
      * @param  Collection<string, Welder>  $welders
+     * @param  Collection<string, Rqs>  $rqs
      * @param  Collection<string, Eps>  $eps
      * @param  Collection<string, Consumable>  $consumables
      * @param  Collection<string, Equipment>  $equipments
@@ -64,6 +67,7 @@ class DemoTraceabilitySeeder extends Seeder
         Carbon $today,
         Collection $projects,
         Collection $welders,
+        Collection $rqs,
         Collection $eps,
         Collection $consumables,
         Collection $equipments,
@@ -171,6 +175,7 @@ class DemoTraceabilitySeeder extends Seeder
         foreach ($rows as $row) {
             $project = $projects->get($row['project']) ?? throw new RuntimeException("Projeto {$row['project']} não encontrado. Execute DemoBaseRegistersSeeder primeiro.");
             $welder = $welders->get($row['welder']) ?? throw new RuntimeException("Soldador {$row['welder']} não encontrado. Execute DemoBaseRegistersSeeder primeiro.");
+            $rqsModel = $rqs->get($row['welder']) ?? throw new RuntimeException("RQS do soldador {$row['welder']} não encontrada. Execute DemoTechnicalDocumentsSeeder primeiro.");
             $epsModel = $eps->get($row['eps']) ?? throw new RuntimeException("EPS {$row['eps']} não encontrada. Execute DemoTechnicalDocumentsSeeder primeiro.");
             $consumable = $row['consumable'] === null
                 ? null
@@ -187,6 +192,7 @@ class DemoTraceabilitySeeder extends Seeder
                 ],
                 [
                     'welder_id' => $welder->id,
+                    'rqs_id' => $rqsModel->id,
                     'eps_id' => $epsModel->id,
                     'joint_type' => $row['joint_type'],
                     'position' => $row['position'],

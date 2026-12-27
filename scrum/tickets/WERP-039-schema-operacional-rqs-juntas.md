@@ -59,11 +59,11 @@ Preparar o modelo de dados para substituir **Soldadores** por **Operacional** e 
 
 ## Critérios de aceite
 
-- [ ] Migrations aditivas criam `operational` com RLS/grants e adicionam `rqs.welder_name`, `rqs.sinete`, `joints.rqs_id`, tornando `rqs.welder_id`/`joints.welder_id` nullable sem remover o legado.
-- [ ] Backfill determinístico preenche identidade das RQS, `joints.rqs_id` e `file_links` de `welders` → `rqs` (com deduplicação), preservando registros sem RQS e sendo idempotente.
-- [ ] Models, enum, relações e factories novos funcionam com tenant/UUID/soft delete e os seeders demo continuam coerentes com os dois conjuntos de campos durante a transição.
-- [ ] Testes de schema/RLS, backfill, factories e seeders passam; `php artisan test` e `./vendor/bin/pint --test` passam.
-- [ ] `CONTEXT.md` atualizado com schema, decisões de backfill e pendências legadas.
+- [x] Migrations aditivas criam `operational` com RLS/grants e adicionam `rqs.welder_name`, `rqs.sinete`, `joints.rqs_id`, tornando `rqs.welder_id`/`joints.welder_id` nullable sem remover o legado.
+- [x] Backfill determinístico preenche identidade das RQS, `joints.rqs_id` e `file_links` de `welders` → `rqs` (com deduplicação), preservando registros sem RQS e sendo idempotente.
+- [x] Models, enum, relações e factories novos funcionam com tenant/UUID/soft delete e os seeders demo continuam coerentes com os dois conjuntos de campos durante a transição.
+- [x] Testes de schema/RLS, backfill, factories e seeders passam; `php artisan test` e `./vendor/bin/pint --test` passam.
+- [x] `CONTEXT.md` atualizado com schema, decisões de backfill e pendências legadas.
 
 ## Arquivos/áreas esperadas
 

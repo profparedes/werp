@@ -126,6 +126,8 @@ class DemoTechnicalDocumentsSeeder extends Seeder
                 ],
                 [
                     'welder_id' => $welder?->id,
+                    'welder_name' => $welder?->name,
+                    'sinete' => $welder?->sinete,
                     'process' => $row['process'],
                     'standard' => $row['standard'],
                     'position' => $row['position'],

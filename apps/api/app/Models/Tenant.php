@@ -70,6 +70,14 @@ class Tenant extends Model
     }
 
     /**
+     * @return HasMany<Operational, $this>
+     */
+    public function operational(): HasMany
+    {
+        return $this->hasMany(Operational::class);
+    }
+
+    /**
      * @return HasMany<Inspector, $this>
      */
     public function inspectors(): HasMany

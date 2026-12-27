@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api;
 use App\Enums\AuditAction;
 use App\Exceptions\ConflictException;
 use App\Http\Controllers\Controller;
+use App\Models\DomainModel;
 use App\Services\AuditService;
 use App\Services\TenantContext;
 use BackedEnum;
@@ -448,6 +449,11 @@ abstract class BaseCrudController extends Controller
     private function snapshot(Model $model): array
     {
         $excluded = ['id', 'tenant_id', 'created_at', 'updated_at', 'deleted_at'];
+
+        if ($model instanceof DomainModel) {
+            $excluded = [...$excluded, ...$model->auditExcludedAttributes()];
+        }
+
         $snapshot = [];
 
         foreach ($model->getAttributes() as $key => $_) {

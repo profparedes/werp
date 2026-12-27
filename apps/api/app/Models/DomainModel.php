@@ -32,4 +32,15 @@ abstract class DomainModel extends Model
     {
         return $this->belongsTo(Tenant::class);
     }
+
+    /**
+     * Transitional attributes kept out of audit snapshots until the API
+     * requests/resources start exposing them (WERP-040/WERP-041).
+     *
+     * @return list<string>
+     */
+    public function auditExcludedAttributes(): array
+    {
+        return [];
+    }
 }
