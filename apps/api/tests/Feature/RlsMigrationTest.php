@@ -28,7 +28,6 @@ class RlsMigrationTest extends TestCase
             'audit_log',
             'companies',
             'projects',
-            'welders',
             'operational',
             'inspectors',
             'equipments',

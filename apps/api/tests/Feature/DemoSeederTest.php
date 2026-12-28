@@ -17,13 +17,13 @@ use App\Models\Ieis;
 use App\Models\Inspection;
 use App\Models\Inspector;
 use App\Models\Joint;
+use App\Models\Operational;
 use App\Models\Project;
 use App\Models\Rqps;
 use App\Models\Rqs;
 use App\Models\Tenant;
 use App\Models\TenantModuleSetting;
 use App\Models\User;
-use App\Models\Welder;
 use App\Services\TenantContext;
 use App\Support\Catalog\ModuleKey;
 use Database\Seeders\DatabaseSeeder;
@@ -79,7 +79,7 @@ class DemoSeederTest extends TestCase
         $expectedCounts = [
             'companies' => 5,
             'projects' => 4,
-            'welders' => 5,
+            'operational' => 5,
             'inspectors' => 5,
             'equipments' => 6,
             'consumables' => 6,
@@ -98,14 +98,22 @@ class DemoSeederTest extends TestCase
 
         $today = Carbon::today();
 
+        $operational = Operational::query()->where('tenant_id', $tenant->id)->get();
+        $this->assertCount(5, $operational);
+        $this->assertCount(5, $operational->pluck('function')->unique());
+
         $rqs = Rqs::query()->get();
-        $weldersBySinete = Welder::query()->get()->keyBy('sinete');
+        $expectedRqsIdentity = [
+            'CES-01' => 'Carlos Eduardo Silva',
+            'JAF-02' => 'José Antônio Ferreira',
+            'RNC-03' => 'Rafaela Nunes Costa',
+            'MPO-04' => 'Marcos Paulo Oliveira',
+            'LBR-05' => 'Luciana Batista Rocha',
+        ];
+        $this->assertCount(5, $rqs);
         foreach ($rqs as $rqsRecord) {
-            $welder = $weldersBySinete->get($rqsRecord->sinete);
-            $this->assertNotNull($welder);
-            $this->assertNull($rqsRecord->welder_id);
-            $this->assertSame($welder->name, $rqsRecord->welder_name);
-            $this->assertSame($welder->sinete, $rqsRecord->sinete);
+            $this->assertArrayHasKey($rqsRecord->sinete, $expectedRqsIdentity);
+            $this->assertSame($expectedRqsIdentity[$rqsRecord->sinete], $rqsRecord->welder_name);
         }
         $this->assertTrue($rqs->contains(
             static fn (Rqs $rqs): bool => $rqs->status === RqsStatus::Active
@@ -134,16 +142,15 @@ class DemoSeederTest extends TestCase
         }
 
         $jointStatuses = [];
-        foreach (Joint::query()->with(['project', 'welder', 'rqs', 'eps', 'consumable', 'equipment'])->get() as $joint) {
+        foreach (Joint::query()->with(['project', 'rqs', 'eps', 'consumable', 'equipment'])->get() as $joint) {
             $this->assertSame($tenant->id, $joint->tenant_id);
             $this->assertSame($tenant->id, $joint->project->tenant_id);
-            $this->assertSame($tenant->id, $joint->welder->tenant_id);
             $this->assertSame($tenant->id, $joint->eps->tenant_id);
             $this->assertNotNull($joint->rqs_id);
             $this->assertNotNull($joint->rqs);
             $this->assertSame($tenant->id, $joint->rqs->tenant_id);
-            $this->assertSame($joint->welder->name, $joint->rqs->welder_name);
-            $this->assertSame($joint->welder->sinete, $joint->rqs->sinete);
+            $this->assertNotEmpty($joint->rqs->welder_name);
+            $this->assertNotEmpty($joint->rqs->sinete);
 
             if ($joint->consumable !== null) {
                 $this->assertSame($tenant->id, $joint->consumable->tenant_id);
@@ -171,8 +178,8 @@ class DemoSeederTest extends TestCase
                     Rqs::query()
                         ->where('tenant_id', $tenant->id)
                         ->whereKey($joint->rqs_id)
-                        ->where('welder_name', $joint->welder->name)
-                        ->where('sinete', $joint->welder->sinete)
+                        ->where('welder_name', $joint->rqs->welder_name)
+                        ->where('sinete', $joint->rqs->sinete)
                         ->where('process', $joint->eps->process)
                         ->where('status', RqsStatus::Active->value)
                         ->whereDate('issue_date', '<=', $joint->weld_date)
@@ -254,7 +261,7 @@ class DemoSeederTest extends TestCase
             'tenant_module_settings',
             'companies',
             'projects',
-            'welders',
+            'operational',
             'inspectors',
             'equipments',
             'consumables',

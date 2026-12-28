@@ -124,11 +124,11 @@ class OperationalSchemaTest extends TestCase
         $this->assertSame(1, DB::table('operational')->where('tenant_id', $tenantB->id)->count());
     }
 
-    public function test_runtime_role_grants_include_operational_and_keep_legacy_welders(): void
+    public function test_runtime_role_grants_include_operational_and_exclude_legacy_welders(): void
     {
         $script = (string) file_get_contents(database_path('sql/setup_runtime_role.sql'));
 
         $this->assertMatchesRegularExpression('/^\s*operational,\s*$/m', $script);
-        $this->assertMatchesRegularExpression('/^\s*welders,\s*$/m', $script);
+        $this->assertDoesNotMatchRegularExpression('/^\s*welders,\s*$/m', $script);
     }
 }

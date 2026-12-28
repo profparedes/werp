@@ -21,8 +21,8 @@ use App\Models\Inspector;
 use App\Models\Joint;
 use App\Models\Project;
 use App\Models\Rqps;
+use App\Models\Rqs;
 use App\Models\Tenant;
-use App\Models\Welder;
 use App\Services\TenantContext;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -51,11 +51,6 @@ class TraceabilitySchemaTest extends TestCase
         $project = Project::create([
             'code' => 'OS-200/2026',
             'name' => 'Montagem da linha 3',
-        ]);
-
-        $welder = Welder::create([
-            'name' => 'Carlos Soldador',
-            'sinete' => 'CS01',
         ]);
 
         $rqps = Rqps::create([
@@ -92,10 +87,19 @@ class TraceabilitySchemaTest extends TestCase
             'expiration_date' => '2027-12-31',
         ]);
 
+        $rqs = Rqs::create([
+            'code' => 'RQS-200/2026',
+            'welder_name' => 'Carlos Soldador',
+            'sinete' => 'CS01',
+            'process' => WeldingProcess::Tig,
+            'issue_date' => '2026-02-01',
+            'expiration_date' => '2027-02-01',
+        ]);
+
         $joint = Joint::create([
             'project_id' => $project->id,
             'code' => 'J-001/2026',
-            'welder_id' => $welder->id,
+            'rqs_id' => $rqs->id,
             'eps_id' => $eps->id,
             'joint_type' => JointType::Butt,
             'position' => WeldingPosition::G3,
@@ -140,7 +144,7 @@ class TraceabilitySchemaTest extends TestCase
         $this->assertSame('2026-04-02', $inspection->inspection_date->toDateString());
 
         $this->assertTrue($joint->project->is($project));
-        $this->assertTrue($joint->welder->is($welder));
+        $this->assertTrue($joint->rqs->is($rqs));
         $this->assertTrue($joint->eps->is($eps));
         $this->assertTrue($joint->consumable?->is($consumable));
         $this->assertTrue($joint->equipment?->is($equipment));
@@ -151,7 +155,7 @@ class TraceabilitySchemaTest extends TestCase
         $this->assertTrue($inspection->inspector->is($inspector));
 
         $this->assertCount(1, $project->joints()->get());
-        $this->assertCount(1, $welder->joints()->get());
+        $this->assertCount(1, $rqs->joints()->get());
         $this->assertCount(1, $eps->joints()->get());
         $this->assertCount(1, $consumable->joints()->get());
         $this->assertCount(1, $equipment->joints()->get());
@@ -164,7 +168,7 @@ class TraceabilitySchemaTest extends TestCase
             'id' => $joint->id,
             'tenant_id' => $tenant->id,
             'project_id' => $project->id,
-            'welder_id' => $welder->id,
+            'rqs_id' => $rqs->id,
             'eps_id' => $eps->id,
             'consumable_id' => $consumable->id,
             'equipment_id' => $equipment->id,
@@ -188,7 +192,7 @@ class TraceabilitySchemaTest extends TestCase
         $joint = Joint::create([
             'project_id' => $chain['project']->id,
             'code' => 'J-MIN',
-            'welder_id' => $chain['welder']->id,
+            'rqs_id' => $chain['rqs']->id,
             'eps_id' => $chain['eps']->id,
         ])->refresh();
 
@@ -269,7 +273,7 @@ class TraceabilitySchemaTest extends TestCase
             'tenant_id' => $tenantA->id,
             'project_id' => $otherProjectA->id,
             'code' => $chainA['joint']->code,
-            'welder_id' => $chainA['welder']->id,
+            'rqs_id' => $chainA['rqs']->id,
             'eps_id' => $chainA['eps']->id,
         ]);
 
@@ -282,7 +286,7 @@ class TraceabilitySchemaTest extends TestCase
                 'tenant_id' => $tenantA->id,
                 'project_id' => $chainA['project']->id,
                 'code' => $chainA['joint']->code,
-                'welder_id' => $chainA['welder']->id,
+                'rqs_id' => $chainA['rqs']->id,
                 'eps_id' => $chainA['eps']->id,
             ]),
             fn () => Inspection::create([
@@ -317,7 +321,7 @@ class TraceabilitySchemaTest extends TestCase
                 'tenant_id' => $tenant->id,
                 'project_id' => $chain['project']->id,
                 'code' => 'J-INV-1',
-                'welder_id' => $chain['welder']->id,
+                'rqs_id' => $chain['rqs']->id,
                 'eps_id' => $chain['eps']->id,
                 'joint_type' => 'zigzag',
             ],
@@ -326,7 +330,7 @@ class TraceabilitySchemaTest extends TestCase
                 'tenant_id' => $tenant->id,
                 'project_id' => $chain['project']->id,
                 'code' => 'J-INV-2',
-                'welder_id' => $chain['welder']->id,
+                'rqs_id' => $chain['rqs']->id,
                 'eps_id' => $chain['eps']->id,
                 'position' => '7g',
             ],
@@ -335,7 +339,7 @@ class TraceabilitySchemaTest extends TestCase
                 'tenant_id' => $tenant->id,
                 'project_id' => $chain['project']->id,
                 'code' => 'J-INV-3',
-                'welder_id' => $chain['welder']->id,
+                'rqs_id' => $chain['rqs']->id,
                 'eps_id' => $chain['eps']->id,
                 'status' => 'done',
             ],
@@ -379,7 +383,6 @@ class TraceabilitySchemaTest extends TestCase
         $chain = $this->createTraceabilityChain($tenant, 'FK');
 
         $this->assertDeletionBlocked(fn () => $chain['project']->forceDelete());
-        $this->assertDeletionBlocked(fn () => $chain['welder']->forceDelete());
         $this->assertDeletionBlocked(fn () => $chain['eps']->forceDelete());
         $this->assertDeletionBlocked(fn () => $chain['inspector']->forceDelete());
         $this->assertDeletionBlocked(fn () => $chain['joint']->forceDelete());
@@ -412,7 +415,7 @@ class TraceabilitySchemaTest extends TestCase
     /**
      * @return array{
      *     project: Project,
-     *     welder: Welder,
+     *     rqs: Rqs,
      *     rqps: Rqps,
      *     eps: Eps,
      *     consumable: Consumable,
@@ -430,10 +433,14 @@ class TraceabilitySchemaTest extends TestCase
             'name' => "Projeto {$suffix}",
         ]);
 
-        $welder = Welder::create([
+        $rqs = Rqs::create([
             'tenant_id' => $tenant->id,
-            'name' => "Soldador {$suffix}",
+            'code' => "RQS-T-{$suffix}",
+            'welder_name' => "Soldador {$suffix}",
             'sinete' => "SIN-T-{$suffix}",
+            'process' => WeldingProcess::Tig,
+            'issue_date' => '2026-02-01',
+            'expiration_date' => '2027-02-01',
         ]);
 
         $rqps = Rqps::create([
@@ -476,7 +483,7 @@ class TraceabilitySchemaTest extends TestCase
             'tenant_id' => $tenant->id,
             'project_id' => $project->id,
             'code' => "J-{$suffix}",
-            'welder_id' => $welder->id,
+            'rqs_id' => $rqs->id,
             'eps_id' => $eps->id,
             'joint_type' => JointType::Butt,
             'position' => WeldingPosition::G3,
@@ -497,7 +504,7 @@ class TraceabilitySchemaTest extends TestCase
             'result' => InspectionResult::Approved,
         ]);
 
-        return compact('project', 'welder', 'rqps', 'eps', 'consumable', 'equipment', 'inspector', 'joint', 'inspection');
+        return compact('project', 'rqs', 'rqps', 'eps', 'consumable', 'equipment', 'inspector', 'joint', 'inspection');
     }
 
     private function assertDeletionBlocked(callable $delete): void

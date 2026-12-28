@@ -33,7 +33,6 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
     audit_log,
     companies,
     projects,
-    welders,
     operational,
     inspectors,
     equipments,

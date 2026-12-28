@@ -46,7 +46,7 @@ class ModuleSettingsTest extends TestCase
             ->assertJsonPath('data.0.key', 'companies')
             ->assertJsonPath('data.0.is_enabled', true)
             ->assertJsonPath('data.0.hidden_columns', [])
-            ->assertJsonPath('data.2.key', 'welders')
+            ->assertJsonPath('data.2.key', 'operational')
             ->assertJsonPath('data.2.is_enabled', true)
             ->assertJsonPath('data.2.hidden_columns', [])
             ->assertJsonPath('data.11.key', 'inspections')
@@ -97,12 +97,27 @@ class ModuleSettingsTest extends TestCase
         $response->assertOk();
 
         $modules = collect($response->json('data'))->keyBy('key');
+        $operational = $modules['operational'];
         $rqs = $modules['rqs'];
         $joints = $modules['joints'];
 
+        $operationalColumns = collect($operational['columns'])->keyBy('key');
+        $this->assertSame(
+            ['name', 'function', 'registration_code', 'status', 'notes'],
+            $operationalColumns->keys()->all(),
+        );
+        $this->assertSame('Operacional', $operational['label']);
+        $this->assertSame('Operacional', $operational['singular_label']);
+        $this->assertSame('Operacional', $operational['files_folder']);
+        $this->assertSame('operational', $operational['api_endpoint']);
+        $this->assertTrue($operationalColumns['name']['required']);
+        $this->assertTrue($operationalColumns['function']['required']);
+        $this->assertSame('Status', $operationalColumns['status']['label']);
+        $this->assertSame(['status'], $operational['filterable_columns']);
+        $this->assertContains('function', $operational['sortable_columns']);
+
         $rqsColumns = collect($rqs['columns'])->keyBy('key');
         $this->assertSame(['welder_name', 'sinete'], $rqsColumns->keys()->take(2)->all());
-        $this->assertNull($rqsColumns->get('welder_id'));
         $this->assertSame('Nome do soldador', $rqsColumns['welder_name']['label']);
         $this->assertSame('Sinete', $rqsColumns['sinete']['label']);
         $this->assertTrue($rqsColumns['welder_name']['required']);
@@ -110,30 +125,21 @@ class ModuleSettingsTest extends TestCase
         $this->assertSame(['status', 'process', 'standard', 'position'], $rqs['filterable_columns']);
         $this->assertContains('welder_name', $rqs['sortable_columns']);
         $this->assertContains('sinete', $rqs['sortable_columns']);
-        $this->assertNotContains('welder_id', $rqs['sortable_columns']);
 
         $jointColumns = collect($joints['columns'])->keyBy('key');
         $this->assertSame('RQS / Soldador', $jointColumns['rqs_id']['label']);
         $this->assertSame('reference', $jointColumns['rqs_id']['type']);
         $this->assertSame('rqs', $jointColumns['rqs_id']['reference_module']);
         $this->assertTrue($jointColumns['rqs_id']['required']);
-        $this->assertNull($jointColumns->get('welder_id'));
         $this->assertContains('rqs_id', $joints['sortable_columns']);
         $this->assertContains('rqs_id', $joints['filterable_columns']);
-        $this->assertNotContains('welder_id', $joints['sortable_columns']);
-        $this->assertNotContains('welder_id', $joints['filterable_columns']);
 
-        foreach ([['rqs', 'welder_name'], ['rqs', 'sinete'], ['joints', 'rqs_id']] as [$moduleKey, $column]) {
+        foreach ([['operational', 'name'], ['operational', 'function'], ['rqs', 'welder_name'], ['rqs', 'sinete'], ['joints', 'rqs_id']] as [$moduleKey, $column]) {
             $invalid = $this->withToken($token)->putJson("/api/settings/modules/{$moduleKey}", [
                 'hidden_columns' => [$column],
             ]);
             $invalid->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
         }
-
-        $removedReference = $this->withToken($token)->putJson('/api/settings/modules/joints', [
-            'hidden_columns' => ['welder_id'],
-        ]);
-        $removedReference->assertUnprocessable()->assertJsonPath('error.code', 'VALIDATION_ERROR');
 
         $this->assertDatabaseCount('tenant_module_settings', 0);
         $this->assertDatabaseCount('audit_log', 0);
@@ -180,7 +186,7 @@ class ModuleSettingsTest extends TestCase
         ]);
         TenantModuleSetting::query()->create([
             'tenant_id' => $tenantB->id,
-            'module_key' => 'welders',
+            'module_key' => 'operational',
             'is_enabled' => false,
             'hidden_columns' => ['notes'],
         ]);
@@ -191,7 +197,7 @@ class ModuleSettingsTest extends TestCase
             ->assertJsonPath('data.0.key', 'companies')
             ->assertJsonPath('data.0.is_enabled', false)
             ->assertJsonPath('data.0.hidden_columns', ['email'])
-            ->assertJsonPath('data.2.key', 'welders')
+            ->assertJsonPath('data.2.key', 'operational')
             ->assertJsonPath('data.2.is_enabled', true)
             ->assertJsonPath('data.2.hidden_columns', []);
 
@@ -203,7 +209,7 @@ class ModuleSettingsTest extends TestCase
             ->assertJsonPath('data.0.key', 'companies')
             ->assertJsonPath('data.0.is_enabled', true)
             ->assertJsonPath('data.0.hidden_columns', [])
-            ->assertJsonPath('data.2.key', 'welders')
+            ->assertJsonPath('data.2.key', 'operational')
             ->assertJsonPath('data.2.is_enabled', false)
             ->assertJsonPath('data.2.hidden_columns', ['notes']);
     }
@@ -306,15 +312,15 @@ class ModuleSettingsTest extends TestCase
         $admin = User::factory()->for($tenant)->create(['role' => UserRole::Admin]);
         $token = $admin->createToken('settings-invalid')->plainTextToken;
 
-        $requiredColumn = $this->withToken($token)->putJson('/api/settings/modules/welders', [
-            'hidden_columns' => ['sinete'],
+        $requiredColumn = $this->withToken($token)->putJson('/api/settings/modules/operational', [
+            'hidden_columns' => ['name'],
         ]);
 
         $requiredColumn->assertUnprocessable()
             ->assertJsonPath('error.code', 'VALIDATION_ERROR');
         $this->assertArrayHasKey('hidden_columns.0', $requiredColumn->json('error.details'));
 
-        $unknownColumn = $this->withToken($token)->putJson('/api/settings/modules/welders', [
+        $unknownColumn = $this->withToken($token)->putJson('/api/settings/modules/operational', [
             'hidden_columns' => ['does_not_exist'],
         ]);
 
@@ -322,9 +328,9 @@ class ModuleSettingsTest extends TestCase
             ->assertJsonPath('error.code', 'VALIDATION_ERROR');
         $this->assertArrayHasKey('hidden_columns.0', $unknownColumn->json('error.details'));
 
-        $mixedColumns = $this->withToken($token)->putJson('/api/settings/modules/welders', [
+        $mixedColumns = $this->withToken($token)->putJson('/api/settings/modules/operational', [
             'is_enabled' => true,
-            'hidden_columns' => ['notes', 'name'],
+            'hidden_columns' => ['notes', 'function'],
         ]);
 
         $mixedColumns->assertUnprocessable()
@@ -411,7 +417,7 @@ class ModuleSettingsTest extends TestCase
         $response = $this->withToken($token)->putJson('/api/settings/modules', [
             'modules' => [
                 ['module_key' => 'companies', 'is_enabled' => false, 'hidden_columns' => ['phone']],
-                ['module_key' => 'welders', 'is_enabled' => true, 'hidden_columns' => ['registration_code']],
+                ['module_key' => 'operational', 'is_enabled' => true, 'hidden_columns' => ['registration_code']],
             ],
         ]);
 
@@ -420,8 +426,8 @@ class ModuleSettingsTest extends TestCase
 
         $this->assertFalse($modules['companies']['is_enabled']);
         $this->assertSame(['phone'], $modules['companies']['hidden_columns']);
-        $this->assertTrue($modules['welders']['is_enabled']);
-        $this->assertSame(['registration_code'], $modules['welders']['hidden_columns']);
+        $this->assertTrue($modules['operational']['is_enabled']);
+        $this->assertSame(['registration_code'], $modules['operational']['hidden_columns']);
 
         $this->assertDatabaseCount('tenant_module_settings', 2);
 
@@ -429,21 +435,21 @@ class ModuleSettingsTest extends TestCase
         $this->assertCount(2, $audits);
         $this->assertSame('tenant_module_settings', $audits[0]->entity_type);
         $this->assertSame('companies', $audits[0]->diff['module_key']);
-        $this->assertSame('welders', $audits[1]->diff['module_key']);
+        $this->assertSame('operational', $audits[1]->diff['module_key']);
         $this->assertSame($admin->id, $audits[0]->user_id);
 
         $this->withToken($token)->putJson('/api/settings/modules', [
             'modules' => [
-                ['module_key' => 'welders', 'is_enabled' => false],
+                ['module_key' => 'operational', 'is_enabled' => false],
             ],
         ])->assertOk()
-            ->assertJsonPath('data.2.key', 'welders')
+            ->assertJsonPath('data.2.key', 'operational')
             ->assertJsonPath('data.2.is_enabled', false)
             ->assertJsonPath('data.2.hidden_columns', ['registration_code']);
 
         $setting = TenantModuleSetting::withoutGlobalScope('tenant')
             ->where('tenant_id', $tenant->id)
-            ->where('module_key', 'welders')
+            ->where('module_key', 'operational')
             ->sole();
         $this->assertFalse($setting->is_enabled);
         $this->assertSame(['registration_code'], $setting->hidden_columns);
@@ -459,7 +465,7 @@ class ModuleSettingsTest extends TestCase
         $invalidColumn = $this->withToken($token)->putJson('/api/settings/modules', [
             'modules' => [
                 ['module_key' => 'companies', 'is_enabled' => false],
-                ['module_key' => 'welders', 'hidden_columns' => ['name']],
+                ['module_key' => 'operational', 'hidden_columns' => ['name']],
             ],
         ]);
 
@@ -501,25 +507,25 @@ class ModuleSettingsTest extends TestCase
         $tokenA = $adminA->createToken('tenant-a-update')->plainTextToken;
         $tokenB = $adminB->createToken('tenant-b-update')->plainTextToken;
 
-        $this->withToken($tokenA)->putJson('/api/settings/modules/welders', [
+        $this->withToken($tokenA)->putJson('/api/settings/modules/operational', [
             'is_enabled' => false,
             'hidden_columns' => ['registration_code'],
         ])->assertOk();
 
         Auth::forgetGuards();
 
-        $this->withToken($tokenB)->putJson('/api/settings/modules/welders', [
+        $this->withToken($tokenB)->putJson('/api/settings/modules/operational', [
             'is_enabled' => true,
             'hidden_columns' => ['notes'],
         ])->assertOk();
 
         $settingA = TenantModuleSetting::withoutGlobalScope('tenant')
             ->where('tenant_id', $tenantA->id)
-            ->where('module_key', 'welders')
+            ->where('module_key', 'operational')
             ->sole();
         $settingB = TenantModuleSetting::withoutGlobalScope('tenant')
             ->where('tenant_id', $tenantB->id)
-            ->where('module_key', 'welders')
+            ->where('module_key', 'operational')
             ->sole();
 
         $this->assertFalse($settingA->is_enabled);
@@ -540,7 +546,7 @@ class ModuleSettingsTest extends TestCase
 
         $this->withToken($tokenA)->getJson('/api/settings/modules')
             ->assertOk()
-            ->assertJsonPath('data.2.key', 'welders')
+            ->assertJsonPath('data.2.key', 'operational')
             ->assertJsonPath('data.2.is_enabled', false)
             ->assertJsonPath('data.2.hidden_columns', ['registration_code']);
 
@@ -548,7 +554,7 @@ class ModuleSettingsTest extends TestCase
 
         $this->withToken($tokenB)->getJson('/api/settings/modules')
             ->assertOk()
-            ->assertJsonPath('data.2.key', 'welders')
+            ->assertJsonPath('data.2.key', 'operational')
             ->assertJsonPath('data.2.is_enabled', true)
             ->assertJsonPath('data.2.hidden_columns', ['notes']);
     }

@@ -15,13 +15,13 @@ use App\Models\Ieis;
 use App\Models\Inspection;
 use App\Models\Inspector;
 use App\Models\Joint;
+use App\Models\Operational;
 use App\Models\Project;
 use App\Models\Rqps;
 use App\Models\Rqs;
 use App\Models\StoredFile;
 use App\Models\Tenant;
 use App\Models\User;
-use App\Models\Welder;
 use App\Services\TenantContext;
 use App\Support\Catalog\ModuleCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -75,7 +75,7 @@ class FileLinkApiTest extends TestCase
         $entities = [
             'companies' => Company::factory()->create(['tenant_id' => $tenant->id]),
             'projects' => Project::factory()->create(['tenant_id' => $tenant->id]),
-            'welders' => Welder::factory()->create(['tenant_id' => $tenant->id]),
+            'operational' => Operational::factory()->create(['tenant_id' => $tenant->id]),
             'rqs' => Rqs::factory()->create(['tenant_id' => $tenant->id]),
             'inspectors' => Inspector::factory()->create(['tenant_id' => $tenant->id]),
             'equipments' => Equipment::factory()->create(['tenant_id' => $tenant->id]),

@@ -13,7 +13,7 @@ enum ModuleKey: string
 {
     case Companies = 'companies';
     case Projects = 'projects';
-    case Welders = 'welders';
+    case Operational = 'operational';
     case Rqs = 'rqs';
     case Inspectors = 'inspectors';
     case Equipments = 'equipments';

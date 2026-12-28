@@ -15,7 +15,6 @@ use App\Models\Project;
 use App\Models\Rqps;
 use App\Models\Rqs;
 use App\Models\Tenant;
-use App\Models\Welder;
 use App\Services\TenantContext;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -46,12 +45,12 @@ class DemoTechnicalDocumentsSeeder extends Seeder
     private function seedRqs(Carbon $today): void
     {
         $date = static fn (int $offset): string => $today->copy()->addDays($offset)->toDateString();
-        $welders = Welder::query()->get()->keyBy('sinete');
 
         $rows = [
             [
                 'code' => 'RQS-2026-001',
-                'welder' => 'CES-01',
+                'welder_name' => 'Carlos Eduardo Silva',
+                'sinete' => 'CES-01',
                 'process' => WeldingProcess::Tig,
                 'standard' => WeldingStandard::AsmeIx,
                 'position' => WeldingPosition::G6,
@@ -64,7 +63,8 @@ class DemoTechnicalDocumentsSeeder extends Seeder
             ],
             [
                 'code' => 'RQS-2026-002',
-                'welder' => 'JAF-02',
+                'welder_name' => 'José Antônio Ferreira',
+                'sinete' => 'JAF-02',
                 'process' => WeldingProcess::MigMag,
                 'standard' => WeldingStandard::AwsD11,
                 'position' => WeldingPosition::G3,
@@ -77,7 +77,8 @@ class DemoTechnicalDocumentsSeeder extends Seeder
             ],
             [
                 'code' => 'RQS-2026-003',
-                'welder' => 'RNC-03',
+                'welder_name' => 'Rafaela Nunes Costa',
+                'sinete' => 'RNC-03',
                 'process' => WeldingProcess::Er,
                 'standard' => WeldingStandard::AsmeIx,
                 'position' => WeldingPosition::G6,
@@ -90,7 +91,8 @@ class DemoTechnicalDocumentsSeeder extends Seeder
             ],
             [
                 'code' => 'RQS-2026-004',
-                'welder' => 'MPO-04',
+                'welder_name' => 'Marcos Paulo Oliveira',
+                'sinete' => 'MPO-04',
                 'process' => WeldingProcess::Fcaw,
                 'standard' => WeldingStandard::AwsD11,
                 'position' => WeldingPosition::G2,
@@ -103,7 +105,8 @@ class DemoTechnicalDocumentsSeeder extends Seeder
             ],
             [
                 'code' => 'RQS-2026-005',
-                'welder' => 'LBR-05',
+                'welder_name' => 'Luciana Batista Rocha',
+                'sinete' => 'LBR-05',
                 'process' => WeldingProcess::Er,
                 'standard' => WeldingStandard::Iso9606,
                 'position' => WeldingPosition::G3,
@@ -117,16 +120,14 @@ class DemoTechnicalDocumentsSeeder extends Seeder
         ];
 
         foreach ($rows as $row) {
-            $welder = $welders->get($row['welder']);
-
             Rqs::query()->updateOrCreate(
                 [
                     'tenant_id' => DemoTenantSeeder::TENANT_ID,
                     'code' => $row['code'],
                 ],
                 [
-                    'welder_name' => $welder?->name,
-                    'sinete' => $welder?->sinete,
+                    'welder_name' => $row['welder_name'],
+                    'sinete' => $row['sinete'],
                     'process' => $row['process'],
                     'standard' => $row['standard'],
                     'position' => $row['position'],

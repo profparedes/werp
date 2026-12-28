@@ -13,11 +13,11 @@ use App\Models\Ieis;
 use App\Models\Inspection;
 use App\Models\Inspector;
 use App\Models\Joint;
+use App\Models\Operational;
 use App\Models\Project;
 use App\Models\Rqps;
 use App\Models\Rqs;
 use App\Models\Tenant;
-use App\Models\Welder;
 use App\Services\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -39,7 +39,7 @@ class DomainFactoriesTest extends TestCase
         $models = [
             Company::class,
             Project::class,
-            Welder::class,
+            Operational::class,
             Inspector::class,
             Equipment::class,
             Consumable::class,
@@ -104,13 +104,12 @@ class DomainFactoriesTest extends TestCase
             'tenant_id' => $tenant->id,
             'company_id' => $company->id,
         ]);
-        $welder = Welder::factory()->create(['tenant_id' => $tenant->id]);
+        $operational = Operational::factory()->create(['tenant_id' => $tenant->id]);
         $inspector = Inspector::factory()->create(['tenant_id' => $tenant->id]);
         $equipment = Equipment::factory()->create(['tenant_id' => $tenant->id]);
         $consumable = Consumable::factory()->create(['tenant_id' => $tenant->id]);
         $rqs = Rqs::factory()->create([
             'tenant_id' => $tenant->id,
-            'welder_id' => $welder->id,
             'status' => RqsStatus::Expired,
         ]);
         $rqps = Rqps::factory()->create(['tenant_id' => $tenant->id]);
@@ -126,7 +125,7 @@ class DomainFactoriesTest extends TestCase
         $joint = Joint::factory()->create([
             'tenant_id' => $tenant->id,
             'project_id' => $project->id,
-            'welder_id' => $welder->id,
+            'rqs_id' => $rqs->id,
             'eps_id' => $eps->id,
             'consumable_id' => $consumable->id,
             'equipment_id' => $equipment->id,
@@ -138,7 +137,7 @@ class DomainFactoriesTest extends TestCase
         ]);
 
         foreach ([
-            $company, $project, $welder, $inspector, $equipment, $consumable,
+            $company, $project, $operational, $inspector, $equipment, $consumable,
             $rqs, $rqps, $eps, $ieis, $joint, $inspection,
         ] as $record) {
             $this->assertSame($tenant->id, $record->tenant_id);
@@ -146,7 +145,6 @@ class DomainFactoriesTest extends TestCase
 
         $this->assertSame(RqsStatus::Expired, $rqs->fresh()?->status);
         $this->assertTrue($joint->project->is($project));
-        $this->assertTrue($joint->welder->is($welder));
         $this->assertTrue($joint->rqs?->is($rqs));
         $this->assertTrue($joint->eps->is($eps));
         $this->assertTrue($inspection->joint->is($joint));

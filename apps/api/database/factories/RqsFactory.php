@@ -10,7 +10,6 @@ use App\Enums\WeldingProcess;
 use App\Enums\WeldingStandard;
 use App\Models\Rqs;
 use App\Models\Tenant;
-use App\Models\Welder;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -29,17 +28,8 @@ class RqsFactory extends Factory
 
         return [
             'tenant_id' => Tenant::factory(),
-            'welder_id' => null,
-            'welder_name' => function (array $attributes): string {
-                $welder = $this->findWelder($attributes['welder_id'] ?? null);
-
-                return $welder?->name ?? fake()->name();
-            },
-            'sinete' => function (array $attributes): string {
-                $welder = $this->findWelder($attributes['welder_id'] ?? null);
-
-                return $welder?->sinete ?? strtoupper(fake()->unique()->bothify('??-###'));
-            },
+            'welder_name' => fake()->name(),
+            'sinete' => strtoupper(fake()->unique()->bothify('??-###')),
             'code' => fake()->unique()->bothify('RQS-####/####'),
             'process' => fake()->randomElement(WeldingProcess::cases()),
             'standard' => fake()->randomElement(WeldingStandard::cases()),
@@ -51,14 +41,5 @@ class RqsFactory extends Factory
             'status' => RqsStatus::Active,
             'notes' => fake()->optional()->sentence(),
         ];
-    }
-
-    private function findWelder(mixed $welderId): ?Welder
-    {
-        if (! is_string($welderId) || $welderId === '') {
-            return null;
-        }
-
-        return Welder::withoutGlobalScope('tenant')->find($welderId);
     }
 }

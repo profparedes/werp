@@ -66,7 +66,7 @@ class BelongsToTenantTest extends TestCase
         ]);
 
         $setting = TenantModuleSetting::create([
-            'module_key' => 'welders',
+            'module_key' => 'operational',
         ]);
 
         $this->assertSame($tenant->id, $user->tenant_id);
@@ -77,7 +77,7 @@ class BelongsToTenantTest extends TestCase
         ]);
         $this->assertDatabaseHas('tenant_module_settings', [
             'tenant_id' => $tenant->id,
-            'module_key' => 'welders',
+            'module_key' => 'operational',
         ]);
     }
 
@@ -114,8 +114,8 @@ class BelongsToTenantTest extends TestCase
         $tenantA = Tenant::factory()->create();
         $tenantB = Tenant::factory()->create();
 
-        TenantModuleSetting::factory()->for($tenantA)->create(['module_key' => 'welders']);
-        TenantModuleSetting::factory()->for($tenantB)->create(['module_key' => 'welders']);
+        TenantModuleSetting::factory()->for($tenantA)->create(['module_key' => 'operational']);
+        TenantModuleSetting::factory()->for($tenantB)->create(['module_key' => 'operational']);
 
         $context = app(TenantContext::class);
         $context->set($tenantA->id);

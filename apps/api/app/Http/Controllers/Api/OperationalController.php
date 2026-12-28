@@ -4,39 +4,39 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Http\Requests\Welder\StoreWelderRequest;
-use App\Http\Requests\Welder\UpdateWelderRequest;
-use App\Http\Resources\WelderResource;
-use App\Models\Welder;
+use App\Http\Requests\Operational\StoreOperationalRequest;
+use App\Http\Requests\Operational\UpdateOperationalRequest;
+use App\Http\Resources\OperationalResource;
+use App\Models\Operational;
 
 /**
- * CRUD for the Welders module (`/api/welders`).
+ * CRUD for the Operational module (`/api/operational`).
  */
-final class WelderController extends BaseCrudController
+final class OperationalController extends BaseCrudController
 {
     protected function modelClass(): string
     {
-        return Welder::class;
+        return Operational::class;
     }
 
     protected function resourceClass(): string
     {
-        return WelderResource::class;
+        return OperationalResource::class;
     }
 
     protected function storeRequestClass(): string
     {
-        return StoreWelderRequest::class;
+        return StoreOperationalRequest::class;
     }
 
     protected function updateRequestClass(): string
     {
-        return UpdateWelderRequest::class;
+        return UpdateOperationalRequest::class;
     }
 
     protected function searchableColumns(): array
     {
-        return ['name', 'sinete'];
+        return ['name', 'function', 'registration_code'];
     }
 
     protected function filterableColumns(): array
@@ -48,7 +48,7 @@ final class WelderController extends BaseCrudController
 
     protected function sortableColumns(): array
     {
-        return ['name', 'sinete', 'registration_code', 'status', 'created_at', 'updated_at'];
+        return ['name', 'function', 'registration_code', 'status', 'created_at', 'updated_at'];
     }
 
     protected function defaultSortColumn(): string

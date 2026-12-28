@@ -128,8 +128,6 @@ class JointCrudTest extends TestCase
                 'meta' => ['page', 'pageSize', 'total'],
             ]);
 
-        $this->assertArrayNotHasKey('welder_id', $list->json('data.0'));
-
         $this->asToken($token)->getJson('/api/joints?page=2&pageSize=2')
             ->assertOk()
             ->assertJsonCount(1, 'data')
@@ -221,8 +219,6 @@ class JointCrudTest extends TestCase
             ->assertJsonPath('data.inspection_date', '2026-01-12')
             ->assertJsonPath('data.status', 'approved')
             ->assertJsonPath('data.notes', 'Observação');
-
-        $this->assertArrayNotHasKey('welder_id', $show->json('data'));
 
         $this->asToken($tokenA)->getJson('/api/joints/'.Str::uuid())
             ->assertNotFound()

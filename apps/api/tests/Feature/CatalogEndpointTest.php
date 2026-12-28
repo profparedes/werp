@@ -41,7 +41,7 @@ class CatalogEndpointTest extends TestCase
         $response->assertOk()
             ->assertJsonCount(12, 'data')
             ->assertJsonPath('data.0.key', 'companies')
-            ->assertJsonPath('data.2.key', 'welders')
+            ->assertJsonPath('data.2.key', 'operational')
             ->assertJsonPath('data.11.key', 'inspections')
             ->assertJsonStructure([
                 'data' => [
@@ -71,21 +71,45 @@ class CatalogEndpointTest extends TestCase
                 ],
             ]);
 
-        $welders = collect($response->json('data'))->firstWhere('key', 'welders');
+        $operational = collect($response->json('data'))->firstWhere('key', 'operational');
 
-        $this->assertIsArray($welders);
-        $this->assertSame('Soldador', $welders['singular_label']);
-        $this->assertSame('welders', $welders['api_endpoint']);
-        $this->assertSame('Soldadores', $welders['files_folder']);
-        $sinete = collect($welders['columns'])->firstWhere('key', 'sinete');
-        $notes = collect($welders['columns'])->firstWhere('key', 'notes');
+        $this->assertIsArray($operational);
+        $this->assertSame('Operacional', $operational['label']);
+        $this->assertSame('Operacional', $operational['singular_label']);
+        $this->assertSame('hard-hat', $operational['icon']);
+        $this->assertSame('operational', $operational['api_endpoint']);
+        $this->assertSame('Operacional', $operational['files_folder']);
+        $this->assertSame(
+            ['name', 'function', 'registration_code', 'status', 'notes'],
+            array_column($operational['columns'], 'key'),
+        );
+        $name = collect($operational['columns'])->firstWhere('key', 'name');
+        $function = collect($operational['columns'])->firstWhere('key', 'function');
+        $registration = collect($operational['columns'])->firstWhere('key', 'registration_code');
+        $status = collect($operational['columns'])->firstWhere('key', 'status');
+        $notes = collect($operational['columns'])->firstWhere('key', 'notes');
 
-        $this->assertSame('text', $sinete['type']);
-        $this->assertTrue($sinete['required']);
-        $this->assertFalse($sinete['hideable']);
+        $this->assertTrue($name['required']);
+        $this->assertFalse($name['hideable']);
+        $this->assertTrue($function['required']);
+        $this->assertFalse($function['hideable']);
+        $this->assertFalse($registration['required']);
+        $this->assertTrue($registration['hideable']);
+        $this->assertFalse($status['required']);
+        $this->assertTrue($status['hideable']);
+        $this->assertSame(
+            [
+                ['value' => 'active', 'label' => 'Ativo'],
+                ['value' => 'inactive', 'label' => 'Inativo'],
+                ['value' => 'suspended', 'label' => 'Suspenso'],
+            ],
+            $status['options'],
+        );
+        $this->assertSame('textarea', $notes['type']);
         $this->assertTrue($notes['required'] === false);
         $this->assertTrue($notes['hideable']);
         $this->assertTrue($notes['default_hidden']);
+        $this->assertSame(['status'], $operational['filterable_columns']);
 
         $rqs = collect($response->json('data'))->firstWhere('key', 'rqs');
         $this->assertIsArray($rqs);
@@ -93,7 +117,6 @@ class CatalogEndpointTest extends TestCase
             ['welder_name', 'sinete'],
             array_slice(array_column($rqs['columns'], 'key'), 0, 2),
         );
-        $this->assertNull(collect($rqs['columns'])->firstWhere('key', 'welder_id'));
         $welderName = collect($rqs['columns'])->firstWhere('key', 'welder_name');
         $rqsSinete = collect($rqs['columns'])->firstWhere('key', 'sinete');
         $this->assertSame('Nome do soldador', $welderName['label']);
@@ -108,7 +131,6 @@ class CatalogEndpointTest extends TestCase
         );
         $this->assertContains('welder_name', $rqs['sortable_columns']);
         $this->assertContains('sinete', $rqs['sortable_columns']);
-        $this->assertNotContains('welder_id', $rqs['sortable_columns']);
 
         $joints = collect($response->json('data'))->firstWhere('key', 'joints');
         $this->assertIsArray($joints);
@@ -117,11 +139,8 @@ class CatalogEndpointTest extends TestCase
         $this->assertSame('reference', $rqsId['type']);
         $this->assertSame('rqs', $rqsId['reference_module']);
         $this->assertTrue($rqsId['required']);
-        $this->assertNull(collect($joints['columns'])->firstWhere('key', 'welder_id'));
         $this->assertContains('rqs_id', $joints['sortable_columns']);
         $this->assertContains('rqs_id', $joints['filterable_columns']);
-        $this->assertNotContains('welder_id', $joints['sortable_columns']);
-        $this->assertNotContains('welder_id', $joints['filterable_columns']);
     }
 
     public function test_catalog_is_available_to_users_from_different_tenants(): void

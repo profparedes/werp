@@ -14,10 +14,10 @@ use App\Models\Ieis;
 use App\Models\Inspection;
 use App\Models\Inspector;
 use App\Models\Joint;
+use App\Models\Operational;
 use App\Models\Project;
 use App\Models\Rqps;
 use App\Models\Rqs;
-use App\Models\Welder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -48,7 +48,7 @@ final class DashboardService
     private const MODULE_MODELS = [
         'companies' => Company::class,
         'projects' => Project::class,
-        'welders' => Welder::class,
+        'operational' => Operational::class,
         'rqs' => Rqs::class,
         'inspectors' => Inspector::class,
         'equipments' => Equipment::class,

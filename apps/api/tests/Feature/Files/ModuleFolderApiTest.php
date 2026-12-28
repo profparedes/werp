@@ -40,7 +40,7 @@ class ModuleFolderApiTest extends TestCase
 
     public function test_ensure_module_requires_authentication_and_write_permission(): void
     {
-        $this->postJson('/api/folders/ensure-module', ['module_key' => 'welders'])
+        $this->postJson('/api/folders/ensure-module', ['module_key' => 'operational'])
             ->assertUnauthorized()
             ->assertJsonPath('error.code', 'UNAUTHENTICATED');
 
@@ -48,7 +48,7 @@ class ModuleFolderApiTest extends TestCase
         $viewerToken = $this->tokenFor($tenant, UserRole::Viewer);
 
         $this->asToken($viewerToken)
-            ->postJson('/api/folders/ensure-module', ['module_key' => 'welders'])
+            ->postJson('/api/folders/ensure-module', ['module_key' => 'operational'])
             ->assertForbidden()
             ->assertJsonPath('error.code', 'FORBIDDEN');
 
@@ -56,11 +56,11 @@ class ModuleFolderApiTest extends TestCase
             $token = $this->tokenFor($tenant, $role);
 
             $response = $this->asToken($token)
-                ->postJson('/api/folders/ensure-module', ['module_key' => 'welders']);
+                ->postJson('/api/folders/ensure-module', ['module_key' => 'operational']);
 
             $this->assertContains($response->status(), [200, 201]);
-            $response->assertJsonPath('data.module_key', 'welders')
-                ->assertJsonPath('data.name', 'Soldadores');
+            $response->assertJsonPath('data.module_key', 'operational')
+                ->assertJsonPath('data.name', 'Operacional');
         }
 
         $this->assertDatabaseCount('folders', 1);
@@ -128,21 +128,21 @@ class ModuleFolderApiTest extends TestCase
         $folder = Folder::create([
             'tenant_id' => $tenant->id,
             'name' => 'Nome antigo',
-            'module_key' => 'welders',
+            'module_key' => 'operational',
         ]);
 
         $response = $this->asToken($token)
-            ->postJson('/api/folders/ensure-module', ['module_key' => 'welders']);
+            ->postJson('/api/folders/ensure-module', ['module_key' => 'operational']);
 
         $response->assertOk()
             ->assertJsonPath('data.id', $folder->id)
-            ->assertJsonPath('data.name', 'Soldadores')
-            ->assertJsonPath('data.module_key', 'welders');
+            ->assertJsonPath('data.name', 'Operacional')
+            ->assertJsonPath('data.module_key', 'operational');
 
         $this->assertDatabaseHas('folders', [
             'id' => $folder->id,
-            'name' => 'Soldadores',
-            'module_key' => 'welders',
+            'name' => 'Operacional',
+            'module_key' => 'operational',
         ]);
 
         $audit = AuditLog::withoutGlobalScope('tenant')
@@ -153,7 +153,7 @@ class ModuleFolderApiTest extends TestCase
         $this->assertSame($user->id, $audit->user_id);
         $this->assertSame([
             'before' => ['name' => 'Nome antigo'],
-            'after' => ['name' => 'Soldadores'],
+            'after' => ['name' => 'Operacional'],
         ], $audit->diff);
     }
 
@@ -165,17 +165,17 @@ class ModuleFolderApiTest extends TestCase
         $tokenB = $this->tokenFor($tenantB);
 
         $folderA = $this->asToken($tokenA)
-            ->postJson('/api/folders/ensure-module', ['module_key' => 'welders']);
+            ->postJson('/api/folders/ensure-module', ['module_key' => 'operational']);
         $folderA->assertCreated();
         $folderAId = $folderA->json('data.id');
 
         $folderB = $this->asToken($tokenB)
-            ->postJson('/api/folders/ensure-module', ['module_key' => 'welders']);
+            ->postJson('/api/folders/ensure-module', ['module_key' => 'operational']);
         $folderB->assertCreated()
             ->assertJsonPath('data.tenant_id', $tenantB->id);
         $this->assertNotSame($folderAId, $folderB->json('data.id'));
 
-        $this->assertSame(2, Folder::withoutGlobalScopes()->where('module_key', 'welders')->count());
+        $this->assertSame(2, Folder::withoutGlobalScopes()->where('module_key', 'operational')->count());
         $this->assertSame(1, Folder::withoutGlobalScopes()->where('id', $folderAId)->where('tenant_id', $tenantA->id)->count());
 
         $tenantC = Tenant::factory()->create();
@@ -201,14 +201,14 @@ class ModuleFolderApiTest extends TestCase
         $token = $user->createToken('module-folder-move')->plainTextToken;
         $foreignFolder = Folder::create([
             'tenant_id' => $otherTenant->id,
-            'name' => 'Soldadores',
-            'module_key' => 'welders',
+            'name' => 'Operacional',
+            'module_key' => 'operational',
         ]);
         $rootFolder = Folder::create(['tenant_id' => $tenant->id, 'name' => 'Raiz']);
         $file = $this->createStoredFile($tenant, ['folder_id' => $rootFolder->id]);
 
         $ensure = $this->asToken($token)
-            ->postJson('/api/folders/ensure-module', ['module_key' => 'welders']);
+            ->postJson('/api/folders/ensure-module', ['module_key' => 'operational']);
         $ensure->assertCreated();
         $moduleFolderId = $ensure->json('data.id');
 

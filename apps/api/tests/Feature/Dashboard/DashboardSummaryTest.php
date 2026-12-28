@@ -17,12 +17,12 @@ use App\Models\Ieis;
 use App\Models\Inspection;
 use App\Models\Inspector;
 use App\Models\Joint;
+use App\Models\Operational;
 use App\Models\Project;
 use App\Models\Rqps;
 use App\Models\Rqs;
 use App\Models\Tenant;
 use App\Models\User;
-use App\Models\Welder;
 use App\Services\DashboardService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -154,7 +154,7 @@ class DashboardSummaryTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('data.counts.companies', 2)
             ->assertJsonPath('data.counts.projects', 1)
-            ->assertJsonPath('data.counts.welders', 1)
+            ->assertJsonPath('data.counts.operational', 1)
             ->assertJsonPath('data.counts.rqs', 1)
             ->assertJsonPath('data.counts.inspectors', 1)
             ->assertJsonPath('data.counts.equipments', 1)
@@ -171,7 +171,7 @@ class DashboardSummaryTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.counts.companies', 4)
             ->assertJsonPath('data.counts.projects', 1)
-            ->assertJsonPath('data.counts.welders', 1)
+            ->assertJsonPath('data.counts.operational', 1)
             ->assertJsonPath('data.counts.rqs', 2)
             ->assertJsonPath('data.counts.equipments', 1)
             ->assertJsonPath('data.counts.joints', 1)
@@ -383,7 +383,7 @@ class DashboardSummaryTest extends TestCase
      * @return array{
      *     company: Company,
      *     project: Project,
-     *     welder: Welder,
+     *     operational: Operational,
      *     inspector: Inspector,
      *     equipment: Equipment,
      *     consumable: Consumable,
@@ -398,7 +398,7 @@ class DashboardSummaryTest extends TestCase
             'tenant_id' => $tenant->id,
             'company_id' => $company->id,
         ]);
-        $welder = Welder::factory()->create(['tenant_id' => $tenant->id]);
+        $operational = Operational::factory()->create(['tenant_id' => $tenant->id]);
         $inspector = Inspector::factory()->create(['tenant_id' => $tenant->id]);
         $equipment = Equipment::factory()->create([
             'tenant_id' => $tenant->id,
@@ -414,7 +414,7 @@ class DashboardSummaryTest extends TestCase
         return compact(
             'company',
             'project',
-            'welder',
+            'operational',
             'inspector',
             'equipment',
             'consumable',
@@ -473,7 +473,6 @@ class DashboardSummaryTest extends TestCase
         return Joint::factory()->create([
             'tenant_id' => $tenant->id,
             'project_id' => $base['project']->id,
-            'welder_id' => $base['welder']->id,
             'eps_id' => $base['eps']->id,
             'consumable_id' => $base['consumable']->id,
             'equipment_id' => $base['equipment']->id,
@@ -508,7 +507,7 @@ class DashboardSummaryTest extends TestCase
         return [
             'companies',
             'projects',
-            'welders',
+            'operational',
             'rqs',
             'inspectors',
             'equipments',

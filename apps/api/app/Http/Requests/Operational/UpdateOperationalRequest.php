@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Requests\Welder;
+namespace App\Http\Requests\Operational;
 
-use App\Enums\WelderStatus;
+use App\Enums\OperationalStatus;
 use App\Http\Requests\CrudFormRequest;
-use App\Models\Welder;
+use App\Models\Operational;
 use Illuminate\Validation\Rule;
 
-final class UpdateWelderRequest extends CrudFormRequest
+final class UpdateOperationalRequest extends CrudFormRequest
 {
     protected function modelClass(): string
     {
-        return Welder::class;
+        return Operational::class;
     }
 
     /**
@@ -23,15 +23,9 @@ final class UpdateWelderRequest extends CrudFormRequest
     {
         return [
             'name' => ['sometimes', 'required', 'string', 'max:150'],
-            'sinete' => [
-                'sometimes',
-                'required',
-                'string',
-                'max:30',
-                $this->tenantUniqueRule('welders', 'sinete', $this->currentRecordId()),
-            ],
+            'function' => ['sometimes', 'required', 'string', 'max:100'],
             'registration_code' => ['sometimes', 'nullable', 'string', 'max:50'],
-            'status' => ['sometimes', 'required', Rule::enum(WelderStatus::class)],
+            'status' => ['sometimes', 'required', Rule::enum(OperationalStatus::class)],
             'notes' => ['sometimes', 'nullable', 'string'],
         ];
     }

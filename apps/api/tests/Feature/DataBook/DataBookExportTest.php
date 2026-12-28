@@ -216,7 +216,6 @@ class DataBookExportTest extends TestCase
         $this->assertSame('RQS-DB-001', $summary['rqs'][0]['code']);
         $this->assertSame('Soldador Data Book', $summary['rqs'][0]['welder_name']);
         $this->assertSame('SD-01', $summary['rqs'][0]['welder_sinete']);
-        $this->assertArrayNotHasKey('welder_id', $summary['rqs'][0]);
         $this->assertSame('J-DB-100', $summary['joints'][0]['code']);
         $this->assertSame($rqs->id, $summary['joints'][0]['rqs_id']);
         $this->assertSame('Soldador Data Book', $summary['joints'][0]['welder_name']);
@@ -423,7 +422,6 @@ class DataBookExportTest extends TestCase
 
         $this->assertSame('Soldador Suspenso', $summary['rqs'][0]['welder_name']);
         $this->assertSame('SS-01', $summary['rqs'][0]['welder_sinete']);
-        $this->assertArrayNotHasKey('welder_id', $summary['rqs'][0]);
         $jointsByCode = array_column($summary['joints'], null, 'code');
         $this->assertSame($rqs->id, $jointsByCode['J-RQS-1']['rqs_id']);
         $this->assertSame('RQS-SUSPENDED', $jointsByCode['J-RQS-1']['rqs_code']);

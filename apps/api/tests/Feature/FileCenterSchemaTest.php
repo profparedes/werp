@@ -54,7 +54,7 @@ class FileCenterSchemaTest extends TestCase
         $entityId = (string) Str::uuid();
         $link = FileLink::create([
             'file_id' => $file->id,
-            'entity_type' => 'welders',
+            'entity_type' => 'operational',
             'entity_id' => $entityId,
         ]);
 
@@ -85,7 +85,7 @@ class FileCenterSchemaTest extends TestCase
         $this->assertTrue($file->links()->first()?->is($link));
 
         $this->assertTrue($link->file->is($file));
-        $this->assertSame('welders', $link->entity_type);
+        $this->assertSame('operational', $link->entity_type);
         $this->assertSame($entityId, $link->entity_id);
 
         $this->assertCount(2, $tenant->folders()->get());
@@ -109,7 +109,7 @@ class FileCenterSchemaTest extends TestCase
             'id' => $link->id,
             'tenant_id' => $tenant->id,
             'file_id' => $file->id,
-            'entity_type' => 'welders',
+            'entity_type' => 'operational',
             'entity_id' => $entityId,
         ]);
     }
@@ -197,24 +197,24 @@ class FileCenterSchemaTest extends TestCase
 
         $folderA = Folder::create([
             'tenant_id' => $tenantA->id,
-            'name' => 'Soldadores',
-            'module_key' => 'welders',
+            'name' => 'Operacional',
+            'module_key' => 'operational',
         ]);
         $folderB = Folder::create([
             'tenant_id' => $tenantB->id,
-            'name' => 'Soldadores',
-            'module_key' => 'welders',
+            'name' => 'Operacional',
+            'module_key' => 'operational',
         ]);
 
         $this->assertTrue($folderA->exists);
         $this->assertTrue($folderB->exists);
-        $this->assertSame('welders', $folderA->refresh()->module_key);
+        $this->assertSame('operational', $folderA->refresh()->module_key);
 
         $this->assertQueryException(
             fn () => Folder::create([
                 'tenant_id' => $tenantA->id,
-                'name' => 'Outra pasta de soldadores',
-                'module_key' => 'welders',
+                'name' => 'Outra pasta operacional',
+                'module_key' => 'operational',
             ]),
             'Era esperada uma violação do índice único parcial de module_key por tenant.'
         );

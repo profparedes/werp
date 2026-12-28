@@ -19,11 +19,11 @@ use App\Http\Controllers\Api\InspectionController;
 use App\Http\Controllers\Api\InspectorController;
 use App\Http\Controllers\Api\JobController;
 use App\Http\Controllers\Api\JointController;
+use App\Http\Controllers\Api\OperationalController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\RqpsController;
 use App\Http\Controllers\Api\RqsController;
 use App\Http\Controllers\Api\SettingsModuleController;
-use App\Http\Controllers\Api\WelderController;
 use App\Http\Middleware\EstablishTenantContext;
 use App\Http\Middleware\ResolveTenant;
 use App\Http\Middleware\VerifyCronSecret;
@@ -85,8 +85,8 @@ Route::middleware([EstablishTenantContext::class, 'auth:sanctum', ResolveTenant:
             ->parameters(['projects' => 'id']);
         Route::get('/projects/{id}/data-book', [DataBookController::class, 'export'])
             ->name('api.projects.data-book');
-        Route::apiResource('welders', WelderController::class)
-            ->parameters(['welders' => 'id']);
+        Route::apiResource('operational', OperationalController::class)
+            ->parameters(['operational' => 'id']);
         Route::apiResource('inspectors', InspectorController::class)
             ->parameters(['inspectors' => 'id']);
         Route::apiResource('equipments', EquipmentController::class)

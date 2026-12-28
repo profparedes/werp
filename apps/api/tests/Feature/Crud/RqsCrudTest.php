@@ -128,8 +128,6 @@ class RqsCrudTest extends TestCase
                 'meta' => ['page', 'pageSize', 'total'],
             ]);
 
-        $this->assertArrayNotHasKey('welder_id', $list->json('data.0'));
-
         $this->asToken($token)->getJson('/api/rqs?page=2&pageSize=2')
             ->assertOk()
             ->assertJsonCount(1, 'data')
@@ -307,15 +305,13 @@ class RqsCrudTest extends TestCase
             ->assertJsonPath('data.issue_date', '2026-01-10')
             ->assertJsonPath('data.expiration_date', '2027-01-10')
             ->assertJsonPath('data.status', 'active')
-            ->assertJsonPath('data.notes', 'Observação')
-            ->assertJsonMissingPath('data.welder_id');
+            ->assertJsonPath('data.notes', 'Observação');
 
         $rqsId = $response->json('data.id');
 
         $this->assertDatabaseHas('rqs', [
             'id' => $rqsId,
             'tenant_id' => $tenant->id,
-            'welder_id' => null,
             'welder_name' => 'Soldador Teste',
             'sinete' => 'ST-01',
             'code' => 'RQS-100/2026',
@@ -379,7 +375,6 @@ class RqsCrudTest extends TestCase
         ])->assertCreated();
 
         $this->assertDatabaseCount('rqs', 2);
-        $this->assertDatabaseCount('welders', 0);
     }
 
     public function test_store_validates_identity_fields_enums_dates_and_code_uniqueness(): void
@@ -400,7 +395,6 @@ class RqsCrudTest extends TestCase
         ] as $field) {
             $this->assertArrayHasKey($field, $empty->json('error.details'));
         }
-        $this->assertArrayNotHasKey('welder_id', $empty->json('error.details'));
 
         $invalidIdentity = $this->asToken($token)->postJson('/api/rqs', [
             'welder_name' => str_repeat('a', 151),

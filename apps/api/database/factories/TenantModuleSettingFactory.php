@@ -18,7 +18,7 @@ class TenantModuleSettingFactory extends Factory
     {
         return [
             'tenant_id' => Tenant::factory(),
-            'module_key' => 'welders',
+            'module_key' => 'operational',
             'is_enabled' => true,
             'hidden_columns' => [],
         ];

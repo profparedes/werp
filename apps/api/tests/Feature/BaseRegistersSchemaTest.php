@@ -12,15 +12,15 @@ use App\Enums\EquipmentType;
 use App\Enums\InspectionType;
 use App\Enums\InspectorCertificationLevel;
 use App\Enums\InspectorStatus;
+use App\Enums\OperationalStatus;
 use App\Enums\ProjectStatus;
-use App\Enums\WelderStatus;
 use App\Models\Company;
 use App\Models\Consumable;
 use App\Models\Equipment;
 use App\Models\Inspector;
+use App\Models\Operational;
 use App\Models\Project;
 use App\Models\Tenant;
-use App\Models\Welder;
 use App\Services\TenantContext;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -68,12 +68,12 @@ class BaseRegistersSchemaTest extends TestCase
             'notes' => 'Urgente',
         ]);
 
-        $welder = Welder::create([
-            'name' => 'João Soldador',
-            'sinete' => 'JS01',
+        $operational = Operational::create([
+            'name' => 'João Operador',
+            'function' => 'Montador',
             'registration_code' => 'MAT-001',
-            'status' => WelderStatus::Active,
-            'notes' => 'Qualificado ASME IX',
+            'status' => OperationalStatus::Active,
+            'notes' => 'Apoio operacional',
         ]);
 
         $inspector = Inspector::create([
@@ -109,7 +109,7 @@ class BaseRegistersSchemaTest extends TestCase
             'notes' => 'Armazenar em estufa',
         ]);
 
-        foreach ([$company, $project, $welder, $inspector, $equipment, $consumable] as $model) {
+        foreach ([$company, $project, $operational, $inspector, $equipment, $consumable] as $model) {
             $this->assertTrue(Str::isUuid($model->id));
             $this->assertFalse($model->incrementing);
             $this->assertSame($tenant->id, $model->tenant_id);
@@ -118,7 +118,7 @@ class BaseRegistersSchemaTest extends TestCase
 
         $company->refresh();
         $project->refresh();
-        $welder->refresh();
+        $operational->refresh();
         $inspector->refresh();
         $equipment->refresh();
         $consumable->refresh();
@@ -128,7 +128,7 @@ class BaseRegistersSchemaTest extends TestCase
         $this->assertInstanceOf(Carbon::class, $project->start_date);
         $this->assertSame('2026-01-15', $project->start_date->toDateString());
         $this->assertSame('2026-03-20', $project->end_date->toDateString());
-        $this->assertSame(WelderStatus::Active, $welder->status);
+        $this->assertSame(OperationalStatus::Active, $operational->status);
         $this->assertSame(InspectorCertificationLevel::Level2, $inspector->certification_level);
         $this->assertSame(InspectionType::Us, $inspector->modality);
         $this->assertInstanceOf(Carbon::class, $inspector->expiration_date);
@@ -149,14 +149,14 @@ class BaseRegistersSchemaTest extends TestCase
         $this->assertTrue($company->projects()->first()?->is($project));
         $this->assertCount(1, $tenant->companies()->get());
         $this->assertCount(1, $tenant->projects()->get());
-        $this->assertCount(1, $tenant->welders()->get());
+        $this->assertCount(1, $tenant->operational()->get());
         $this->assertCount(1, $tenant->inspectors()->get());
         $this->assertCount(1, $tenant->equipments()->get());
         $this->assertCount(1, $tenant->consumables()->get());
 
         $this->assertDatabaseHas('companies', ['id' => $company->id, 'tenant_id' => $tenant->id]);
         $this->assertDatabaseHas('projects', ['id' => $project->id, 'tenant_id' => $tenant->id, 'company_id' => $company->id]);
-        $this->assertDatabaseHas('welders', ['id' => $welder->id, 'tenant_id' => $tenant->id]);
+        $this->assertDatabaseHas('operational', ['id' => $operational->id, 'tenant_id' => $tenant->id]);
         $this->assertDatabaseHas('inspectors', ['id' => $inspector->id, 'tenant_id' => $tenant->id]);
         $this->assertDatabaseHas('equipments', ['id' => $equipment->id, 'tenant_id' => $tenant->id]);
         $this->assertDatabaseHas('consumables', ['id' => $consumable->id, 'tenant_id' => $tenant->id]);
@@ -170,7 +170,7 @@ class BaseRegistersSchemaTest extends TestCase
 
         $company = Company::create(['name' => 'Empresa Padrão'])->refresh();
         $project = Project::create(['code' => 'OS-002', 'name' => 'Projeto Padrão'])->refresh();
-        $welder = Welder::create(['name' => 'Soldador Padrão', 'sinete' => 'SP01'])->refresh();
+        $operational = Operational::create(['name' => 'Operador Padrão', 'function' => 'Ajudante'])->refresh();
         $inspector = Inspector::create([
             'name' => 'Inspetor Padrão',
             'certification_level' => InspectorCertificationLevel::Level1,
@@ -191,8 +191,8 @@ class BaseRegistersSchemaTest extends TestCase
         $this->assertSame(ProjectStatus::Planned, $project->status);
         $this->assertNull($project->company_id);
         $this->assertNull($project->start_date);
-        $this->assertSame(WelderStatus::Active, $welder->status);
-        $this->assertNull($welder->registration_code);
+        $this->assertSame(OperationalStatus::Active, $operational->status);
+        $this->assertNull($operational->registration_code);
         $this->assertSame(InspectorStatus::Active, $inspector->status);
         $this->assertNull($inspector->modality);
         $this->assertSame(EquipmentStatus::Active, $equipment->status);
@@ -207,28 +207,28 @@ class BaseRegistersSchemaTest extends TestCase
         $tenantA = Tenant::factory()->create();
         $tenantB = Tenant::factory()->create();
 
-        $welderA = Welder::create(['tenant_id' => $tenantA->id, 'name' => 'A', 'sinete' => 'S1']);
-        $welderB = Welder::create(['tenant_id' => $tenantB->id, 'name' => 'B', 'sinete' => 'S1']);
+        $operationalA = Operational::create(['tenant_id' => $tenantA->id, 'name' => 'A', 'function' => 'Montador']);
+        $operationalB = Operational::create(['tenant_id' => $tenantB->id, 'name' => 'B', 'function' => 'Montador']);
 
         $context = app(TenantContext::class);
         $context->set($tenantA->id);
 
-        $this->assertSame(1, Welder::query()->count());
-        $this->assertTrue(Welder::query()->firstOrFail()->is($welderA));
-        $this->assertFalse(Welder::query()->whereKey($welderB->id)->exists());
+        $this->assertSame(1, Operational::query()->count());
+        $this->assertTrue(Operational::query()->firstOrFail()->is($operationalA));
+        $this->assertFalse(Operational::query()->whereKey($operationalB->id)->exists());
 
-        $welderA->delete();
+        $operationalA->delete();
 
-        $this->assertSoftDeleted('welders', ['id' => $welderA->id]);
-        $this->assertSame(0, Welder::query()->count());
-        $this->assertSame(1, Welder::withTrashed()->count());
-        $this->assertSame(0, $tenantA->welders()->count());
-        $this->assertSame(1, $tenantA->welders()->withTrashed()->count());
+        $this->assertSoftDeleted('operational', ['id' => $operationalA->id]);
+        $this->assertSame(0, Operational::query()->count());
+        $this->assertSame(1, Operational::withTrashed()->count());
+        $this->assertSame(0, $tenantA->operational()->count());
+        $this->assertSame(1, $tenantA->operational()->withTrashed()->count());
 
         $context->clear();
 
-        $this->assertSame(1, Welder::query()->count());
-        $this->assertSame(2, Welder::withTrashed()->count());
+        $this->assertSame(1, Operational::query()->count());
+        $this->assertSame(2, Operational::withTrashed()->count());
     }
 
     public function test_unique_constraints_are_scoped_by_tenant(): void
@@ -238,7 +238,6 @@ class BaseRegistersSchemaTest extends TestCase
 
         Company::create(['tenant_id' => $tenantA->id, 'name' => 'Empresa A']);
         Project::create(['tenant_id' => $tenantA->id, 'code' => 'OS-001', 'name' => 'Projeto A']);
-        Welder::create(['tenant_id' => $tenantA->id, 'name' => 'Soldador A', 'sinete' => 'SIN-1']);
         Equipment::create([
             'tenant_id' => $tenantA->id,
             'name' => 'Equipamento A',
@@ -247,7 +246,6 @@ class BaseRegistersSchemaTest extends TestCase
         ]);
 
         Project::create(['tenant_id' => $tenantB->id, 'code' => 'OS-001', 'name' => 'Projeto B']);
-        Welder::create(['tenant_id' => $tenantB->id, 'name' => 'Soldador B', 'sinete' => 'SIN-1']);
         Equipment::create([
             'tenant_id' => $tenantB->id,
             'name' => 'Equipamento B',
@@ -257,7 +255,6 @@ class BaseRegistersSchemaTest extends TestCase
 
         $duplicates = [
             fn () => Project::create(['tenant_id' => $tenantA->id, 'code' => 'OS-001', 'name' => 'Duplicado']),
-            fn () => Welder::create(['tenant_id' => $tenantA->id, 'name' => 'Duplicado', 'sinete' => 'SIN-1']),
             fn () => Equipment::create([
                 'tenant_id' => $tenantA->id,
                 'name' => 'Duplicado',
@@ -294,11 +291,11 @@ class BaseRegistersSchemaTest extends TestCase
                 'name' => 'Inválido',
                 'status' => 'invalid',
             ],
-            'welders' => [
+            'operational' => [
                 'id' => (string) Str::uuid(),
                 'tenant_id' => $tenant->id,
                 'name' => 'Inválido',
-                'sinete' => 'INV',
+                'function' => 'Montador',
                 'status' => 'invalid',
             ],
             'inspectors' => [
@@ -343,7 +340,7 @@ class BaseRegistersSchemaTest extends TestCase
             'code' => 'OS-003',
             'name' => 'Projeto',
         ]);
-        Welder::create(['tenant_id' => $tenant->id, 'name' => 'Soldador', 'sinete' => 'S1']);
+        Operational::create(['tenant_id' => $tenant->id, 'name' => 'Operador', 'function' => 'Montador']);
         Inspector::create([
             'tenant_id' => $tenant->id,
             'name' => 'Inspetor',
@@ -368,7 +365,7 @@ class BaseRegistersSchemaTest extends TestCase
 
         $tenant->delete();
 
-        foreach (['companies', 'projects', 'welders', 'inspectors', 'equipments', 'consumables'] as $table) {
+        foreach (['companies', 'projects', 'operational', 'inspectors', 'equipments', 'consumables'] as $table) {
             $this->assertDatabaseCount($table, 0);
         }
     }

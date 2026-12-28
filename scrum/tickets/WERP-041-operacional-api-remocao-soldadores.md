@@ -67,11 +67,11 @@ Substituir oficialmente o módulo **Soldadores** pelo módulo **Operacional** (p
 
 ## Critérios de aceite
 
-- [ ] Catálogo oficial tem 12 módulos com `operational` no lugar de `welders`, colunas/filtros/ordenação e pasta `Operacional` corretos; `rqs`/`joints` permanecem como em WERP-040.
-- [ ] `/api/operational` oferece CRUD completo com validações, auditoria, permissões e isolamento por tenant; `/api/welders` foi removido.
-- [ ] Migration de limpeza remove `welder_id` de RQS/Juntas e a tabela `welders`, migra settings/pastas/vínculos legados conforme decisões documentadas e mantém RLS/grants coerentes.
-- [ ] Dashboard, alertas, Data Book, seed demo, File Center e testes usam `operational` e identidade da RQS sem referências de runtime a `Welder`/`welders`.
-- [ ] `php artisan test` e `./vendor/bin/pint --test` passam; `CONTEXT.md` atualizado.
+- [x] Catálogo oficial tem 12 módulos com `operational` no lugar de `welders`, colunas/filtros/ordenação e pasta `Operacional` corretos; `rqs`/`joints` permanecem como em WERP-040.
+- [x] `/api/operational` oferece CRUD completo com validações, auditoria, permissões e isolamento por tenant; `/api/welders` foi removido.
+- [x] Migration de limpeza remove `welder_id` de RQS/Juntas e a tabela `welders`, migra settings/pastas/vínculos legados conforme decisões documentadas e mantém RLS/grants coerentes.
+- [x] Dashboard, alertas, Data Book, seed demo, File Center e testes usam `operational` e identidade da RQS sem referências de runtime a `Welder`/`welders`.
+- [x] `php artisan test` e `./vendor/bin/pint --test` passam; `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

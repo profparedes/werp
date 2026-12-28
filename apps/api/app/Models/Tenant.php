@@ -62,14 +62,6 @@ class Tenant extends Model
     }
 
     /**
-     * @return HasMany<Welder, $this>
-     */
-    public function welders(): HasMany
-    {
-        return $this->hasMany(Welder::class);
-    }
-
-    /**
      * @return HasMany<Operational, $this>
      */
     public function operational(): HasMany

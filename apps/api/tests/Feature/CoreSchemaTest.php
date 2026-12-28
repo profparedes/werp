@@ -82,9 +82,9 @@ class CoreSchemaTest extends TestCase
     {
         $tenant = Tenant::factory()->create();
 
-        $welders = TenantModuleSetting::create([
+        $operational = TenantModuleSetting::create([
             'tenant_id' => $tenant->id,
-            'module_key' => 'welders',
+            'module_key' => 'operational',
             'hidden_columns' => ['registration_code', 'notes'],
         ]);
 
@@ -93,27 +93,27 @@ class CoreSchemaTest extends TestCase
             'module_key' => 'companies',
         ]);
 
-        $welders->refresh();
+        $operational->refresh();
         $companies->refresh();
 
-        $this->assertTrue($welders->is_enabled);
-        $this->assertSame(['registration_code', 'notes'], $welders->hidden_columns);
+        $this->assertTrue($operational->is_enabled);
+        $this->assertSame(['registration_code', 'notes'], $operational->hidden_columns);
         $this->assertSame([], $companies->hidden_columns);
-        $this->assertNotNull($welders->updated_at);
-        $this->assertTrue($welders->tenant->is($tenant));
+        $this->assertNotNull($operational->updated_at);
+        $this->assertTrue($operational->tenant->is($tenant));
         $this->assertCount(2, $tenant->moduleSettings()->get());
 
-        $welders->hidden_columns = ['notes'];
-        $welders->save();
+        $operational->hidden_columns = ['notes'];
+        $operational->save();
 
-        $this->assertSame(['notes'], $welders->fresh()->hidden_columns);
+        $this->assertSame(['notes'], $operational->fresh()->hidden_columns);
         $this->assertSame([], $companies->fresh()->hidden_columns);
 
-        $welders->delete();
+        $operational->delete();
 
         $this->assertDatabaseMissing('tenant_module_settings', [
             'tenant_id' => $tenant->id,
-            'module_key' => 'welders',
+            'module_key' => 'operational',
         ]);
         $this->assertDatabaseHas('tenant_module_settings', [
             'tenant_id' => $tenant->id,
@@ -129,7 +129,7 @@ class CoreSchemaTest extends TestCase
         $log = AuditLog::create([
             'tenant_id' => $tenant->id,
             'user_id' => $user->id,
-            'entity_type' => 'welder',
+            'entity_type' => 'operational',
             'entity_id' => (string) Str::uuid(),
             'action' => AuditAction::Update,
             'diff' => ['before' => ['name' => 'Old'], 'after' => ['name' => 'New']],
@@ -157,7 +157,7 @@ class CoreSchemaTest extends TestCase
         AuditLog::create([
             'tenant_id' => $tenant->id,
             'user_id' => $user->id,
-            'entity_type' => 'welder',
+            'entity_type' => 'operational',
             'action' => AuditAction::Job,
         ]);
 

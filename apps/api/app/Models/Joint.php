@@ -15,7 +15,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'tenant_id',
     'project_id',
     'code',
-    'welder_id',
     'rqs_id',
     'eps_id',
     'joint_type',
@@ -40,27 +39,11 @@ class Joint extends DomainModel
     }
 
     /**
-     * @return BelongsTo<Welder, $this>
-     */
-    public function welder(): BelongsTo
-    {
-        return $this->belongsTo(Welder::class);
-    }
-
-    /**
      * @return BelongsTo<Rqs, $this>
      */
     public function rqs(): BelongsTo
     {
         return $this->belongsTo(Rqs::class);
-    }
-
-    /**
-     * @return list<string>
-     */
-    public function auditExcludedAttributes(): array
-    {
-        return ['welder_id'];
     }
 
     /**

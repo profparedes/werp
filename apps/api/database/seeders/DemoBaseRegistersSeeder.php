@@ -12,15 +12,15 @@ use App\Enums\EquipmentType;
 use App\Enums\InspectionType;
 use App\Enums\InspectorCertificationLevel;
 use App\Enums\InspectorStatus;
+use App\Enums\OperationalStatus;
 use App\Enums\ProjectStatus;
-use App\Enums\WelderStatus;
 use App\Models\Company;
 use App\Models\Consumable;
 use App\Models\Equipment;
 use App\Models\Inspector;
+use App\Models\Operational;
 use App\Models\Project;
 use App\Models\Tenant;
-use App\Models\Welder;
 use App\Services\TenantContext;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Seeder;
@@ -28,7 +28,7 @@ use Illuminate\Support\Carbon;
 use RuntimeException;
 
 /**
- * Demo company base records (companies, projects, welders, inspectors,
+ * Demo company base records (companies, projects, operational, inspectors,
  * equipment, and consumables), idempotent by natural keys within the demo tenant.
  */
 class DemoBaseRegistersSeeder extends Seeder
@@ -45,7 +45,7 @@ class DemoBaseRegistersSeeder extends Seeder
             $this->seedCompanies();
             $companies = Company::query()->get()->keyBy('name');
             $this->seedProjects($today, $companies);
-            $this->seedWelders();
+            $this->seedOperational();
             $this->seedInspectors($today);
             $this->seedEquipments($today);
             $this->seedConsumables($today);
@@ -189,54 +189,54 @@ class DemoBaseRegistersSeeder extends Seeder
         }
     }
 
-    private function seedWelders(): void
+    private function seedOperational(): void
     {
         $rows = [
             [
-                'sinete' => 'CES-01',
                 'name' => 'Carlos Eduardo Silva',
+                'function' => 'Esmerilhador',
                 'registration_code' => 'MAT-1042',
-                'status' => WelderStatus::Active,
-                'notes' => 'Especialista TIG em aço inox e ligas de níquel.',
+                'status' => OperationalStatus::Active,
+                'notes' => 'Apoio de esmerilhamento e acabamento em soldas de tubulação.',
             ],
             [
-                'sinete' => 'JAF-02',
                 'name' => 'José Antônio Ferreira',
+                'function' => 'Montador',
                 'registration_code' => 'MAT-1087',
-                'status' => WelderStatus::Active,
-                'notes' => 'Soldador MIG/MAG qualificado para posições 1G a 4G.',
+                'status' => OperationalStatus::Active,
+                'notes' => 'Montagem e alinhamento de tubulações e suportes.',
             ],
             [
-                'sinete' => 'RNC-03',
                 'name' => 'Rafaela Nunes Costa',
+                'function' => 'Caldeireira',
                 'registration_code' => 'MAT-1123',
-                'status' => WelderStatus::Active,
-                'notes' => 'Qualificada para eletrodo revestido em tubulações.',
+                'status' => OperationalStatus::Active,
+                'notes' => 'Caldeiraria leve e preparação de peças para soldagem.',
             ],
             [
-                'sinete' => 'MPO-04',
                 'name' => 'Marcos Paulo Oliveira',
+                'function' => 'Ajudante de Produção',
                 'registration_code' => 'MAT-0998',
-                'status' => WelderStatus::Suspended,
-                'notes' => 'Qualificação suspensa aguardando reciclagem.',
+                'status' => OperationalStatus::Suspended,
+                'notes' => 'Afastado temporariamente aguardando treinamento de segurança.',
             ],
             [
-                'sinete' => 'LBR-05',
                 'name' => 'Luciana Batista Rocha',
+                'function' => 'Operador de Máquina',
                 'registration_code' => 'MAT-1155',
-                'status' => WelderStatus::Inactive,
+                'status' => OperationalStatus::Inactive,
                 'notes' => 'Desligada em novembro/2026.',
             ],
         ];
 
         foreach ($rows as $row) {
-            Welder::query()->updateOrCreate(
+            Operational::query()->updateOrCreate(
                 [
                     'tenant_id' => DemoTenantSeeder::TENANT_ID,
-                    'sinete' => $row['sinete'],
+                    'name' => $row['name'],
                 ],
                 [
-                    'name' => $row['name'],
+                    'function' => $row['function'],
                     'registration_code' => $row['registration_code'],
                     'status' => $row['status'],
                     'notes' => $row['notes'],

@@ -15,7 +15,6 @@ use App\Models\Project;
 use App\Models\Rqps;
 use App\Models\Rqs;
 use App\Models\Tenant;
-use App\Models\Welder;
 use App\Services\TenantContext;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -41,18 +40,14 @@ class TechnicalDocumentsSchemaTest extends TestCase
         $context = app(TenantContext::class);
         $context->set($tenant->id);
 
-        $welder = Welder::create([
-            'name' => 'João Soldador',
-            'sinete' => 'JS01',
-        ]);
-
         $project = Project::create([
             'code' => 'OS-100/2026',
             'name' => 'Montagem da linha 2',
         ]);
 
         $rqs = Rqs::create([
-            'welder_id' => $welder->id,
+            'welder_name' => 'João Soldador',
+            'sinete' => 'JS01',
             'code' => 'RQS-001/2026',
             'process' => WeldingProcess::Tig,
             'standard' => WeldingStandard::AsmeIx,
@@ -130,9 +125,8 @@ class TechnicalDocumentsSchemaTest extends TestCase
 
         $this->assertSame(DocumentStatus::Active, $ieis->status);
 
-        $this->assertTrue($rqs->welder->is($welder));
-        $this->assertCount(1, $welder->rqs()->get());
-        $this->assertTrue($welder->rqs()->first()?->is($rqs));
+        $this->assertSame('João Soldador', $rqs->welder_name);
+        $this->assertSame('JS01', $rqs->sinete);
 
         $this->assertTrue($eps->rqps->is($rqps));
         $this->assertCount(1, $rqps->eps()->get());
@@ -148,7 +142,12 @@ class TechnicalDocumentsSchemaTest extends TestCase
         $this->assertCount(1, $tenant->eps()->get());
         $this->assertCount(1, $tenant->ieis()->get());
 
-        $this->assertDatabaseHas('rqs', ['id' => $rqs->id, 'tenant_id' => $tenant->id, 'welder_id' => $welder->id]);
+        $this->assertDatabaseHas('rqs', [
+            'id' => $rqs->id,
+            'tenant_id' => $tenant->id,
+            'welder_name' => 'João Soldador',
+            'sinete' => 'JS01',
+        ]);
         $this->assertDatabaseHas('rqps', ['id' => $rqps->id, 'tenant_id' => $tenant->id]);
         $this->assertDatabaseHas('eps', ['id' => $eps->id, 'tenant_id' => $tenant->id, 'rqps_id' => $rqps->id]);
         $this->assertDatabaseHas('ieis', [
@@ -168,7 +167,8 @@ class TechnicalDocumentsSchemaTest extends TestCase
         $chain = $this->createDocumentChain($tenant, 'DEF');
 
         $rqs = Rqs::create([
-            'welder_id' => $chain['welder']->id,
+            'welder_name' => 'Soldador Mínimo',
+            'sinete' => 'MIN-01',
             'code' => 'RQS-MIN',
             'process' => WeldingProcess::Er,
             'issue_date' => '2026-03-01',
@@ -269,7 +269,8 @@ class TechnicalDocumentsSchemaTest extends TestCase
         $duplicates = [
             fn () => Rqs::create([
                 'tenant_id' => $tenantA->id,
-                'welder_id' => $chainA['welder']->id,
+                'welder_name' => 'Soldador A',
+                'sinete' => 'SIN-A',
                 'code' => 'RQS-A',
                 'process' => WeldingProcess::Tig,
                 'issue_date' => '2026-01-01',
@@ -317,7 +318,6 @@ class TechnicalDocumentsSchemaTest extends TestCase
             'rqs' => [
                 'id' => (string) Str::uuid(),
                 'tenant_id' => $tenant->id,
-                'welder_id' => $chain['welder']->id,
                 'code' => 'RQS-INV-1',
                 'process' => 'laser',
                 'issue_date' => '2026-01-01',
@@ -326,7 +326,6 @@ class TechnicalDocumentsSchemaTest extends TestCase
             'rqs_position' => [
                 'id' => (string) Str::uuid(),
                 'tenant_id' => $tenant->id,
-                'welder_id' => $chain['welder']->id,
                 'code' => 'RQS-INV-2',
                 'process' => 'tig',
                 'position' => '7g',
@@ -378,7 +377,6 @@ class TechnicalDocumentsSchemaTest extends TestCase
         $tenant = Tenant::factory()->create();
         $chain = $this->createDocumentChain($tenant, 'FK');
 
-        $this->assertDeletionBlocked(fn () => $chain['welder']->forceDelete());
         $this->assertDeletionBlocked(fn () => $chain['rqps']->forceDelete());
         $this->assertDeletionBlocked(fn () => $chain['eps']->forceDelete());
         $this->assertDeletionBlocked(fn () => $chain['project']->forceDelete());
@@ -403,16 +401,10 @@ class TechnicalDocumentsSchemaTest extends TestCase
     }
 
     /**
-     * @return array{welder: Welder, project: Project, rqs: Rqs, rqps: Rqps, eps: Eps, ieis: Ieis}
+     * @return array{project: Project, rqs: Rqs, rqps: Rqps, eps: Eps, ieis: Ieis}
      */
     private function createDocumentChain(Tenant $tenant, string $suffix): array
     {
-        $welder = Welder::create([
-            'tenant_id' => $tenant->id,
-            'name' => "Soldador {$suffix}",
-            'sinete' => "SIN-{$suffix}",
-        ]);
-
         $project = Project::create([
             'tenant_id' => $tenant->id,
             'code' => "OS-{$suffix}",
@@ -421,7 +413,8 @@ class TechnicalDocumentsSchemaTest extends TestCase
 
         $rqs = Rqs::create([
             'tenant_id' => $tenant->id,
-            'welder_id' => $welder->id,
+            'welder_name' => "Soldador {$suffix}",
+            'sinete' => "SIN-{$suffix}",
             'code' => "RQS-{$suffix}",
             'process' => WeldingProcess::Tig,
             'issue_date' => '2026-01-01',
@@ -452,7 +445,7 @@ class TechnicalDocumentsSchemaTest extends TestCase
             'revision' => 'Rev. 0',
         ]);
 
-        return compact('welder', 'project', 'rqs', 'rqps', 'eps', 'ieis');
+        return compact('project', 'rqs', 'rqps', 'eps', 'ieis');
     }
 
     private function assertDeletionBlocked(callable $delete): void

@@ -34,8 +34,7 @@ abstract class DomainModel extends Model
     }
 
     /**
-     * Transitional legacy columns remain hidden from audit snapshots until
-     * they are removed (WERP-041), keeping audits aligned with the API.
+     * Additional columns hidden from audit snapshots.
      *
      * @return list<string>
      */

@@ -12,10 +12,10 @@ use App\Models\Ieis;
 use App\Models\Inspection;
 use App\Models\Inspector;
 use App\Models\Joint;
+use App\Models\Operational;
 use App\Models\Project;
 use App\Models\Rqps;
 use App\Models\Rqs;
-use App\Models\Welder;
 use App\Support\Catalog\ModuleCatalog;
 use Illuminate\Database\Eloquent\Model;
 
@@ -35,7 +35,7 @@ final class FileLinkEntityResolver
     private const MODULE_MODELS = [
         'companies' => Company::class,
         'projects' => Project::class,
-        'welders' => Welder::class,
+        'operational' => Operational::class,
         'rqs' => Rqs::class,
         'inspectors' => Inspector::class,
         'equipments' => Equipment::class,
@@ -114,7 +114,7 @@ final class FileLinkEntityResolver
         return match ($entityType) {
             'companies' => (string) $entity->getAttribute('name'),
             'projects' => $this->joinCodeAndName($entity, 'name'),
-            'welders' => (string) $entity->getAttribute('name'),
+            'operational' => (string) $entity->getAttribute('name'),
             'rqs' => (string) $entity->getAttribute('code'),
             'inspectors' => (string) $entity->getAttribute('name'),
             'equipments' => (string) $entity->getAttribute('name'),

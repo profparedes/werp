@@ -90,7 +90,7 @@ final class SeedDemo extends Command
                 'consumables',
                 'equipments',
                 'inspectors',
-                'welders',
+                'operational',
                 'projects',
                 'companies',
                 'tenant_module_settings',

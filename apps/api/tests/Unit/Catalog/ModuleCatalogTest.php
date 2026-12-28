@@ -26,7 +26,7 @@ class ModuleCatalogTest extends TestCase
             [
                 'companies',
                 'projects',
-                'welders',
+                'operational',
                 'rqs',
                 'inspectors',
                 'equipments',
@@ -94,7 +94,7 @@ class ModuleCatalogTest extends TestCase
 
         $this->assertSame('Empresa', $catalog->get('companies')->singularLabel);
         $this->assertSame('Projeto', $catalog->get('projects')->singularLabel);
-        $this->assertSame('Soldador', $catalog->get('welders')->singularLabel);
+        $this->assertSame('Operacional', $catalog->get('operational')->singularLabel);
         $this->assertSame('RQS', $catalog->get('rqs')->singularLabel);
         $this->assertSame('Junta', $catalog->get('joints')->singularLabel);
         $this->assertSame('Inspeção', $catalog->get('inspections')->singularLabel);
@@ -176,44 +176,54 @@ class ModuleCatalogTest extends TestCase
         $catalog = new ModuleCatalog;
 
         $this->assertSame(
-            ['name', 'sinete', 'registration_code', 'status', 'notes'],
-            $catalog->columnKeys('welders'),
+            ['name', 'function', 'registration_code', 'status', 'notes'],
+            $catalog->columnKeys('operational'),
         );
         $this->assertSame(
             ['registration_code', 'status', 'notes'],
-            $catalog->hideableColumnKeys('welders'),
+            $catalog->hideableColumnKeys('operational'),
         );
         $this->assertSame(
-            ['name', 'sinete'],
-            array_values(array_diff($catalog->columnKeys('welders'), $catalog->hideableColumnKeys('welders'))),
+            ['name', 'function'],
+            array_values(array_diff($catalog->columnKeys('operational'), $catalog->hideableColumnKeys('operational'))),
         );
     }
 
-    public function test_welder_and_rqs_have_expected_required_columns(): void
+    public function test_operational_and_rqs_have_expected_required_columns(): void
     {
         $catalog = new ModuleCatalog;
 
-        $welder = $catalog->get('welders');
-        $this->assertTrue($welder->column('name')?->required);
-        $this->assertTrue($welder->column('sinete')?->required);
+        $operational = $catalog->get('operational');
+        $this->assertTrue($operational->column('name')?->required);
+        $this->assertTrue($operational->column('function')?->required);
+        $this->assertFalse($operational->column('registration_code')?->required);
+        $this->assertFalse($operational->column('status')?->required);
+        $this->assertTrue($operational->column('notes')?->defaultHidden);
+        $this->assertSame(
+            ['name', 'function', 'registration_code', 'status', 'created_at', 'updated_at'],
+            $operational->sortableColumns,
+        );
+        $this->assertSame(['status'], $operational->filterableColumns);
 
         $rqs = $catalog->get('rqs');
         foreach (['welder_name', 'sinete', 'code', 'process', 'standard', 'issue_date', 'expiration_date'] as $key) {
             $this->assertTrue($rqs->column($key)?->required, sprintf('rqs.%s deve ser obrigatória.', $key));
         }
-        $this->assertNull($rqs->column('welder_id'));
+        $this->assertSame(
+            ['welder_name', 'sinete', 'code', 'process', 'standard', 'position', 'thickness_range', 'diameter_range', 'issue_date', 'expiration_date', 'status', 'notes'],
+            $rqs->columnKeys(),
+        );
         $this->assertSame(['welder_name', 'sinete'], array_slice($rqs->sortableColumns, 0, 2));
-        $this->assertNotContains('welder_id', $rqs->sortableColumns);
-        $this->assertNotContains('welder_id', $rqs->filterableColumns);
 
         $joints = $catalog->get('joints');
         $this->assertTrue($joints->column('rqs_id')?->required);
         $this->assertSame(ModuleKey::Rqs, $joints->column('rqs_id')?->referenceModule);
-        $this->assertNull($joints->column('welder_id'));
+        $this->assertSame(
+            ['project_id', 'code', 'rqs_id', 'eps_id', 'joint_type', 'position', 'consumable_id', 'equipment_id', 'weld_date', 'inspection_date', 'status', 'notes'],
+            $joints->columnKeys(),
+        );
         $this->assertContains('rqs_id', $joints->sortableColumns);
         $this->assertContains('rqs_id', $joints->filterableColumns);
-        $this->assertNotContains('welder_id', $joints->sortableColumns);
-        $this->assertNotContains('welder_id', $joints->filterableColumns);
     }
 
     public function test_files_folder_matches_expected_root_folder_per_module(): void
@@ -223,7 +233,7 @@ class ModuleCatalogTest extends TestCase
         $this->assertSame([
             'companies' => 'Empresas',
             'projects' => 'Projetos',
-            'welders' => 'Soldadores',
+            'operational' => 'Operacional',
             'rqs' => 'RQS',
             'inspectors' => 'Inspetores',
             'equipments' => 'Equipamentos',
