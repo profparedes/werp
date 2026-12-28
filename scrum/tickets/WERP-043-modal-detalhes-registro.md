@@ -9,14 +9,14 @@
 
 - Leia a **versão mais recente de `CONTEXT.md`** antes de iniciar este ticket, além deste arquivo e de `architecture.md` (seções 4 a 7).
 - Implemente apenas o modal de detalhes e a troca das células de referência da tabela de módulos; Dashboard, Central de Arquivos e Timeline ficam para os próximos tickets.
-- Mantenha o contrato de deep link `/modulos/<moduleKey>?record=<id>` existente (edição para perfis de escrita; filtro/destaque para leitura) — ele continua sendo o destino da ação “Ir para a tabela X”.
+- Mantenha o contrato de deep link `/modulos/<moduleKey>?record=<id>` existente; a ação “Ir para a tabela X” do modal deve abrir apenas a página da tabela (`/modulos/<moduleKey>`), sem abrir o formulário de edição.
 - Preserve o padrão visual/acessibilidade (Shadcn `Dialog`, Radix), textos pt-BR e o comportamento de módulos desativados.
 - Ao finalizar, **atualize `CONTEXT.md`** com o componente, props, formatatação de campos, fluxo de abertura/fechamento, decisão sobre módulos desativados e como testar.
 - Execute `npm run build`, `npm run lint` e Prettier nos arquivos alterados e registre o resultado.
 
 ## Objetivo
 
-Permitir que o usuário clique em um registro relacionado em uma tabela e veja **todos os seus campos** em um modal, sem perder o contexto da tabela atual, com uma ação explícita **“Ir para a tabela X”** quando quiser abrir o registro no módulo de origem.
+Permitir que o usuário clique em um registro relacionado em uma tabela e veja **todos os seus campos** em um modal, sem perder o contexto da tabela atual, com uma ação explícita **“Ir para a tabela X”** quando quiser abrir a tabela do módulo de origem.
 
 ## Escopo
 
@@ -69,11 +69,11 @@ Permitir que o usuário clique em um registro relacionado em uma tabela e veja *
 
 ## Critérios de aceite
 
-- [ ] Clicar em uma referência (ex.: RQS/Soldador na tabela de Juntas, Operacional em outra tabela) abre o `RecordDetailsModal` com todos os campos do catálogo formatados, sem navegar para fora da tabela atual.
-- [ ] O modal cobre loading, erro com retry, 404, módulo inexistente/desativado, fechamento por X/Esc/backdrop e retorno de foco; não mostra dados antigos ao trocar de registro.
-- [ ] A ação “Ir para a tabela X” fecha o modal e navega para `/modulos/<moduleKey>?record=<id>`, preservando edição para perfis de escrita e filtro/destaque para leitura; fica indisponível para módulo desativado.
-- [ ] Células de referência usam botão/modal em vez de `<Link>` direto; módulos desativados continuam sem acionador; deep link existente permanece intacto.
-- [ ] `npm run build`, `npm run lint` e Prettier passam; `CONTEXT.md` atualizado.
+- [x] Clicar em uma referência (ex.: RQS/Soldador na tabela de Juntas, Operacional em outra tabela) abre o `RecordDetailsModal` com todos os campos do catálogo formatados, sem navegar para fora da tabela atual.
+- [x] O modal cobre loading, erro com retry, 404, módulo inexistente/desativado, fechamento por X/Esc/backdrop e retorno de foco; não mostra dados antigos ao trocar de registro.
+- [x] A ação “Ir para a tabela X” fecha o modal e navega para `/modulos/<moduleKey>`, abrindo somente a página da tabela sem o formulário de edição; fica indisponível para módulo desativado.
+- [x] Células de referência usam botão/modal em vez de `<Link>` direto; módulos desativados continuam sem acionador; deep link existente permanece intacto.
+- [x] `npm run build`, `npm run lint` e Prettier passam; `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import type { ModuleColumnDefinition, ModuleDefinition, ModuleKey } from "@werp/shared-types";
-import { Link } from "react-router";
 
 import type { ModuleRecord } from "@/lib/module-endpoints";
 import { formatModuleDate } from "@/lib/module-format";
@@ -17,16 +16,19 @@ function optionLabel(column: ModuleColumnDefinition, value: string): string {
 export interface ModuleColumnRenderOptions {
   /** Resolves a reference's friendly label (e.g. RQS welder name + stamp, operational name + function). */
   getReferenceLabel?: (moduleKey: ModuleKey, id: string) => string | undefined;
-  /** Allows disabling links to modules disabled in the tenant. */
+  /** Allows disabling reference triggers for modules disabled in the tenant. */
   canNavigateToReference?: (moduleKey: ModuleKey) => boolean;
+  /** Opens the related record details modal without leaving the current table. */
+  onOpenReference?: (moduleKey: ModuleKey, id: string) => void;
 }
 
 /**
  * Renders a cell value according to its catalog type.
  *
- * References use the resolved friendly label (linking to the related record via
- * `/modulos/<module>?record=<id>`) and fall back to the short UUID until loaded;
- * dates are formatted for pt-BR and selects use the option label.
+ * References use the resolved friendly label and open the record details modal
+ * (falling back to the short UUID until the label loads); disabled modules keep
+ * plain text without a trigger. Dates are formatted for pt-BR and selects use
+ * the option label.
  */
 export function renderModuleCell(
   column: ModuleColumnDefinition,
@@ -66,17 +68,18 @@ export function renderModuleCell(
       </span>
     );
 
-    if (referenceModule && canNavigate) {
+    const onOpenReference = options?.onOpenReference;
+
+    if (referenceModule && canNavigate && onOpenReference) {
       return (
-        <Link
-          to={`/modulos/${referenceModule}?record=${encodeURIComponent(text)}`}
-          className="text-primary underline-offset-4 outline-none hover:underline focus-visible:underline"
-          title={
-            label ? `${label} — abrir ${referenceModule}` : `Abrir registro relacionado (${text})`
-          }
+        <button
+          type="button"
+          className="cursor-pointer rounded-sm text-left text-primary underline-offset-4 outline-none hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2"
+          title={`Abrir detalhes de ${label ?? display}`}
+          onClick={() => onOpenReference(referenceModule, text)}
         >
           {content}
-        </Link>
+        </button>
       );
     }
 

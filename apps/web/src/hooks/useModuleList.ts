@@ -40,16 +40,21 @@ export function useModuleList(
  * directly in the edit form (or filter the listing for read-only roles).
  */
 export function useModuleRecord(
-  module: Pick<ModuleDefinition, "key" | "api_endpoint">,
+  module: Pick<ModuleDefinition, "key" | "api_endpoint"> | null | undefined,
   id: string | null | undefined,
 ) {
   const normalizedId = id?.trim() ?? "";
 
   return useQuery({
-    queryKey: queryKeys.modules.detail(module.key, normalizedId),
-    queryFn: async (): Promise<ModuleItemResponse> =>
-      api.get<ModuleItemResponse>(moduleRecordPath(module, normalizedId)),
-    enabled: normalizedId.length > 0,
+    queryKey: queryKeys.modules.detail(module?.key ?? "", normalizedId),
+    queryFn: async (): Promise<ModuleItemResponse> => {
+      if (!module) {
+        throw new Error("Módulo não encontrado.");
+      }
+
+      return api.get<ModuleItemResponse>(moduleRecordPath(module, normalizedId));
+    },
+    enabled: Boolean(module) && normalizedId.length > 0,
     staleTime: 60_000,
   });
 }

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PaginationState, SortingState, VisibilityState } from "@tanstack/react-table";
-import type { ModuleDefinition } from "@werp/shared-types";
+import type { ModuleDefinition, ModuleKey } from "@werp/shared-types";
 import { CheckCircle2, CircleAlert, Loader2, Pencil, Trash2, X } from "lucide-react";
 import { useSearchParams } from "react-router";
 
@@ -16,6 +16,7 @@ import { DataBookExportButton } from "@/components/modules/DataBookExportButton"
 import { DeleteModuleRecordDialog } from "@/components/modules/DeleteModuleRecordDialog";
 import { ModuleFilters } from "@/components/modules/ModuleFilters";
 import { buildModuleColumns } from "@/components/modules/module-columns";
+import { RecordDetailsModal } from "@/components/modules/RecordDetailsModal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
@@ -106,6 +107,10 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
 
   const [formState, setFormState] = useState<FormState | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ModuleRecord | null>(null);
+  const [detailsTarget, setDetailsTarget] = useState<{
+    moduleKey: ModuleKey;
+    recordId: string;
+  } | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [highlightedRecordId, setHighlightedRecordId] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -146,13 +151,22 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
     [settingsModules],
   );
 
+  const canNavigateToReference = useCallback(
+    (moduleKey: ModuleKey) => enabledModules.has(moduleKey),
+    [enabledModules],
+  );
+  const handleOpenReference = useCallback((moduleKey: ModuleKey, id: string) => {
+    setDetailsTarget({ moduleKey, recordId: id });
+  }, []);
+
   const columns = useMemo(
     () =>
       buildModuleColumns(module, {
         getReferenceLabel,
-        canNavigateToReference: (moduleKey) => enabledModules.has(moduleKey),
+        canNavigateToReference,
+        onOpenReference: handleOpenReference,
       }),
-    [module, getReferenceLabel, enabledModules],
+    [module, getReferenceLabel, canNavigateToReference, handleOpenReference],
   );
   const total = list.data?.meta.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / pagination.pageSize));
@@ -295,6 +309,12 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
 
     setDeleteTarget(null);
     remove.reset();
+  }
+
+  function handleDetailsOpenChange(open: boolean) {
+    if (open) return;
+
+    setDetailsTarget(null);
   }
 
   async function handleFormSubmit(payload: ModuleFormPayload): Promise<ModuleRecord | void> {
@@ -583,6 +603,13 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
         isPending={remove.isPending}
         error={remove.error}
         onConfirm={() => void handleDeleteConfirm()}
+      />
+
+      <RecordDetailsModal
+        open={detailsTarget !== null}
+        onOpenChange={handleDetailsOpenChange}
+        moduleKey={detailsTarget?.moduleKey ?? null}
+        recordId={detailsTarget?.recordId ?? null}
       />
     </div>
   );
