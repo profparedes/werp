@@ -9,7 +9,9 @@ import type { ModuleRecord } from "@/lib/module-endpoints";
 export const MODULE_FOREIGN_KEYS: Record<ModuleKey, string> = {
   companies: "company_id",
   projects: "project_id",
-  welders: "welder_id",
+  // Operational records are not referenced by other modules today; `id` is
+  // the canonical key kept here so the module map stays complete.
+  operational: "id",
   rqs: "rqs_id",
   inspectors: "inspector_id",
   equipments: "equipment_id",
@@ -50,7 +52,8 @@ function joinParts(parts: Array<string | null | undefined>, separator: string): 
 /**
  * Friendly label for a record based on the referenced module.
  *
- * Examples: Welder → `Name (SINETE)`; Project → `CODE — Name`;
+ * Examples: Operational → `Name (Função) · matrícula CODE`;
+ * RQS → `Welder name (SINETE) — CODE`; Project → `CODE — Name`;
  * EPS → `CODE rev. REVISION`; Joint → `PROJECT · CODE`.
  */
 export function formatReferenceLabel(
@@ -69,13 +72,23 @@ export function formatReferenceLabel(
         textValue(record, "code") ||
         id
       );
-    case "welders": {
+    case "operational": {
       const name = textValue(record, "name");
-      const sinete = textValue(record, "sinete");
-      return joinParts([name, sinete ? `(${sinete})` : ""], " ") || name || sinete || id;
+      const role = textValue(record, "function");
+      const registration = textValue(record, "registration_code");
+      const identity = name ? joinParts([name, role ? `(${role})` : ""], " ") : role;
+      const label = joinParts([identity, registration ? `matrícula ${registration}` : ""], " · ");
+      return label || id;
     }
-    case "rqs":
-      return textValue(record, "code") || id;
+    case "rqs": {
+      const welderName = textValue(record, "welder_name");
+      const sinete = textValue(record, "sinete");
+      const code = textValue(record, "code");
+      const identity = welderName
+        ? joinParts([welderName, sinete ? `(${sinete})` : ""], " ")
+        : sinete;
+      return joinParts([identity, code], " — ") || code || welderName || sinete || id;
+    }
     case "inspectors": {
       const name = textValue(record, "name");
       const registration = textValue(record, "registration_code");
@@ -221,10 +234,17 @@ export function collectDependencyIds(
  */
 export function referenceSearchTerm(moduleKey: ModuleKey, record: ModuleRecord): string {
   switch (moduleKey) {
-    case "welders":
-      return textValue(record, "sinete") || textValue(record, "name");
-    case "projects":
+    case "operational":
+      return (
+        textValue(record, "name") ||
+        textValue(record, "registration_code") ||
+        textValue(record, "function")
+      );
     case "rqs":
+      return (
+        textValue(record, "code") || textValue(record, "welder_name") || textValue(record, "sinete")
+      );
+    case "projects":
     case "rqps":
     case "eps":
     case "ieis":

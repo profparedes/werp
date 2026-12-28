@@ -15,7 +15,7 @@ function optionLabel(column: ModuleColumnDefinition, value: string): string {
 }
 
 export interface ModuleColumnRenderOptions {
-  /** Resolves a reference's friendly label (e.g. welder name + stamp). */
+  /** Resolves a reference's friendly label (e.g. RQS welder name + stamp, operational name + function). */
   getReferenceLabel?: (moduleKey: ModuleKey, id: string) => string | undefined;
   /** Allows disabling links to modules disabled in the tenant. */
   canNavigateToReference?: (moduleKey: ModuleKey) => boolean;

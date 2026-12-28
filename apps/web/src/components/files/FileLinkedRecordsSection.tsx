@@ -209,7 +209,7 @@ export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSe
           <p className="text-sm font-medium">Nenhum registro vinculado</p>
           <p className="max-w-xs text-xs text-muted-foreground">
             {canWrite
-              ? "Use “Vincular registro” para anexar este arquivo a uma empresa, projeto, soldador ou outro registro dos módulos."
+              ? "Use “Vincular registro” para anexar este arquivo a uma empresa, projeto, registro operacional ou outro registro dos módulos."
               : "Este arquivo ainda não está vinculado a nenhum registro dos módulos."}
           </p>
         </div>

@@ -9,7 +9,7 @@
 export const MODULE_KEYS = [
   "companies",
   "projects",
-  "welders",
+  "operational",
   "rqs",
   "inspectors",
   "equipments",
@@ -62,13 +62,13 @@ export interface ModuleColumnDefinition {
 export interface ModuleDefinition {
   key: ModuleKey;
   label: string;
-  /** Singular label used in contextual actions (e.g., `+ Welder`). */
+  /** Singular label used in contextual actions (e.g., `+ Operacional`). */
   singular_label: string;
   description: string;
   icon: string;
   /** Module REST segment in the Laravel API (e.g., `companies` → `/api/companies`). */
   api_endpoint: string;
-  /** Root folder name owned by this module in the File Center (e.g., `Soldadores`). */
+  /** Root folder name owned by this module in the File Center (e.g., `Operacional`). */
   files_folder: string;
   /** Columns accepted in `?sort=` (API allowlist; may include timestamps). */
   sortable_columns: string[];

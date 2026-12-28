@@ -52,11 +52,11 @@ Atualizar o contrato TypeScript e o front-end para refletir que **Operacional** 
 
 ## Critérios de aceite
 
-- [ ] `MODULE_KEYS` e o front-end não referenciam mais `welders`; `operational` está alinhado ao catálogo/backend.
-- [ ] Rótulos de referência de `operational` e `rqs` são amigáveis; Juntas exibem o soldador da RQS e selects de RQS funcionam em criação/edição.
-- [ ] RQS cria/edita com `welder_name`/`sinete`; Operacional opera com suas novas colunas e pasta `Operacional`.
-- [ ] Nenhum fluxo (tabela, seleção de referência, deep link, arquivos) chama `/api/welders` ou aponta para o módulo removido; textos coerentes em pt-BR.
-- [ ] `npm run build`, `npm run lint`, Prettier e teste unitário aplicável passam; `CONTEXT.md` atualizado.
+- [x] `MODULE_KEYS` e o front-end não referenciam mais `welders`; `operational` está alinhado ao catálogo/backend.
+- [x] Rótulos de referência de `operational` e `rqs` são amigáveis; Juntas exibem o soldador da RQS e selects de RQS funcionam em criação/edição.
+- [x] RQS cria/edita com `welder_name`/`sinete`; Operacional opera com suas novas colunas e pasta `Operacional`.
+- [x] Nenhum fluxo (tabela, seleção de referência, deep link, arquivos) chama `/api/welders` ou aponta para o módulo removido; textos coerentes em pt-BR.
+- [x] `npm run build`, `npm run lint`, Prettier e teste unitário aplicável passam; `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 
