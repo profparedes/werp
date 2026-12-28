@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\RqpsController;
 use App\Http\Controllers\Api\RqsController;
 use App\Http\Controllers\Api\SettingsModuleController;
+use App\Http\Controllers\Api\TimelineController;
 use App\Http\Middleware\EstablishTenantContext;
 use App\Http\Middleware\ResolveTenant;
 use App\Http\Middleware\VerifyCronSecret;
@@ -52,6 +53,7 @@ Route::middleware([EstablishTenantContext::class, 'auth:sanctum', ResolveTenant:
         Route::get('/catalog', CatalogController::class)->name('api.catalog');
         Route::get('/dashboard/summary', DashboardController::class)
             ->name('api.dashboard.summary');
+        Route::get('/timeline', TimelineController::class)->name('api.timeline');
 
         Route::prefix('folders')->group(function (): void {
             Route::get('/', [FolderController::class, 'index'])->name('api.folders.index');

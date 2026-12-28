@@ -112,11 +112,11 @@ Expor uma API autenticada e somente leitura que consolide, por data, os prazos r
 
 ## Critérios de aceite
 
-- [ ] `GET /api/timeline` exige autenticação, funciona para `viewer` e isola dados por tenant/RLS, ignorando soft-deleted e módulos desativados.
-- [ ] As seis fontes de prazo são consolidadas com data/label/status corretos; projetos concluídos/cancelados e registros sem data são excluídos.
-- [ ] Buckets `overdue`/`today`/`upcoming`, janela configurável, `days_remaining`, ordenação e filtros `module`/`bucket` (com `422` em inválidos) seguem o contrato e os testes.
-- [ ] `summary`/`by_module` refletem todos os itens elegíveis antes dos filtros e incluem módulos habilitados com zeros; resposta segue o envelope padrão.
-- [ ] `php artisan test` e `./vendor/bin/pint --test` passam; `CONTEXT.md` atualizado.
+- [x] `GET /api/timeline` exige autenticação, funciona para `viewer` e isola dados por tenant/RLS, ignorando soft-deleted e módulos desativados.
+- [x] As seis fontes de prazo são consolidadas com data/label/status corretos; projetos concluídos/cancelados e registros sem data são excluídos.
+- [x] Buckets `overdue`/`today`/`upcoming`, janela configurável, `days_remaining`, ordenação e filtros `module`/`bucket` (com `422` em inválidos) seguem o contrato e os testes.
+- [x] `summary`/`by_module` refletem todos os itens elegíveis antes dos filtros e incluem módulos habilitados com zeros; resposta segue o envelope padrão.
+- [x] `php artisan test` e `./vendor/bin/pint --test` passam; `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 
