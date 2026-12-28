@@ -53,11 +53,11 @@ Estender o modal de detalhes de registro para as demais navegações que hoje ab
 
 ## Critérios de aceite
 
-- [ ] Clicar em um item de vencimento do Dashboard abre o `RecordDetailsModal` com os dados do registro, sem sair do Dashboard; o botão “Ir para a tabela X” navega para o deep link existente.
-- [ ] “Abrir registro” em “Vinculado a” na Central de Arquivos abre o mesmo modal; registros excluídos continuam sem acionador e vínculos/remoção funcionam como antes.
-- [ ] Módulos desativados não geram navegação ativa; o modal exibe o aviso e não oferece “Ir para a tabela X” quando aplicável.
-- [ ] Nenhum fluxo de anexos é quebrado e não restou link direto desnecessário para `?record=` nos pontos integrados.
-- [ ] `npm run build`, `npm run lint` e Prettier passam; `CONTEXT.md` atualizado.
+- [x] Clicar em um item de vencimento do Dashboard abre o `RecordDetailsModal` com os dados do registro, sem sair do Dashboard; o botão “Ir para a tabela X” navega para o deep link existente.
+- [x] “Abrir registro” em “Vinculado a” na Central de Arquivos abre o mesmo modal; registros excluídos continuam sem acionador e vínculos/remoção funcionam como antes.
+- [x] Módulos desativados não geram navegação ativa; o modal exibe o aviso e não oferece “Ir para a tabela X” quando aplicável.
+- [x] Nenhum fluxo de anexos é quebrado e não restou link direto desnecessário para `?record=` nos pontos integrados.
+- [x] `npm run build`, `npm run lint` e Prettier passam; `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

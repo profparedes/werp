@@ -181,10 +181,10 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
     [formState, module],
   );
 
-  // Shortcut from a reference or the "Vinculado a" section
-  // (`/modulos/<module>?record=<id>`): opens the record in the edit form when
-  // writable; for read-only, filters the listing by its search term and
-  // highlights the row.
+  // Compatible deep link (`/modulos/<module>?record=<id>`): cross-module
+  // references and the "Vinculado a" section open the details modal (WERP-044);
+  // when the deep link is used directly, it opens the record in the edit form
+  // for writable users or filters/highlights the row for read-only users.
   useEffect(() => {
     if (!recordIdParam) {
       handledRecordParam.current = null;

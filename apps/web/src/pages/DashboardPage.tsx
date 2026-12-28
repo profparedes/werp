@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowRight,
@@ -15,6 +16,7 @@ import {
 import { Link } from "react-router";
 import type { ModuleKey } from "@werp/shared-types";
 
+import { RecordDetailsModal } from "@/components/modules/RecordDetailsModal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -158,6 +160,7 @@ interface ExpirationSectionProps {
   rows: ExpirationRow[];
   total: number;
   emptyMessage: string;
+  onOpenRecord: (moduleKey: ModuleKey, recordId: string) => void;
 }
 
 function ExpirationSection({
@@ -166,6 +169,7 @@ function ExpirationSection({
   rows,
   total,
   emptyMessage,
+  onOpenRecord,
 }: ExpirationSectionProps) {
   return (
     <div className="space-y-2">
@@ -187,9 +191,11 @@ function ExpirationSection({
         <ul className="divide-y overflow-hidden rounded-lg border">
           {rows.map((row) => (
             <li key={row.id}>
-              <Link
-                to={`/modulos/${moduleKey}?record=${encodeURIComponent(row.id)}`}
-                className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-sm transition-colors hover:bg-muted/50"
+              <button
+                type="button"
+                onClick={() => onOpenRecord(moduleKey, row.id)}
+                title={`Abrir detalhes de ${row.title}`}
+                className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-left text-sm transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
               >
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{row.title}</span>
@@ -207,7 +213,7 @@ function ExpirationSection({
                     {daysRemainingLabel(row.daysRemaining)}
                   </Badge>
                 </span>
-              </Link>
+              </button>
             </li>
           ))}
         </ul>
@@ -226,6 +232,7 @@ interface ExpirationCardProps {
   expiration: NormalizedExpiration;
   upcomingEmptyMessage: string;
   expiredEmptyMessage: string;
+  onOpenRecord: (moduleKey: ModuleKey, recordId: string) => void;
 }
 
 function ExpirationCard({
@@ -238,6 +245,7 @@ function ExpirationCard({
   expiration,
   upcomingEmptyMessage,
   expiredEmptyMessage,
+  onOpenRecord,
 }: ExpirationCardProps) {
   return (
     <Card className="gap-4">
@@ -284,6 +292,7 @@ function ExpirationCard({
           rows={expiration.expiringSoonItems}
           total={expiration.expiringSoon}
           emptyMessage={upcomingEmptyMessage}
+          onOpenRecord={onOpenRecord}
         />
 
         {expiration.expired > 0 && (
@@ -293,6 +302,7 @@ function ExpirationCard({
             rows={expiration.expiredItems}
             total={expiration.expired}
             emptyMessage={expiredEmptyMessage}
+            onOpenRecord={onOpenRecord}
           />
         )}
       </CardContent>
@@ -341,6 +351,10 @@ export function DashboardPage() {
     isFetching: modulesFetching,
     refetch: refetchModules,
   } = useEnabledModules();
+  const [detailsTarget, setDetailsTarget] = useState<{
+    moduleKey: ModuleKey;
+    recordId: string;
+  } | null>(null);
 
   const isPending = summaryQuery.isPending || modulesPending;
   const isError = summaryQuery.isError || modulesError;
@@ -373,6 +387,18 @@ export function DashboardPage() {
     showRqsExpirations || showInspectorExpirations || showEquipmentExpirations;
   const showJointsTotals = enabledModuleKeys.has("joints");
   const showInspectionsTotals = enabledModuleKeys.has("inspections");
+
+  function openRecordDetails(moduleKey: ModuleKey, recordId: string) {
+    if (!enabledModuleKeys.has(moduleKey)) return;
+
+    setDetailsTarget({ moduleKey, recordId });
+  }
+
+  function handleDetailsOpenChange(open: boolean) {
+    if (open) return;
+
+    setDetailsTarget(null);
+  }
 
   return (
     <div className="space-y-8">
@@ -508,6 +534,7 @@ export function DashboardPage() {
                     expiration={rqsExpiration}
                     upcomingEmptyMessage={`Nenhuma RQS vence nos próximos ${summary.window_days} dias.`}
                     expiredEmptyMessage="Nenhuma RQS vencida."
+                    onOpenRecord={openRecordDetails}
                   />
                 )}
                 {showInspectorExpirations && (
@@ -521,6 +548,7 @@ export function DashboardPage() {
                     expiration={inspectorExpiration}
                     upcomingEmptyMessage={`Nenhum certificado vence nos próximos ${summary.window_days} dias.`}
                     expiredEmptyMessage="Nenhum certificado vencido."
+                    onOpenRecord={openRecordDetails}
                   />
                 )}
                 {showEquipmentExpirations && (
@@ -534,6 +562,7 @@ export function DashboardPage() {
                     expiration={equipmentExpiration}
                     upcomingEmptyMessage={`Nenhuma calibração vence nos próximos ${summary.window_days} dias.`}
                     expiredEmptyMessage="Nenhuma calibração vencida."
+                    onOpenRecord={openRecordDetails}
                   />
                 )}
               </div>
@@ -678,6 +707,13 @@ export function DashboardPage() {
           )}
         </div>
       </section>
+
+      <RecordDetailsModal
+        open={detailsTarget !== null}
+        onOpenChange={handleDetailsOpenChange}
+        moduleKey={detailsTarget?.moduleKey ?? null}
+        recordId={detailsTarget?.recordId ?? null}
+      />
     </div>
   );
 }

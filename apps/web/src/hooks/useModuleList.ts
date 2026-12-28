@@ -36,8 +36,8 @@ export function useModuleList(
 /**
  * Loads a specific module record (`GET /api/<resource>/{id}`).
  *
- * Used by the reference shortcut (`?record=<id>`) to open the related record
- * directly in the edit form (or filter the listing for read-only roles).
+ * Used by `RecordDetailsModal` (references, Dashboard and File Center) and by
+ * the `?record=<id>` deep link handler in `ModuleWorkspace`.
  */
 export function useModuleRecord(
   module: Pick<ModuleDefinition, "key" | "api_endpoint"> | null | undefined,

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   CheckCircle2,
   CircleAlert,
@@ -8,14 +8,16 @@ import {
   RefreshCw,
   Unlink,
 } from "lucide-react";
-import { Link } from "react-router";
 
 import { ConfirmDeleteDialog } from "@/components/files/ConfirmDeleteDialog";
 import { FileErrorAlert } from "@/components/files/FileErrorAlert";
 import { RecordPickerModal } from "@/components/files/RecordPickerModal";
+import { RecordDetailsModal } from "@/components/modules/RecordDetailsModal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useFileLinkMutationsForFile, useFileLinksForFile } from "@/hooks/useFileLinks";
+import { useModuleSettings } from "@/hooks/useModuleSettings";
+import { resolveFileLinkOpenTarget, type FileLinkOpenTarget } from "@/lib/file-link-target";
 import {
   describeFileError,
   formatFileDateTime,
@@ -50,18 +52,25 @@ function linkRecordLabel(link: FileLinkItem): string {
  * "Vinculado a" section in the File Center details panel (WERP-032).
  *
  * Reads `GET /api/files/{id}/links`, shows the catalog module label and the
- * friendly record label resolved by the Laravel API, offers the "Abrir
- * registro" shortcut (`/modulos/<moduleKey>?record=<id>`), removes links, and
- * links the file to another record via `RecordPickerModal`. Soft-deleted
- * records arrive with `entity_label = null`: they are marked "Registro
- * excluído", have no shortcut, and can still be unlinked.
+ * friendly record label resolved by the Laravel API, opens the linked record
+ * in the shared `RecordDetailsModal` without leaving the File Center (WERP-044),
+ * removes links, and links the file to another record via `RecordPickerModal`.
+ * Soft-deleted records arrive with `entity_label = null`: they are marked
+ * "Registro excluído", have no trigger, and can still be unlinked. Legacy or
+ * unknown entity types likewise have no trigger and keep the link removable.
  */
 export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSectionProps) {
   const linksQuery = useFileLinksForFile(file.id);
   const { remove: removeLink } = useFileLinkMutationsForFile(file.id);
+  const { data: modules = [], isPending: modulesPending } = useModuleSettings();
+  const modulesByKey = useMemo(
+    () => new Map(modules.map((module) => [module.key, module])),
+    [modules],
+  );
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<FileLinkItem | null>(null);
+  const [detailsTarget, setDetailsTarget] = useState<FileLinkOpenTarget | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const links = linksQuery.data ?? EMPTY_LINKS;
@@ -105,6 +114,12 @@ export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSe
   function handleLinked(link: FileLinkItem) {
     const moduleLabel = (link.module_singular_label ?? "registro").toLowerCase();
     setFeedback(`Vínculo criado com ${moduleLabel} "${link.entity_label ?? link.entity_id}".`);
+  }
+
+  function handleDetailsOpenChange(open: boolean) {
+    if (open) return;
+
+    setDetailsTarget(null);
   }
 
   const removeTargetDeleted = removeTarget ? isDeletedLink(removeTarget) : false;
@@ -217,8 +232,12 @@ export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSe
         <ul className="space-y-2" aria-label="Registros vinculados ao arquivo">
           {links.map((link) => {
             const deleted = isDeletedLink(link);
-            const moduleLabel = linkModuleLabel(link);
+            const openTarget = deleted ? null : resolveFileLinkOpenTarget(link);
+            const module = openTarget ? modulesByKey.get(openTarget.moduleKey) : undefined;
+            const moduleLabel = module?.label ?? linkModuleLabel(link);
             const recordLabel = linkRecordLabel(link);
+            const canOpen = openTarget !== null && module !== undefined;
+            const moduleUnavailable = !deleted && !canOpen && !modulesPending;
 
             return (
               <li
@@ -253,16 +272,24 @@ export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSe
                   </p>
                 )}
 
+                {moduleUnavailable && (
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Módulo do vínculo indisponível para abertura dos detalhes. O vínculo ainda pode
+                    ser removido.
+                  </p>
+                )}
+
                 <div className="mt-2 flex flex-wrap justify-end gap-1">
-                  {!deleted && (
-                    <Button type="button" variant="outline" size="sm" asChild>
-                      <Link
-                        to={`/modulos/${encodeURIComponent(link.entity_type)}?record=${encodeURIComponent(link.entity_id)}`}
-                        aria-label={`Abrir ${recordLabel} em ${moduleLabel}`}
-                      >
-                        <ExternalLink aria-hidden="true" />
-                        Abrir registro
-                      </Link>
+                  {!deleted && canOpen && openTarget && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setDetailsTarget(openTarget)}
+                      aria-label={`Abrir ${recordLabel} em ${moduleLabel}`}
+                    >
+                      <ExternalLink aria-hidden="true" />
+                      Abrir registro
                     </Button>
                   )}
                   {canWrite && (
@@ -312,6 +339,13 @@ export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSe
           onConfirm={confirmRemove}
         />
       )}
+
+      <RecordDetailsModal
+        open={detailsTarget !== null}
+        onOpenChange={handleDetailsOpenChange}
+        moduleKey={detailsTarget?.moduleKey ?? null}
+        recordId={detailsTarget?.recordId ?? null}
+      />
     </section>
   );
 }
