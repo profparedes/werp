@@ -94,6 +94,14 @@ Tickets pequenos e sequenciais, pensados para serem executados em solicitações
 | [WERP-045](./WERP-045-api-timeline.md) | API autenticada da Timeline de prazos | 044 |
 | [WERP-046](./WERP-046-pagina-timeline.md) | Página Timeline no menu, abaixo do Dashboard | 045 |
 
+### Fase 8 — Operacional (Pós-MVP)
+
+| Ticket | Título | Depende de |
+| --- | --- | --- |
+| [WERP-047](./WERP-047-deploy-api-render-secrets-alertas.md) | Deploy da API no Render, secrets do GitHub e reativação do cron de alertas | 034, 036 |
+
+> **WERP-047 está adiado temporariamente:** o workflow `Daily expiration alerts` foi desativado manualmente no GitHub em 2026-12-27 até a API ser publicada no Render; o ticket contém o passo a passo completo para retomar.
+
 ## Sequência pós-MVP
 
 As fases 5–7 são **estritamente sequenciais**: cada ticket depende do anterior e deve ser executado em uma solicitação separada, na ordem `WERP-039 → WERP-040 → WERP-041 → WERP-042 → WERP-043 → WERP-044 → WERP-045 → WERP-046`. Nenhum ticket antecipa o escopo do seguinte.

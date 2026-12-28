@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
+  CalendarClock,
   CircleAlert,
   Flame,
   FolderOpen,
@@ -222,6 +223,13 @@ export function SidebarNav({
             end
             icon={LayoutDashboard}
             label="Dashboard"
+            collapsed={collapsed}
+            onNavigate={onNavigate}
+          />
+          <SidebarLink
+            to="/timeline"
+            icon={CalendarClock}
+            label="Timeline"
             collapsed={collapsed}
             onNavigate={onNavigate}
           />

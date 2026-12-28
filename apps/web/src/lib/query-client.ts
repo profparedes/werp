@@ -77,6 +77,16 @@ const dashboardKeys = {
   indicators: () => ["dashboard", "indicators"] as const,
 };
 
+const timelineKeys = {
+  all: ["timeline"] as const,
+  list: (filters?: { module?: string | null; bucket?: string | null }) =>
+    [
+      "timeline",
+      "list",
+      { module: filters?.module ?? null, bucket: filters?.bucket ?? null },
+    ] as const,
+};
+
 /**
  * TanStack Query key conventions.
  * Use the helpers to keep invalidation and caching consistent across screens.
@@ -89,4 +99,5 @@ export const queryKeys = {
   files: fileKeys,
   fileLinks: fileLinkKeys,
   dashboard: dashboardKeys,
+  timeline: timelineKeys,
 } as const;

@@ -65,11 +65,11 @@ Adicionar a página **Timeline** imediatamente abaixo de **Dashboard** na navega
 
 ## Critérios de aceite
 
-- [ ] `/timeline` está acessível a todos os perfis autenticados e o item “Timeline” aparece imediatamente abaixo de Dashboard na sidebar (desktop recolhida/expandida e mobile), com estado ativo e título da página.
-- [ ] A página consome `GET /api/timeline`, exibe resumo por bucket, filtros de módulo/bucket via API, tabela visual agrupada por urgência com data/item/status/urgência, e estados de loading/erro/vazio (com e sem filtros) e “Limpar filtros”.
-- [ ] Clicar em um item abre o `RecordDetailsModal` com o registro correto e a ação “Ir para a tabela X” funciona; a página permanece coerente após voltar.
-- [ ] Layout responsivo e acessível (tabela semântica, textos além de cor, foco visível, leitor de tela) e sem overflow horizontal da página.
-- [ ] `npm run build`, `npm run lint`, Prettier e `node --import tsx --test apps/web/tests/timeline.test.ts` passam; `CONTEXT.md` atualizado.
+- [x] `/timeline` está acessível a todos os perfis autenticados e o item “Timeline” aparece imediatamente abaixo de Dashboard na sidebar (desktop recolhida/expandida e mobile), com estado ativo e título da página.
+- [x] A página consome `GET /api/timeline`, exibe resumo por bucket, filtros de módulo/bucket via API, tabela visual agrupada por urgência com data/item/status/urgência, e estados de loading/erro/vazio (com e sem filtros) e “Limpar filtros”.
+- [x] Clicar em um item abre o `RecordDetailsModal` com o registro correto e a ação “Ir para a tabela X” funciona; a página permanece coerente após voltar.
+- [x] Layout responsivo e acessível (tabela semântica, textos além de cor, foco visível, leitor de tela) e sem overflow horizontal da página.
+- [x] `npm run build`, `npm run lint`, Prettier e `node --import tsx --test apps/web/tests/timeline.test.ts` passam; `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

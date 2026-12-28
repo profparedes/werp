@@ -82,6 +82,7 @@ export function useUpdateModuleSetting() {
       );
 
       void queryClient.invalidateQueries({ queryKey: queryKeys.settings.modules() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.timeline.all });
     },
   });
 }

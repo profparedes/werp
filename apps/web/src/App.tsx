@@ -10,6 +10,7 @@ import { LoginPage } from "@/pages/LoginPage";
 import { ModulePage } from "@/pages/ModulePage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { SettingsPage } from "@/pages/SettingsPage";
+import { TimelinePage } from "@/pages/TimelinePage";
 import { useAuthStore } from "@/store/auth-store";
 
 function App() {
@@ -25,6 +26,7 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppShell />}>
             <Route index element={<DashboardPage />} />
+            <Route path="timeline" element={<TimelinePage />} />
             <Route element={<AdminRoute />}>
               <Route path="configuracoes" element={<SettingsPage />} />
             </Route>

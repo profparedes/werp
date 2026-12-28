@@ -19,13 +19,17 @@ export interface UpdateModuleRecordInput {
  * CRUD mutations for a catalog module.
  *
  * Each operation calls `POST`, `PUT`, or `DELETE /api/<resource>` and invalidates
- * all module lists (`queryKeys.modules.root`) to keep the table in sync. API errors
+ * all module lists (`queryKeys.modules.root`) plus the Timeline query, since
+ * dates/status changed here may create or remove deadlines. API errors
  * (`422`/`409`) remain available on `mutation.error` for the form/dialog.
  */
 export function useModuleMutations(module: Pick<ModuleDefinition, "key" | "api_endpoint">) {
   const queryClient = useQueryClient();
   const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: queryKeys.modules.root(module.key) });
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.modules.root(module.key) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.timeline.all }),
+    ]);
 
   const create = useMutation({
     mutationFn: async (payload: ModuleFormPayload): Promise<ModuleItemResponse> =>
