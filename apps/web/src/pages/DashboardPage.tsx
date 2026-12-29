@@ -38,6 +38,11 @@ import { useAuthStore } from "@/store/auth-store";
 
 const numberFormatter = new Intl.NumberFormat("pt-BR");
 
+const moduleCardsGridClassName = "grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3";
+
+const clickableCardClassName =
+  "group flex cursor-pointer flex-col rounded-xl border bg-card text-card-foreground shadow-sm outline-none transition-[border-color,box-shadow,background-color,transform] duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:bg-muted/30 hover:shadow-md focus-visible:border-ring focus-visible:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:hover:translate-y-0";
+
 interface ExpirationRow {
   id: string;
   title: string;
@@ -224,7 +229,6 @@ function ExpirationSection({
 
 interface ExpirationCardProps {
   title: string;
-  description: string;
   icon: LucideIcon;
   moduleKey: ModuleKey;
   linkLabel: string;
@@ -237,7 +241,6 @@ interface ExpirationCardProps {
 
 function ExpirationCard({
   title,
-  description,
   icon: Icon,
   moduleKey,
   linkLabel,
@@ -250,14 +253,11 @@ function ExpirationCard({
   return (
     <Card className="gap-4">
       <CardHeader>
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="space-y-1.5">
-            <CardTitle className="flex items-center gap-2">
-              <Icon className="size-5 text-primary" aria-hidden="true" />
-              {title}
-            </CardTitle>
-            <CardDescription>{description}</CardDescription>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="flex items-center gap-2">
+            <Icon className="size-5 text-primary" aria-hidden="true" />
+            {title}
+          </CardTitle>
           <Button variant="link" className="h-auto px-0" asChild>
             <Link to={`/modulos/${moduleKey}`}>
               {linkLabel}
@@ -316,9 +316,9 @@ function DashboardSkeleton() {
       <span role="status" className="sr-only">
         Carregando indicadores do dashboard...
       </span>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className={moduleCardsGridClassName}>
         {[0, 1, 2, 3, 4, 5, 6, 7].map((item) => (
-          <div key={item} className="h-40 animate-pulse rounded-xl border bg-card" />
+          <div key={item} className="h-28 animate-pulse rounded-xl border bg-card" />
         ))}
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
@@ -475,36 +475,30 @@ export function DashboardPage() {
                 )}
               </Card>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className={moduleCardsGridClassName}>
                 {modules.map((module) => {
                   const Icon = moduleIcon(module.icon);
                   return (
-                    <Card key={module.key} className="gap-4 transition-shadow hover:shadow-md">
-                      <CardHeader>
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0 space-y-1">
-                            <CardDescription className="text-xs font-medium tracking-wide uppercase">
-                              {module.label}
-                            </CardDescription>
-                            <p className="text-4xl font-semibold tracking-tight tabular-nums">
-                              {formatCount(summary.counts[module.key] ?? 0)}
-                            </p>
-                            <p className="text-xs text-muted-foreground">registros ativos</p>
-                          </div>
-                          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                            <Icon className="size-5" aria-hidden="true" />
-                          </span>
+                    <Link
+                      key={module.key}
+                      to={`/modulos/${module.key}`}
+                      className={cn(clickableCardClassName, "gap-2 p-4")}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 space-y-1">
+                          <p className="truncate text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                            {module.label}
+                          </p>
+                          <p className="text-3xl font-semibold tracking-tight tabular-nums">
+                            {formatCount(summary.counts[module.key] ?? 0)}
+                          </p>
+                          <p className="text-xs text-muted-foreground">registros ativos</p>
                         </div>
-                      </CardHeader>
-                      <CardContent>
-                        <Button variant="link" className="h-auto px-0" asChild>
-                          <Link to={`/modulos/${module.key}`}>
-                            Abrir módulo
-                            <ArrowRight />
-                          </Link>
-                        </Button>
-                      </CardContent>
-                    </Card>
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary/15">
+                          <Icon className="size-5" aria-hidden="true" />
+                        </span>
+                      </div>
+                    </Link>
                   );
                 })}
               </div>
@@ -526,7 +520,6 @@ export function DashboardPage() {
                 {showRqsExpirations && (
                   <ExpirationCard
                     title="RQS"
-                    description="Qualificações de soldadores com validade próxima ou vencida."
                     icon={Wrench}
                     moduleKey="rqs"
                     linkLabel="Abrir RQS"
@@ -540,7 +533,6 @@ export function DashboardPage() {
                 {showInspectorExpirations && (
                   <ExpirationCard
                     title="Inspetores"
-                    description="Certificados de inspetores vencendo ou vencidos."
                     icon={UserCheck}
                     moduleKey="inspectors"
                     linkLabel="Abrir inspetores"
@@ -554,7 +546,6 @@ export function DashboardPage() {
                 {showEquipmentExpirations && (
                   <ExpirationCard
                     title="Equipamentos"
-                    description="Calibrações de equipamentos vencendo ou vencidas."
                     icon={ClipboardCheck}
                     moduleKey="equipments"
                     linkLabel="Abrir equipamentos"
@@ -663,47 +654,31 @@ export function DashboardPage() {
         </h2>
         <div className="grid gap-4 sm:grid-cols-2">
           {features.files && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
+            <Link to="/arquivos" className={cn(clickableCardClassName, "gap-2 p-4")}>
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2 text-base leading-none font-semibold tracking-tight">
                   <FileText className="size-5 text-primary" aria-hidden="true" />
                   Central de Arquivos
-                </CardTitle>
-                <CardDescription>
+                </div>
+                <p className="text-sm text-muted-foreground">
                   Pastas, uploads e documentos vinculados aos registros.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button variant="link" className="px-0" asChild>
-                  <Link to="/arquivos">
-                    Acessar
-                    <ArrowRight />
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
+                </p>
+              </div>
+            </Link>
           )}
 
           {isAdmin && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
+            <Link to="/configuracoes" className={cn(clickableCardClassName, "gap-2 p-4")}>
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2 text-base leading-none font-semibold tracking-tight">
                   <Settings2 className="size-5 text-primary" aria-hidden="true" />
                   Configurações
-                </CardTitle>
-                <CardDescription>
+                </div>
+                <p className="text-sm text-muted-foreground">
                   Ative módulos e defina colunas visíveis para a empresa.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button variant="link" className="px-0" asChild>
-                  <Link to="/configuracoes">
-                    Acessar
-                    <ArrowRight />
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
+                </p>
+              </div>
+            </Link>
           )}
         </div>
       </section>

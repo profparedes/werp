@@ -63,11 +63,11 @@ Tornar mais direto e compacto o Dashboard: os cards de indicadores por módulo e
 
 ## Critérios de aceite
 
-- [ ] Clicar em qualquer ponto de um card de indicador por módulo abre `/modulos/{module.key}`; o botão “Abrir módulo” foi removido e o card ficou mais baixo/estreito conforme o layout de referência (título em caixa alta, número, “registros ativos”, ícone em tile à direita).
-- [ ] Os cards de Atalhos (Arquivos/Configurações conforme permissão/flag) são clicáveis por inteiro, sem o botão “Acessar →”, mantendo os destinos corretos.
-- [ ] Cards clicáveis têm hover e foco visível claros, navegação por teclado funciona e não há controles interativos aninhados.
-- [ ] `ExpirationCard` não renderiza mais descrição; o link “Abrir …”, os itens clicáveis e o modal de detalhes continuam funcionando, assim como loading/erro/estado vazio e ocultação de módulos desativados.
-- [ ] `npm run build`, `npm run lint`, Prettier e testes aplicáveis passam; `CONTEXT.md` atualizado.
+- [x] Clicar em qualquer ponto de um card de indicador por módulo abre `/modulos/{module.key}`; o botão “Abrir módulo” foi removido e o card ficou mais baixo/estreito conforme o layout de referência (título em caixa alta, número, “registros ativos”, ícone em tile à direita).
+- [x] Os cards de Atalhos (Arquivos/Configurações conforme permissão/flag) são clicáveis por inteiro, sem o botão “Acessar →”, mantendo os destinos corretos.
+- [x] Cards clicáveis têm hover e foco visível claros, navegação por teclado funciona e não há controles interativos aninhados.
+- [x] `ExpirationCard` não renderiza mais descrição; o link “Abrir …”, os itens clicáveis e o modal de detalhes continuam funcionando, assim como loading/erro/estado vazio e ocultação de módulos desativados.
+- [x] `npm run build`, `npm run lint`, Prettier e testes aplicáveis passam; `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 
