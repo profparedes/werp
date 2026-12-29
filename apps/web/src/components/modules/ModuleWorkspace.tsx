@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { PaginationState, SortingState, VisibilityState } from "@tanstack/react-table";
+import type {
+  PaginationState,
+  RowSelectionState,
+  SortingState,
+  VisibilityState,
+} from "@tanstack/react-table";
 import type { ModuleDefinition, ModuleKey } from "@werp/shared-types";
 import { CheckCircle2, CircleAlert, Loader2, Pencil, Trash2, X } from "lucide-react";
 import { useSearchParams } from "react-router";
@@ -12,6 +17,7 @@ import {
   type ModuleFormInitialValues,
   type ModuleFormPayload,
 } from "@/components/forms";
+import { BulkDeleteModuleRecordsDialog } from "@/components/modules/BulkDeleteModuleRecordsDialog";
 import { DataBookExportButton } from "@/components/modules/DataBookExportButton";
 import { DeleteModuleRecordDialog } from "@/components/modules/DeleteModuleRecordDialog";
 import { ModuleFilters } from "@/components/modules/ModuleFilters";
@@ -25,6 +31,14 @@ import { useModuleList, useModuleRecord } from "@/hooks/useModuleList";
 import { useModuleMutations } from "@/hooks/useModuleMutations";
 import { useModuleSettings, type ModuleSetting } from "@/hooks/useModuleSettings";
 import { useReferenceLabels } from "@/hooks/useReferenceOptions";
+import {
+  bulkDeleteResultSummary,
+  bulkDeleteSuccessMessage,
+  keepSelectedIds,
+  rowSelectionFromIds,
+  selectedIdsFromRowSelection,
+  type BulkDeleteResult,
+} from "@/lib/bulk-delete";
 import {
   FILE_ATTACHMENTS_DRAWER_TYPE,
   PDF_PREVIEW_DRAWER_TYPE,
@@ -43,6 +57,7 @@ import { useUiStore } from "@/store/ui-store";
 
 const EMPTY_INITIAL_VALUES: ModuleFormInitialValues = {};
 const EMPTY_ROWS: ModuleRecord[] = [];
+const EMPTY_ROW_SELECTION: RowSelectionState = {};
 const PAGE_SIZE_OPTIONS = [10, 20, 25, 50, 100] as const;
 
 type FormState = { mode: "create" } | { mode: "edit"; record: ModuleRecord };
@@ -107,6 +122,9 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
 
   const [formState, setFormState] = useState<FormState | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ModuleRecord | null>(null);
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkDeleteResult, setBulkDeleteResult] = useState<BulkDeleteResult | null>(null);
   const [detailsTarget, setDetailsTarget] = useState<{
     moduleKey: ModuleKey;
     recordId: string;
@@ -129,12 +147,19 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
   );
 
   const list = useModuleList(module, listParams);
-  const { create, update, remove } = useModuleMutations(module);
+  const { create, update, remove, removeMany } = useModuleMutations(module);
   const recordLookup = useModuleRecord(module, recordIdParam);
   const handledRecordParam = useRef<string | null>(null);
+  const bulkDeleteInFlight = useRef(false);
 
   const rows = list.data?.data ?? EMPTY_ROWS;
   const rowIds = useMemo(() => rows.map((row) => row.id), [rows]);
+  const selectedIds = useMemo(() => selectedIdsFromRowSelection(rowSelection), [rowSelection]);
+  const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const selectedRecords = useMemo(
+    () => rows.filter((row) => selectedIdSet.has(row.id)),
+    [rows, selectedIdSet],
+  );
   const attachmentCounts = useFileLinkCounts(module.key, rowIds);
 
   // Friendly reference labels for the current page: groups IDs by module and
@@ -180,6 +205,13 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
         : EMPTY_INITIAL_VALUES,
     [formState, module],
   );
+
+  // Selection only exists for writable users and never survives a module switch.
+  useEffect(() => {
+    setRowSelection({});
+    setBulkDeleteOpen(false);
+    setBulkDeleteResult(null);
+  }, [module.key, writable]);
 
   // Compatible deep link (`/modulos/<module>?record=<id>`): cross-module
   // references and the "Vinculado a" section open the details modal (WERP-044);
@@ -250,6 +282,7 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
   ]);
 
   function resetToFirstPage() {
+    setRowSelection({});
     setPagination((current) => (current.pageIndex === 0 ? current : { ...current, pageIndex: 0 }));
   }
 
@@ -273,6 +306,15 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
     remove.reset();
     setFeedback(null);
     setDeleteTarget(record);
+  }
+
+  function openBulkDelete() {
+    if (!writable || selectedRecords.length === 0) return;
+
+    removeMany.reset();
+    setBulkDeleteResult(null);
+    setFeedback(null);
+    setBulkDeleteOpen(true);
   }
 
   function openAttachments(record: ModuleRecord) {
@@ -311,6 +353,21 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
     remove.reset();
   }
 
+  function closeBulkDelete(open: boolean) {
+    if (open || removeMany.isPending) return;
+
+    if (bulkDeleteResult && bulkDeleteResult.failures.length > 0) {
+      setFeedback({
+        type: "error",
+        message: bulkDeleteResultSummary(bulkDeleteResult),
+      });
+    }
+
+    setBulkDeleteOpen(false);
+    setBulkDeleteResult(null);
+    removeMany.reset();
+  }
+
   function handleDetailsOpenChange(open: boolean) {
     if (open) return;
 
@@ -342,10 +399,11 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
   async function handleDeleteConfirm() {
     if (!deleteTarget) return;
 
+    const deletedId = deleteTarget.id;
     remove.reset();
 
     try {
-      await remove.mutateAsync(deleteTarget.id);
+      await remove.mutateAsync(deletedId);
     } catch {
       // The error (including 409 with dependents) stays visible in the dialog.
       return;
@@ -355,6 +413,12 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
 
     setDeleteTarget(null);
     remove.reset();
+    setRowSelection((current) =>
+      keepSelectedIds(
+        current,
+        selectedIdsFromRowSelection(current).filter((id) => id !== deletedId),
+      ),
+    );
     setFeedback({
       type: "success",
       message: `Registro de ${module.singular_label.toLowerCase()} excluído com sucesso.`,
@@ -363,6 +427,64 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
     if (deletedLastRowOnPage) {
       setPagination((current) => ({ ...current, pageIndex: Math.max(0, current.pageIndex - 1) }));
     }
+  }
+
+  async function handleBulkDeleteConfirm() {
+    if (!writable || removeMany.isPending || bulkDeleteInFlight.current) return;
+
+    const ids = selectedRecords.map((record) => record.id);
+    if (ids.length === 0) return;
+
+    const previousResult = bulkDeleteResult;
+    const previousDeletedIds = previousResult?.deletedIds ?? [];
+    removeMany.reset();
+    setBulkDeleteResult(null);
+    bulkDeleteInFlight.current = true;
+
+    let result: BulkDeleteResult;
+    try {
+      result = await removeMany.mutateAsync(ids);
+    } catch {
+      // Unexpected failure stays visible in the dialog; selection is preserved.
+      setBulkDeleteResult(previousResult);
+      return;
+    } finally {
+      bulkDeleteInFlight.current = false;
+    }
+
+    const mergedResult: BulkDeleteResult = {
+      deletedIds: [...previousDeletedIds, ...result.deletedIds],
+      failures: result.failures,
+    };
+    const deletedAllPageRows =
+      result.failures.length === 0 && rows.length > 0 && result.deletedIds.length === rows.length;
+
+    if (result.failures.length === 0) {
+      setBulkDeleteOpen(false);
+      setBulkDeleteResult(null);
+      setRowSelection({});
+      removeMany.reset();
+      setFeedback({
+        type: "success",
+        message: bulkDeleteSuccessMessage(mergedResult.deletedIds.length, module.singular_label),
+      });
+
+      if (deletedAllPageRows && pagination.pageIndex > 0) {
+        setPagination((current) => ({
+          ...current,
+          pageIndex: Math.max(0, current.pageIndex - 1),
+        }));
+      }
+      return;
+    }
+
+    setBulkDeleteResult(mergedResult);
+    setRowSelection(rowSelectionFromIds(result.failures.map((failure) => failure.id)));
+  }
+
+  function handlePaginationChange(next: PaginationState) {
+    setRowSelection({});
+    setPagination(next);
   }
 
   function handleSearchChange(value: string) {
@@ -461,6 +583,42 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
         </div>
       )}
 
+      {writable && selectedRecords.length > 1 && (
+        <div
+          role="region"
+          aria-live="polite"
+          aria-label="Ações de exclusão em lote"
+          className="flex flex-col gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+        >
+          <div className="flex items-center gap-2 text-sm font-medium">
+            <Trash2 className="size-4 shrink-0 text-destructive" aria-hidden="true" />
+            <span>{selectedRecords.length} selecionados</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setRowSelection({})}
+              disabled={removeMany.isPending}
+            >
+              <X aria-hidden="true" />
+              Limpar seleção
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={openBulkDelete}
+              disabled={removeMany.isPending}
+            >
+              <Trash2 aria-hidden="true" />
+              Excluir selecionados
+            </Button>
+          </div>
+        </div>
+      )}
+
       <DataTable
         columns={columns}
         data={rows}
@@ -483,8 +641,14 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
         onSortingChange={handleSortingChange}
         manualSorting
         pagination={pagination}
-        onPaginationChange={setPagination}
+        onPaginationChange={handlePaginationChange}
         manualPagination
+        enableRowSelection={writable}
+        rowSelection={writable ? rowSelection : EMPTY_ROW_SELECTION}
+        onRowSelectionChange={setRowSelection}
+        rowSelectionLabel={(row) =>
+          formatReferenceLabel(module.key, row.original, getReferenceLabel)
+        }
         getRowClassName={(row) =>
           row.original.id === highlightedRecordId ? "bg-primary/10 hover:bg-primary/15" : ""
         }
@@ -603,6 +767,18 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
         isPending={remove.isPending}
         error={remove.error}
         onConfirm={() => void handleDeleteConfirm()}
+      />
+
+      <BulkDeleteModuleRecordsDialog
+        open={bulkDeleteOpen}
+        onOpenChange={closeBulkDelete}
+        module={module}
+        records={selectedRecords}
+        getRecordLabel={(record) => formatReferenceLabel(module.key, record, getReferenceLabel)}
+        isPending={removeMany.isPending}
+        result={bulkDeleteResult}
+        error={removeMany.error}
+        onConfirm={() => void handleBulkDeleteConfirm()}
       />
 
       <RecordDetailsModal

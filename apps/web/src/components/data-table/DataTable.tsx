@@ -12,12 +12,14 @@ import {
   type PaginationState,
   type Row,
   type RowData,
+  type RowSelectionState,
   type SortingState,
   type VisibilityState,
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ChevronsUpDown, CircleAlert, Inbox, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
 import { ColumnResizeHandle } from "./ColumnResizeHandle";
@@ -29,15 +31,21 @@ import { isInternalDataTableColumn, resolveColumnLabel, resolveDefaultColumnWidt
 const EXTRA_COLUMN_ID = "__data_table_extra";
 /** Internal ID for the per-row actions column (slot `renderRowActions`). */
 const ACTIONS_COLUMN_ID = "__data_table_actions";
+/** Internal ID for the optional row selection checkbox column. */
+const SELECT_COLUMN_ID = "__data_table_select";
 /** Compact fixed width for the attachment/extra slot column (px). */
 const EXTRA_COLUMN_WIDTH = 64;
 /** Fixed width for the row actions slot column (fits up to three icon buttons, px). */
 const ACTIONS_COLUMN_WIDTH = 136;
+/** Compact width for the row selection checkbox column (px). */
+const SELECT_COLUMN_WIDTH = 44;
+const INTERNAL_COLUMN_IDS = [SELECT_COLUMN_ID, EXTRA_COLUMN_ID, ACTIONS_COLUMN_ID] as const;
 
 const SKELETON_WIDTHS = ["w-24", "w-36", "w-20", "w-28", "w-16", "w-32"] as const;
 
 const EMPTY_SORTING: SortingState = [];
 const EMPTY_VISIBILITY: VisibilityState = {};
+const EMPTY_ROW_SELECTION: RowSelectionState = {};
 
 /**
  * `DataTable` column. TanStack's second generic is `any` because each column
@@ -129,6 +137,15 @@ export interface DataTableProps<TData extends RowData> {
   emptyState?: ReactNode;
   emptyTitle?: string;
   emptyDescription?: string;
+
+  /** Enables the optional row selection checkbox column (default: `false`). */
+  enableRowSelection?: boolean;
+  /** Controlled row selection state (map of row ID → selected). */
+  rowSelection?: RowSelectionState;
+  /** Receives the next row selection state (already resolved, no updater). */
+  onRowSelectionChange?: (selection: RowSelectionState) => void;
+  /** Accessible label for each row's selection checkbox (defaults to the row ID). */
+  rowSelectionLabel?: (row: Row<TData>) => string;
 
   /** Extra per-row content (e.g. attachment icon/count). */
   renderRowExtra?: (row: Row<TData>) => ReactNode;
@@ -230,6 +247,10 @@ export function DataTable<TData extends RowData>({
   emptyState,
   emptyTitle,
   emptyDescription,
+  enableRowSelection = false,
+  rowSelection: rowSelectionProp,
+  onRowSelectionChange,
+  rowSelectionLabel,
   renderRowExtra,
   extraColumnLabel = "Conteúdo extra",
   renderRowActions,
@@ -262,17 +283,25 @@ export function DataTable<TData extends RowData>({
     onColumnVisibilityChange,
     initialColumnVisibility ?? EMPTY_VISIBILITY,
   );
+  const [rowSelection, setRowSelection] = useControllableTableState<RowSelectionState>(
+    rowSelectionProp,
+    onRowSelectionChange,
+    EMPTY_ROW_SELECTION,
+  );
 
-  // Internal columns (actions/extra content) can never be hidden and must
-  // not leak into externally controlled state (e.g. `hidden_columns`).
+  const hasError = error instanceof Error || (typeof error === "string" && error.length > 0);
+
+  // Internal columns (selection/actions/extra content) can never be hidden and
+  // must not leak into externally controlled state (e.g. `hidden_columns`).
   const handleColumnVisibilityChange = useCallback<OnChangeFn<VisibilityState>>(
     (updater) => {
       const next = applyUpdater(updater, columnVisibility);
 
-      if (EXTRA_COLUMN_ID in next || ACTIONS_COLUMN_ID in next) {
+      if (INTERNAL_COLUMN_IDS.some((columnId) => columnId in next)) {
         const cleaned: VisibilityState = { ...next };
-        delete cleaned[EXTRA_COLUMN_ID];
-        delete cleaned[ACTIONS_COLUMN_ID];
+        for (const columnId of INTERNAL_COLUMN_IDS) {
+          delete cleaned[columnId];
+        }
         setColumnVisibility(cleaned);
         return;
       }
@@ -284,6 +313,49 @@ export function DataTable<TData extends RowData>({
 
   const tableColumns = useMemo<DataTableColumn<TData>[]>(() => {
     const nextColumns: DataTableColumn<TData>[] = [];
+
+    if (enableRowSelection) {
+      nextColumns.push({
+        id: SELECT_COLUMN_ID,
+        header: ({ table: tableInstance }) => {
+          const pageRows = tableInstance.getRowModel().rows;
+          if (isLoading || hasError || pageRows.length === 0) return null;
+
+          const allSelected = tableInstance.getIsAllPageRowsSelected();
+          const someSelected = tableInstance.getIsSomePageRowsSelected();
+
+          return (
+            <Checkbox
+              checked={allSelected}
+              indeterminate={!allSelected && someSelected}
+              onCheckedChange={(checked) => tableInstance.toggleAllPageRowsSelected(checked)}
+              aria-label={
+                allSelected
+                  ? "Desmarcar todos os registros da página"
+                  : "Selecionar todos os registros da página"
+              }
+            />
+          );
+        },
+        cell: ({ row }) => {
+          const label = rowSelectionLabel?.(row) ?? row.id;
+
+          return (
+            <Checkbox
+              checked={row.getIsSelected()}
+              onCheckedChange={(checked) => row.toggleSelected(checked)}
+              aria-label={`Selecionar ${label}`}
+            />
+          );
+        },
+        size: SELECT_COLUMN_WIDTH,
+        enableSorting: false,
+        enableHiding: false,
+        enableGlobalFilter: false,
+        enableColumnFilter: false,
+        enableResizing: false,
+      });
+    }
 
     if (renderRowExtra) {
       nextColumns.push({
@@ -325,17 +397,28 @@ export function DataTable<TData extends RowData>({
     }
 
     return nextColumns;
-  }, [columns, renderRowExtra, renderRowActions, extraColumnLabel, rowActionsHeader]);
+  }, [
+    columns,
+    enableRowSelection,
+    hasError,
+    isLoading,
+    renderRowExtra,
+    renderRowActions,
+    extraColumnLabel,
+    rowActionsHeader,
+    rowSelectionLabel,
+  ]);
 
   const effectiveColumnVisibility = useMemo<VisibilityState>(() => {
-    if (!renderRowExtra && !renderRowActions) return columnVisibility;
+    if (!enableRowSelection && !renderRowExtra && !renderRowActions) return columnVisibility;
 
     return {
       ...columnVisibility,
+      ...(enableRowSelection ? { [SELECT_COLUMN_ID]: true } : {}),
       ...(renderRowExtra ? { [EXTRA_COLUMN_ID]: true } : {}),
       ...(renderRowActions ? { [ACTIONS_COLUMN_ID]: true } : {}),
     };
-  }, [columnVisibility, renderRowExtra, renderRowActions]);
+  }, [columnVisibility, enableRowSelection, renderRowExtra, renderRowActions]);
 
   const table = useReactTable({
     data,
@@ -345,11 +428,14 @@ export function DataTable<TData extends RowData>({
       globalFilter,
       pagination,
       columnVisibility: effectiveColumnVisibility,
+      rowSelection,
     },
     onSortingChange: setSorting,
     onGlobalFilterChange: setGlobalFilter,
     onPaginationChange: setPagination,
     onColumnVisibilityChange: handleColumnVisibilityChange,
+    onRowSelectionChange: setRowSelection,
+    enableRowSelection,
     enableSorting,
     enableColumnResizing: true,
     columnResizeMode: "onChange",
@@ -370,7 +456,6 @@ export function DataTable<TData extends RowData>({
   const rows = table.getRowModel().rows;
   const visibleColumnCount = Math.max(table.getVisibleLeafColumns().length, 1);
   const hasActiveSearch = String(table.getState().globalFilter ?? "").trim().length > 0;
-  const hasError = error instanceof Error || (typeof error === "string" && error.length > 0);
   const errorMessage =
     error instanceof Error ? error.message.trim() : typeof error === "string" ? error.trim() : "";
   const hasHideableColumns = table.getAllLeafColumns().some((column) => column.getCanHide());
@@ -441,6 +526,7 @@ export function DataTable<TData extends RowData>({
                   const sorted = header.column.getIsSorted();
                   const isActions = header.column.id === ACTIONS_COLUMN_ID;
                   const isExtra = header.column.id === EXTRA_COLUMN_ID;
+                  const isSelect = header.column.id === SELECT_COLUMN_ID;
                   const isInternal = isInternalDataTableColumn(header.column.id);
                   const canResize = header.column.getCanResize() && !isInternal;
                   const columnLabel = canResize
@@ -468,7 +554,7 @@ export function DataTable<TData extends RowData>({
                         "relative text-left align-middle text-xs font-semibold tracking-wide whitespace-nowrap text-muted-foreground uppercase",
                         headerCellPadding,
                         isActions && "text-right",
-                        isExtra && "w-px",
+                        (isExtra || isSelect) && "w-px",
                       )}
                     >
                       {header.isPlaceholder ? null : canSort ? (
@@ -582,6 +668,7 @@ export function DataTable<TData extends RowData>({
                   {row.getVisibleCells().map((cell) => {
                     const isActions = cell.column.id === ACTIONS_COLUMN_ID;
                     const isExtra = cell.column.id === EXTRA_COLUMN_ID;
+                    const isSelect = cell.column.id === SELECT_COLUMN_ID;
 
                     return (
                       <td
@@ -590,7 +677,7 @@ export function DataTable<TData extends RowData>({
                           "align-middle text-sm break-words",
                           bodyCellPadding,
                           isActions && "w-px whitespace-nowrap text-right",
-                          isExtra && "w-px whitespace-nowrap",
+                          (isExtra || isSelect) && "w-px whitespace-nowrap",
                         )}
                       >
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}

@@ -73,12 +73,12 @@ Permitir selecionar várias linhas na tabela de um módulo com checkboxes e excl
 
 ## Critérios de aceite
 
-- [ ] Em tabelas de módulos com perfil de escrita, cada linha tem checkbox e o cabeçalho seleciona/desmarca todas as linhas visíveis da página (com `indeterminate` parcial); `viewer` não vê seleção nem barra.
-- [ ] A action bar aparece somente quando mais de uma linha está selecionada, mostra a contagem e oferece “Limpar seleção” e “Excluir selecionados”; em mobile não há overflow.
-- [ ] O modal de exclusão em lote lista o resumo dos selecionados, só habilita o botão após digitar `DELETAR`, mostra loading e impede fechamento/duplo envio durante o processamento.
-- [ ] Exclusões usam os endpoints `DELETE` existentes; sucesso total fecha o modal, limpa seleção, atualiza lista/Timeline e mostra feedback; falha parcial mantém o modal com erros por item (ex.: `409` com dependentes), remove os excluídos e mantém os que falharam selecionados, sem perder o restante da tabela.
-- [ ] Seleção é limpa ao mudar busca/filtros/ordenação/paginação/módulo e a tabela mantém colunas/anexos/ações/filtros/estados existentes; coluna de seleção não vaza para `hidden_columns` nem é redimensionável.
-- [ ] `npm run build`, `npm run lint`, Prettier e testes unitários aplicáveis passam; `CONTEXT.md` atualizado.
+- [x] Em tabelas de módulos com perfil de escrita, cada linha tem checkbox e o cabeçalho seleciona/desmarca todas as linhas visíveis da página (com `indeterminate` parcial); `viewer` não vê seleção nem barra.
+- [x] A action bar aparece somente quando mais de uma linha está selecionada, mostra a contagem e oferece “Limpar seleção” e “Excluir selecionados”; em mobile não há overflow.
+- [x] O modal de exclusão em lote lista o resumo dos selecionados, só habilita o botão após digitar `DELETAR`, mostra loading e impede fechamento/duplo envio durante o processamento.
+- [x] Exclusões usam os endpoints `DELETE` existentes; sucesso total fecha o modal, limpa seleção, atualiza lista/Timeline e mostra feedback; falha parcial mantém o modal com erros por item (ex.: `409` com dependentes), remove os excluídos e mantém os que falharam selecionados, sem perder o restante da tabela.
+- [x] Seleção é limpa ao mudar busca/filtros/ordenação/paginação/módulo e a tabela mantém colunas/anexos/ações/filtros/estados existentes; coluna de seleção não vaza para `hidden_columns` nem é redimensionável.
+- [x] `npm run build`, `npm run lint`, Prettier e testes unitários aplicáveis passam; `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 
