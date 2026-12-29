@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import type { ModuleColumnDefinition, ModuleDefinition, ModuleKey } from "@werp/shared-types";
+import type {
+  ModuleColumnDefinition,
+  ModuleColumnType,
+  ModuleDefinition,
+  ModuleKey,
+} from "@werp/shared-types";
 
 import type { ModuleRecord } from "@/lib/module-endpoints";
 import { formatModuleDate } from "@/lib/module-format";
@@ -8,6 +13,31 @@ import { referenceFallbackLabel } from "@/lib/reference-labels";
 import { cn } from "@/lib/utils";
 
 import { RqsValidityBadge } from "./RqsValidityBadge";
+
+/** Default column widths by catalog type (px), applied by the DataTable (WERP-048). */
+export const MODULE_COLUMN_TYPE_WIDTHS: Record<ModuleColumnType, number> = {
+  date: 128,
+  boolean: 104,
+  number: 120,
+  select: 144,
+  text: 200,
+  reference: 220,
+  textarea: 260,
+};
+
+/** Per-column overrides for longer content in the official catalog (px). */
+export const MODULE_COLUMN_WIDTH_OVERRIDES: Record<string, number> = {
+  notes: 280,
+  description: 280,
+  essential_parameters: 280,
+  address: 240,
+};
+
+const RQS_VALIDITY_COLUMN_WIDTH = 112;
+
+function moduleColumnDefaultWidth(column: ModuleColumnDefinition): number {
+  return MODULE_COLUMN_WIDTH_OVERRIDES[column.key] ?? MODULE_COLUMN_TYPE_WIDTHS[column.type];
+}
 
 function optionLabel(column: ModuleColumnDefinition, value: string): string {
   return column.options.find((option) => option.value === value)?.label ?? value;
@@ -112,7 +142,7 @@ export function buildModuleColumns(
     id: column.key,
     accessorFn: (row) => row[column.key],
     header: column.label,
-    meta: { label: column.label },
+    meta: { label: column.label, defaultWidth: moduleColumnDefaultWidth(column) },
     enableSorting: sortable.has(column.key),
     enableHiding: column.hideable,
     cell: ({ getValue }) => renderModuleCell(column, getValue(), options),
@@ -122,7 +152,7 @@ export function buildModuleColumns(
     const validityColumn: ColumnDef<ModuleRecord> = {
       id: "__rqs_validity",
       header: "Vigência",
-      meta: { label: "Vigência" },
+      meta: { label: "Vigência", defaultWidth: RQS_VALIDITY_COLUMN_WIDTH },
       enableSorting: false,
       enableHiding: false,
       cell: ({ row }) => <RqsValidityBadge expirationDate={row.original.expiration_date} />,

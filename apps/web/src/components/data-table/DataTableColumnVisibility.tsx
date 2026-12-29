@@ -1,29 +1,21 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { Column, RowData, Table } from "@tanstack/react-table";
+import type { Table } from "@tanstack/react-table";
 import { Columns3 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-declare module "@tanstack/react-table" {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- parameters required by the TanStack Table signature
-  interface ColumnMeta<TData extends RowData, TValue> {
-    /**
-     * Label used in the column visibility menu when `header` is not a string
-     * (e.g. a custom header with an icon or sort button).
-     */
-    label?: string;
-  }
-}
+import { resolveColumnLabel } from "./sizing";
 
-function columnLabel<TData, TValue>(column: Column<TData, TValue>): string {
-  const metaLabel = column.columnDef.meta?.label;
-  if (metaLabel) return metaLabel;
-
-  const header = column.columnDef.header;
-  if (typeof header === "string" && header.trim().length > 0) return header;
-
-  return column.id;
+function columnLabel(column: {
+  id: string;
+  columnDef: { meta?: { label?: string }; header?: unknown };
+}): string {
+  return resolveColumnLabel({
+    id: column.id,
+    meta: column.columnDef.meta,
+    header: column.columnDef.header,
+  });
 }
 
 export interface DataTableColumnVisibilityProps<TData> {

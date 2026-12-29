@@ -20,13 +20,19 @@ import { ArrowDown, ArrowUp, ChevronsUpDown, CircleAlert, Inbox, RefreshCw } fro
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+import { ColumnResizeHandle } from "./ColumnResizeHandle";
 import { DataTablePagination } from "./DataTablePagination";
 import { DataTableToolbar } from "./DataTableToolbar";
+import { isInternalDataTableColumn, resolveColumnLabel, resolveDefaultColumnWidth } from "./sizing";
 
 /** Internal ID for the extra-content column (slot `renderRowExtra`). */
 const EXTRA_COLUMN_ID = "__data_table_extra";
 /** Internal ID for the per-row actions column (slot `renderRowActions`). */
 const ACTIONS_COLUMN_ID = "__data_table_actions";
+/** Compact fixed width for the attachment/extra slot column (px). */
+const EXTRA_COLUMN_WIDTH = 64;
+/** Fixed width for the row actions slot column (fits up to three icon buttons, px). */
+const ACTIONS_COLUMN_WIDTH = 136;
 
 const SKELETON_WIDTHS = ["w-24", "w-36", "w-20", "w-28", "w-16", "w-32"] as const;
 
@@ -284,24 +290,37 @@ export function DataTable<TData extends RowData>({
         id: EXTRA_COLUMN_ID,
         header: () => <span className="sr-only">{extraColumnLabel}</span>,
         cell: ({ row }) => renderRowExtra(row),
+        size: EXTRA_COLUMN_WIDTH,
         enableSorting: false,
         enableHiding: false,
         enableGlobalFilter: false,
         enableColumnFilter: false,
+        enableResizing: false,
       });
     }
 
-    nextColumns.push(...columns);
+    nextColumns.push(
+      ...columns.map((column) => ({
+        ...column,
+        size: resolveDefaultColumnWidth({
+          id: column.id,
+          size: column.size,
+          meta: column.meta,
+        }),
+      })),
+    );
 
     if (renderRowActions) {
       nextColumns.push({
         id: ACTIONS_COLUMN_ID,
         header: () => rowActionsHeader,
         cell: ({ row }) => renderRowActions(row),
+        size: ACTIONS_COLUMN_WIDTH,
         enableSorting: false,
         enableHiding: false,
         enableGlobalFilter: false,
         enableColumnFilter: false,
+        enableResizing: false,
       });
     }
 
@@ -332,6 +351,8 @@ export function DataTable<TData extends RowData>({
     onPaginationChange: setPagination,
     onColumnVisibilityChange: handleColumnVisibilityChange,
     enableSorting,
+    enableColumnResizing: true,
+    columnResizeMode: "onChange",
     enableGlobalFilter: searchable,
     globalFilterFn,
     manualSorting,
@@ -401,8 +422,16 @@ export function DataTable<TData extends RowData>({
       )}
 
       <div className="relative w-full overflow-x-auto">
-        <table className={cn("w-full border-collapse text-left text-sm", tableClassName)}>
+        <table
+          className={cn("w-full table-fixed border-collapse text-left text-sm", tableClassName)}
+          style={{ minWidth: table.getTotalSize() }}
+        >
           <caption className="sr-only">{caption}</caption>
+          <colgroup>
+            {table.getVisibleLeafColumns().map((column) => (
+              <col key={column.id} style={{ width: `${column.getSize()}px` }} />
+            ))}
+          </colgroup>
 
           <thead className="border-b bg-muted/50">
             {table.getHeaderGroups().map((headerGroup) => (
@@ -412,6 +441,15 @@ export function DataTable<TData extends RowData>({
                   const sorted = header.column.getIsSorted();
                   const isActions = header.column.id === ACTIONS_COLUMN_ID;
                   const isExtra = header.column.id === EXTRA_COLUMN_ID;
+                  const isInternal = isInternalDataTableColumn(header.column.id);
+                  const canResize = header.column.getCanResize() && !isInternal;
+                  const columnLabel = canResize
+                    ? resolveColumnLabel({
+                        id: header.column.id,
+                        meta: header.column.columnDef.meta,
+                        header: header.column.columnDef.header,
+                      })
+                    : "";
 
                   return (
                     <th
@@ -427,7 +465,7 @@ export function DataTable<TData extends RowData>({
                           : undefined
                       }
                       className={cn(
-                        "text-left align-middle text-xs font-semibold tracking-wide whitespace-nowrap text-muted-foreground uppercase",
+                        "relative text-left align-middle text-xs font-semibold tracking-wide whitespace-nowrap text-muted-foreground uppercase",
                         headerCellPadding,
                         isActions && "text-right",
                         isExtra && "w-px",
@@ -457,6 +495,14 @@ export function DataTable<TData extends RowData>({
                           {flexRender(header.column.columnDef.header, header.getContext())}
                         </span>
                       )}
+
+                      {canResize && (
+                        <ColumnResizeHandle
+                          table={table}
+                          column={header.column}
+                          label={columnLabel}
+                        />
+                      )}
                     </th>
                   );
                 })}
@@ -475,7 +521,7 @@ export function DataTable<TData extends RowData>({
                     >
                       <div
                         className={cn(
-                          "h-3.5 animate-pulse rounded bg-muted",
+                          "h-3.5 max-w-full animate-pulse rounded bg-muted",
                           SKELETON_WIDTHS[columnIndex % SKELETON_WIDTHS.length],
                         )}
                       />
@@ -541,7 +587,7 @@ export function DataTable<TData extends RowData>({
                       <td
                         key={cell.id}
                         className={cn(
-                          "align-middle text-sm",
+                          "align-middle text-sm break-words",
                           bodyCellPadding,
                           isActions && "w-px whitespace-nowrap text-right",
                           isExtra && "w-px whitespace-nowrap",

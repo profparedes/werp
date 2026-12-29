@@ -102,9 +102,33 @@ Tickets pequenos e sequenciais, pensados para serem executados em solicitações
 
 > **WERP-047 está adiado temporariamente:** o workflow `Daily expiration alerts` foi desativado manualmente no GitHub em 2026-12-27 até a API ser publicada no Render; o ticket contém o passo a passo completo para retomar.
 
+### Fase 9 — Pós-MVP: Melhorias de UX, tabelas e dashboard
+
+| Ticket | Título | Depende de |
+| --- | --- | --- |
+| [WERP-048](./WERP-048-largura-padrao-redimensionamento-colunas.md) | DataTable: largura padrão das colunas e redimensionamento por arraste (somente em memória) | 013, 024, 046 |
+| [WERP-049](./WERP-049-dashboard-cards-clicaveis-hover.md) | Dashboard: cards de módulos/atalhos clicáveis, hover e ajustes dos cards de vencimento | 026, 044 |
+| [WERP-050](./WERP-050-header-dropdowns-empresa-usuario-logout.md) | Header: dropdown de informações da empresa e do usuário e confirmação de logout | 010, 011 |
+| [WERP-051](./WERP-051-modal-formulario-header-fixo.md) | Modal de formulário: cabeçalho fixo ao rolar | 014, 038 |
+| [WERP-052](./WERP-052-confirmacao-exclusao-digitar-deletar.md) | Confirmação de exclusão por digitação de “DELETAR” | 024 |
+| [WERP-053](./WERP-053-exclusao-em-lote-tabelas.md) | Exclusão em lote (bulk delete) nas tabelas de módulos | 024, 048, 052 |
+
+> A Fase 9 é toda de front-end (sem alterações de backend/migrations): **048, 049, 050, 051 e 052** podem ser executados em qualquer ordem; **053** depende de **048** e **052**. Sugestão de sequência: `WERP-048 → WERP-049 → WERP-050 → WERP-051 → WERP-052 → WERP-053`.
+
+### Fase 10 — Pós-MVP: Internacionalização (pt-BR/en)
+
+| Ticket | Título | Depende de |
+| --- | --- | --- |
+| [WERP-054](./WERP-054-fundacao-i18n-deteccao-ip-settings.md) | Fundação i18n no front-end: i18next, detecção por IP, persistência por usuário e seletor em Configurações | 049, 050, 051, 052, 053 |
+| [WERP-055](./WERP-055-backend-api-localizacao-pt-en.md) | Backend/API: localização pt-BR/en por `Accept-Language` (catálogo, validação e mensagens) | 054 |
+| [WERP-056](./WERP-056-frontend-i18n-dashboard-timeline-modulos.md) | Front-end i18n: Dashboard, Timeline e módulos/CRUD/modais | 054, 055 |
+| [WERP-057](./WERP-057-frontend-i18n-arquivos-anexos-restante.md) | Front-end i18n: Central de Arquivos, anexos e mensagens/helpers restantes | 056 |
+
+> A Fase 10 é **estritamente sequencial**: `WERP-054 → WERP-055 → WERP-056 → WERP-057`. Regras globais: apenas `pt-BR` e `en`; detecção automática por país do IP (`BR` → `pt-BR`; qualquer outro país/erro → `en`); preferência salva em `localStorage` por usuário (`werp.locale.<userId>`); escolha em Configurações acessível a todos os usuários autenticados (módulos/colunas continuam restritos a `admin`).
+
 ## Sequência pós-MVP
 
-As fases 5–7 são **estritamente sequenciais**: cada ticket depende do anterior e deve ser executado em uma solicitação separada, na ordem `WERP-039 → WERP-040 → WERP-041 → WERP-042 → WERP-043 → WERP-044 → WERP-045 → WERP-046`. Nenhum ticket antecipa o escopo do seguinte.
+As fases 5–7 são **estritamente sequenciais**: cada ticket depende do anterior e deve ser executado em uma solicitação separada, na ordem `WERP-039 → WERP-040 → WERP-041 → WERP-042 → WERP-043 → WERP-044 → WERP-045 → WERP-046`. Nenhum ticket antecipa o escopo do seguinte. A Fase 10 (i18n) também é sequencial: `WERP-054 → WERP-055 → WERP-056 → WERP-057`.
 
 ## Sugestão de execução paralela (MVP)
 
