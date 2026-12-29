@@ -91,9 +91,9 @@ export function renderModuleCell(
       referenceModule !== null && options?.canNavigateToReference?.(referenceModule) !== false;
 
     const content = label ? (
-      <span className="whitespace-nowrap">{display}</span>
+      <span className="line-clamp-2 break-words">{display}</span>
     ) : (
-      <span className="font-mono text-xs text-muted-foreground" title={text}>
+      <span className="font-mono text-xs break-all text-muted-foreground" title={text}>
         {display}
       </span>
     );
