@@ -36,10 +36,10 @@ Garantir que o cabeçalho do modal de cadastro/edição (título, descrição e 
 
 ## Critérios de aceite
 
-- [ ] Ao abrir o modal de criar/editar um módulo com conteúdo maior que a altura disponível, o cabeçalho (título, descrição e `X`) permanece visível no topo enquanto apenas o corpo do formulário rola.
-- [ ] O cabeçalho tem fundo opaco/separador e não deixa o conteúdo aparecer por baixo; o `X` continua acessível e não sobrepõe título/descrição em desktop e mobile.
-- [ ] Criação, edição, erros gerais/`422`, anexos/drag-and-drop, confirmação de descarte e foco/`Esc` continuam funcionando sem regressão.
-- [ ] `npm run build`, `npm run lint` e Prettier passam; `CONTEXT.md` atualizado.
+- [x] Ao abrir o modal de criar/editar um módulo com conteúdo maior que a altura disponível, o cabeçalho (título, descrição e `X`) permanece visível no topo enquanto apenas o corpo do formulário rola.
+- [x] O cabeçalho tem fundo opaco/separador e não deixa o conteúdo aparecer por baixo; o `X` continua acessível e não sobrepõe título/descrição em desktop e mobile.
+- [x] Criação, edição, erros gerais/`422`, anexos/drag-and-drop, confirmação de descarte e foco/`Esc` continuam funcionando sem regressão.
+- [x] `npm run build`, `npm run lint` e Prettier passam; `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

@@ -529,16 +529,21 @@ export function ModuleFormDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
-        className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
+        className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl"
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => event.preventDefault()}
       >
-        <DialogHeader>
-          <DialogTitle>{dialogTitle}</DialogTitle>
-          <DialogDescription>{dialogDescription}</DialogDescription>
+        <DialogHeader className="shrink-0 border-b bg-background py-4 pr-12 pl-5 sm:py-5 sm:pr-12 sm:pl-6">
+          <DialogTitle className="break-words text-lg leading-snug">{dialogTitle}</DialogTitle>
+          <DialogDescription className="break-words">{dialogDescription}</DialogDescription>
         </DialogHeader>
 
-        <form noValidate onSubmit={submit} className="space-y-4" aria-busy={pending}>
+        <form
+          noValidate
+          onSubmit={submit}
+          className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-5 sm:p-6"
+          aria-busy={pending}
+        >
           {generalMessage && (
             <div
               role="alert"
