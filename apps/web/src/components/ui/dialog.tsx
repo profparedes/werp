@@ -35,6 +35,8 @@ function DialogOverlay({ className, ...props }: ComponentProps<typeof DialogPrim
 
 type DialogContentProps = ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
+  /** Disables the close button while a blocking action is in progress. */
+  closeDisabled?: boolean;
   /** Additional class for the overlay (e.g. stacking drawers/modals with their own z-index). */
   overlayClassName?: string;
 };
@@ -43,6 +45,7 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  closeDisabled = false,
   overlayClassName,
   ...props
 }: DialogContentProps) {
@@ -61,7 +64,8 @@ function DialogContent({
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className="absolute top-4 right-4 cursor-pointer rounded-md opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            disabled={closeDisabled}
+            className="absolute top-4 right-4 cursor-pointer rounded-md opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <X />
             <span className="sr-only">Fechar</span>

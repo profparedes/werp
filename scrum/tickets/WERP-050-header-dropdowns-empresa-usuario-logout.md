@@ -68,11 +68,11 @@ Ao clicar no bloco/ícone da empresa no header, exibir um dropdown com informaç
 
 ## Critérios de aceite
 
-- [ ] Clicar no bloco/ícone da empresa abre/fecha um dropdown acessível com o nome, CNPJ formatado (ou “Não informado”), plano e armazenamento (e demais dados reais disponíveis), sem overflow em mobile.
-- [ ] Clicar no avatar/nome do usuário abre/fecha um dropdown acessível com nome, e-mail, cargo/perfil, status e “membro desde” (e dados disponíveis do contrato), mantendo avatar/iniciais e comportamento mobile.
-- [ ] Os dropdowns fecham por clique fora/`Esc`/abertura do outro, gerenciam foco e não quebram o layout do header; nenhum dado fictício é exibido.
-- [ ] Clicar em “Sair” abre modal de confirmação; “Cancelar”/`Esc`/backdrop mantêm a sessão; somente “Sair” confirma e encerra a sessão, com loading e navegação para `/entrar`.
-- [ ] `npm run build`, `npm run lint`, Prettier e testes aplicáveis passam; `CONTEXT.md` atualizado (incluindo a ausência de “unidade” no contrato atual).
+- [x] Clicar no bloco/ícone da empresa abre/fecha um dropdown acessível com o nome, CNPJ formatado (ou “Não informado”), plano e armazenamento (e demais dados reais disponíveis), sem overflow em mobile.
+- [x] Clicar no avatar/nome do usuário abre/fecha um dropdown acessível com nome, e-mail, cargo/perfil, status e “membro desde” (e dados disponíveis do contrato), mantendo avatar/iniciais e comportamento mobile.
+- [x] Os dropdowns fecham por clique fora/`Esc`/abertura do outro, gerenciam foco e não quebram o layout do header; nenhum dado fictício é exibido.
+- [x] Clicar em “Sair” abre modal de confirmação; “Cancelar”/`Esc`/backdrop mantêm a sessão; somente “Sair” confirma e encerra a sessão, com loading e navegação para `/entrar`.
+- [x] `npm run build`, `npm run lint`, Prettier e testes aplicáveis passam; `CONTEXT.md` atualizado (incluindo a ausência de “unidade” no contrato atual).
 
 ## Arquivos/áreas esperadas
 

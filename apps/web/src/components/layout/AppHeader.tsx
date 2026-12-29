@@ -1,25 +1,80 @@
-import { useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Building2, Loader2, LogOut, Menu } from "lucide-react";
 import { useNavigate } from "react-router";
 
+import { InfoDropdown } from "@/components/layout/InfoDropdown";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { formatBytes } from "@/lib/files";
+import { formatCnpj, formatMemberSince, formatPlan, formatUserStatus } from "@/lib/header-info";
 import { getInitials, roleLabel } from "@/lib/labels";
+import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
 
 interface AppHeaderProps {
   onOpenMobileSidebar: () => void;
 }
 
+type OpenDropdown = "tenant" | "user" | null;
+
+interface InfoFieldProps {
+  label: string;
+  mono?: boolean;
+  children: ReactNode;
+}
+
+function InfoField({ label, mono = false, children }: InfoFieldProps) {
+  return (
+    <div className="min-w-0 space-y-0.5">
+      <dt className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+        {label}
+      </dt>
+      <dd
+        className={cn("text-sm break-words text-foreground", mono && "font-mono text-xs break-all")}
+      >
+        {children}
+      </dd>
+    </div>
+  );
+}
+
 /**
- * Authenticated layout header: tenant context, user/role, mobile sidebar
- * toggle, and logout (centralized here since WERP-011).
+ * Authenticated layout header: tenant/user info dropdowns, mobile sidebar
+ * toggle, and centralized logout confirmation (logout centralized here since WERP-011).
  */
 export function AppHeader({ onOpenMobileSidebar }: AppHeaderProps) {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const tenant = useAuthStore((state) => state.tenant);
   const signOut = useAuthStore((state) => state.signOut);
+  const [openDropdown, setOpenDropdown] = useState<OpenDropdown>(null);
+  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const tenantDropdownId = useId();
+  const userDropdownId = useId();
+
+  function handleDropdownOpenChange(kind: Exclude<OpenDropdown, null>, open: boolean) {
+    setOpenDropdown((current) => (open ? kind : current === kind ? null : current));
+  }
+
+  function requestSignOut() {
+    if (signingOut) return;
+    setOpenDropdown(null);
+    setLogoutDialogOpen(true);
+  }
+
+  function handleLogoutDialogOpenChange(open: boolean) {
+    if (signingOut) return;
+    setLogoutDialogOpen(open);
+  }
 
   async function handleSignOut() {
     if (signingOut) return;
@@ -28,70 +83,158 @@ export function AppHeader({ onOpenMobileSidebar }: AppHeaderProps) {
       await signOut();
     } finally {
       setSigningOut(false);
+      setLogoutDialogOpen(false);
       navigate("/entrar", { replace: true });
     }
   }
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b bg-card/95 px-4 backdrop-blur sm:px-6 lg:px-8">
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="lg:hidden"
-        onClick={onOpenMobileSidebar}
-        aria-label="Abrir menu de navegação"
-      >
-        <Menu />
-      </Button>
-
-      <div className="flex min-w-0 items-center gap-2.5">
-        <span className="hidden size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground sm:flex">
-          <Building2 className="size-4" aria-hidden="true" />
-        </span>
-        <div className="min-w-0 leading-tight">
-          <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-            Empresa
-          </p>
-          <p className="truncate text-sm font-semibold">{tenant?.name ?? "—"}</p>
-        </div>
-      </div>
-
-      <div className="ml-auto flex items-center gap-3">
-        {user && (
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span
-              aria-hidden="true"
-              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary"
-            >
-              {getInitials(user.name)}
-            </span>
-            <div className="hidden min-w-0 leading-tight sm:block">
-              <p className="truncate text-sm font-medium">{user.name}</p>
-              <p className="truncate text-xs text-muted-foreground">{roleLabel(user.role)}</p>
-            </div>
-            <span className="sr-only sm:hidden">
-              {user.name} — {roleLabel(user.role)}
-            </span>
-          </div>
-        )}
-
+    <>
+      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b bg-card/95 px-4 backdrop-blur sm:px-6 lg:px-8">
         <Button
           type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => void handleSignOut()}
-          disabled={signingOut}
-          aria-label="Sair da conta"
+          variant="ghost"
+          size="icon"
+          className="lg:hidden"
+          onClick={onOpenMobileSidebar}
+          aria-label="Abrir menu de navegação"
         >
-          {signingOut ? (
-            <Loader2 className="animate-spin" aria-hidden="true" />
-          ) : (
-            <LogOut aria-hidden="true" />
-          )}
-          <span className="hidden sm:inline">Sair</span>
+          <Menu />
         </Button>
-      </div>
-    </header>
+
+        <InfoDropdown
+          id={tenantDropdownId}
+          open={openDropdown === "tenant"}
+          onOpenChange={(open) => handleDropdownOpenChange("tenant", open)}
+          panelLabel="Informações da empresa"
+          panelAlign="left"
+          triggerClassName="gap-2.5 rounded-lg px-1.5 py-1"
+          trigger={
+            <>
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
+                <Building2 className="size-4" aria-hidden="true" />
+              </span>
+              <span className="flex min-w-0 flex-col text-left leading-tight">
+                <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                  Empresa
+                </span>
+                <span className="min-w-0 truncate text-sm font-semibold">
+                  {tenant?.name ?? "—"}
+                </span>
+              </span>
+            </>
+          }
+        >
+          <p className="mb-3 text-sm font-semibold">Dados da empresa</p>
+          <dl className="space-y-3">
+            <InfoField label="Empresa">{tenant?.name ?? "—"}</InfoField>
+            <InfoField label="CNPJ">{formatCnpj(tenant?.cnpj)}</InfoField>
+            <InfoField label="Plano">
+              <Badge variant="secondary">{formatPlan(tenant?.plan)}</Badge>
+            </InfoField>
+            <InfoField label="Armazenamento">
+              {formatBytes(tenant?.storage_used_bytes ?? 0)} de{" "}
+              {formatBytes(tenant?.storage_limit_bytes ?? 0)}
+            </InfoField>
+            <InfoField label="Cliente desde">{formatMemberSince(tenant?.created_at)}</InfoField>
+            <InfoField label="ID da empresa" mono>
+              {tenant?.id ?? "—"}
+            </InfoField>
+          </dl>
+        </InfoDropdown>
+
+        <div className="ml-auto flex items-center gap-3">
+          {user && (
+            <InfoDropdown
+              id={userDropdownId}
+              open={openDropdown === "user"}
+              onOpenChange={(open) => handleDropdownOpenChange("user", open)}
+              panelLabel="Informações do usuário"
+              panelAlign="right"
+              triggerClassName="gap-2.5 rounded-lg px-1.5 py-1"
+              trigger={
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary"
+                  >
+                    {getInitials(user.name)}
+                  </span>
+                  <span className="hidden min-w-0 flex-col text-left leading-tight sm:flex">
+                    <span className="truncate text-sm font-medium">{user.name}</span>
+                    <span className="truncate text-xs text-muted-foreground">
+                      {roleLabel(user.role)}
+                    </span>
+                  </span>
+                  <span className="sr-only sm:hidden">
+                    {user.name} — {roleLabel(user.role)}
+                  </span>
+                </>
+              }
+            >
+              <p className="mb-3 text-sm font-semibold">Dados do usuário</p>
+              <dl className="space-y-3">
+                <InfoField label="Nome">{user.name}</InfoField>
+                <InfoField label="E-mail">{user.email}</InfoField>
+                <InfoField label="Cargo / Perfil">{roleLabel(user.role)}</InfoField>
+                <InfoField label="Status">
+                  <Badge variant={user.is_active ? "success" : "secondary"}>
+                    {formatUserStatus(user.is_active)}
+                  </Badge>
+                </InfoField>
+                <InfoField label="Membro desde">{formatMemberSince(user.created_at)}</InfoField>
+                <InfoField label="Empresa">{tenant?.name ?? "—"}</InfoField>
+              </dl>
+            </InfoDropdown>
+          )}
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={requestSignOut}
+            disabled={signingOut}
+            aria-label="Sair da conta"
+          >
+            {signingOut ? (
+              <Loader2 className="animate-spin" aria-hidden="true" />
+            ) : (
+              <LogOut aria-hidden="true" />
+            )}
+            <span className="hidden sm:inline">Sair</span>
+          </Button>
+        </div>
+      </header>
+
+      <Dialog open={logoutDialogOpen} onOpenChange={handleLogoutDialogOpenChange}>
+        <DialogContent closeDisabled={signingOut}>
+          <DialogHeader>
+            <DialogTitle>Sair da conta?</DialogTitle>
+            <DialogDescription>
+              Você será desconectado e precisará entrar novamente para acessar o sistema.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => handleLogoutDialogOpenChange(false)}
+              disabled={signingOut}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              onClick={() => void handleSignOut()}
+              disabled={signingOut}
+              aria-busy={signingOut}
+            >
+              {signingOut && <Loader2 className="animate-spin" aria-hidden="true" />}
+              {signingOut ? "Saindo..." : "Sair"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
