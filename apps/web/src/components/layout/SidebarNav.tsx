@@ -12,6 +12,7 @@ import {
   Settings2,
   X,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Link, NavLink } from "react-router";
 
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,6 @@ import { useEnabledModules } from "@/hooks/useModuleSettings";
 import { features } from "@/lib/features";
 import { moduleIcon } from "@/lib/module-icons";
 import { cn } from "@/lib/utils";
-import { useAuthStore } from "@/store/auth-store";
 
 interface SidebarNavProps {
   /** Icon-only rail mode used on collapsed desktop. */
@@ -122,13 +122,15 @@ interface ModulesErrorProps {
 }
 
 function ModulesError({ collapsed, retrying, onRetry }: ModulesErrorProps) {
+  const { t } = useTranslation();
+
   if (collapsed) {
     return (
       <button
         type="button"
         onClick={onRetry}
-        title="Não foi possível carregar os módulos. Tentar novamente"
-        aria-label="Não foi possível carregar os módulos. Tentar novamente"
+        title={t("nav.modulesErrorRetry")}
+        aria-label={t("nav.modulesErrorRetry")}
         className="flex w-full justify-center rounded-md px-0 py-2 text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
       >
         <CircleAlert className="size-4" aria-hidden="true" />
@@ -140,11 +142,9 @@ function ModulesError({ collapsed, retrying, onRetry }: ModulesErrorProps) {
     <div className="mx-1 space-y-2 rounded-md border border-sidebar-border bg-sidebar-accent/40 p-3">
       <p className="flex items-center gap-1.5 text-xs font-medium">
         <CircleAlert className="size-3.5" aria-hidden="true" />
-        Módulos indisponíveis
+        {t("nav.modulesErrorTitle")}
       </p>
-      <p className="text-xs text-sidebar-foreground/70">
-        Não foi possível carregar os módulos da empresa.
-      </p>
+      <p className="text-xs text-sidebar-foreground/70">{t("nav.modulesErrorDescription")}</p>
       <Button
         type="button"
         variant="outline"
@@ -154,7 +154,7 @@ function ModulesError({ collapsed, retrying, onRetry }: ModulesErrorProps) {
         disabled={retrying}
       >
         <RefreshCw className={cn(retrying && "animate-spin")} aria-hidden="true" />
-        Tentar novamente
+        {t("common.retry")}
       </Button>
     </div>
   );
@@ -164,8 +164,10 @@ function ModulesError({ collapsed, retrying, onRetry }: ModulesErrorProps) {
  * Sidebar navigation content (shared between desktop and mobile drawer).
  *
  * The module list comes from `GET /api/settings/modules`: only `is_enabled`
- * modules are rendered. Configurações appears only for `admin`, and Central de
- * Arquivos respects the `features.files` feature flag.
+ * modules are rendered. Configurações is available to every authenticated user
+ * since WERP-054 (language is a personal preference; module/column settings
+ * inside the page remain admin-only). Central de Arquivos respects the
+ * `features.files` feature flag.
  */
 export function SidebarNav({
   collapsed = false,
@@ -173,9 +175,8 @@ export function SidebarNav({
   onToggleCollapsed,
   onRequestClose,
 }: SidebarNavProps) {
-  const role = useAuthStore((state) => state.user?.role);
+  const { t } = useTranslation();
   const { modules, isPending, isError, isFetching, refetch } = useEnabledModules();
-  const canManageSettings = role === "admin";
 
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
@@ -188,7 +189,7 @@ export function SidebarNav({
         <Link
           to="/"
           onClick={onNavigate}
-          aria-label="WERP — ir para o dashboard"
+          aria-label={t("nav.brandAria")}
           className="flex min-w-0 items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none"
         >
           <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground shadow-xs">
@@ -197,7 +198,7 @@ export function SidebarNav({
           <span className={cn("flex min-w-0 flex-col leading-none", collapsed && "sr-only")}>
             <span className="text-base font-semibold tracking-tight">WERP</span>
             <span className="truncate text-[11px] font-medium tracking-wide text-sidebar-foreground/60 uppercase">
-              Gestão de soldagem
+              {t("app.brandTagline")}
             </span>
           </span>
         </Link>
@@ -209,33 +210,33 @@ export function SidebarNav({
             size="icon-sm"
             className="ml-auto"
             onClick={onRequestClose}
-            aria-label="Fechar menu de navegação"
+            aria-label={t("nav.closeMenu")}
           >
             <X />
           </Button>
         )}
       </div>
 
-      <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4" aria-label="Navegação principal">
-        <SidebarSection title="Visão geral" collapsed={collapsed}>
+      <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4" aria-label={t("nav.mainAria")}>
+        <SidebarSection title={t("nav.sections.overview")} collapsed={collapsed}>
           <SidebarLink
             to="/"
             end
             icon={LayoutDashboard}
-            label="Dashboard"
+            label={t("nav.items.dashboard")}
             collapsed={collapsed}
             onNavigate={onNavigate}
           />
           <SidebarLink
             to="/timeline"
             icon={CalendarClock}
-            label="Timeline"
+            label={t("nav.items.timeline")}
             collapsed={collapsed}
             onNavigate={onNavigate}
           />
         </SidebarSection>
 
-        <SidebarSection title="Módulos" collapsed={collapsed}>
+        <SidebarSection title={t("nav.sections.modules")} collapsed={collapsed}>
           {isPending ? (
             <ModuleSkeleton collapsed={collapsed} />
           ) : isError ? (
@@ -246,7 +247,7 @@ export function SidebarNav({
             />
           ) : modules.length === 0 ? (
             <p className={cn("px-3 text-xs text-sidebar-foreground/60", collapsed && "sr-only")}>
-              Nenhum módulo ativo.
+              {t("nav.noActiveModules")}
             </p>
           ) : (
             modules.map((module) => (
@@ -262,28 +263,24 @@ export function SidebarNav({
           )}
         </SidebarSection>
 
-        {(features.files || canManageSettings) && (
-          <SidebarSection title="Sistema" collapsed={collapsed}>
-            {features.files && (
-              <SidebarLink
-                to="/arquivos"
-                icon={FolderOpen}
-                label="Arquivos"
-                collapsed={collapsed}
-                onNavigate={onNavigate}
-              />
-            )}
-            {canManageSettings && (
-              <SidebarLink
-                to="/configuracoes"
-                icon={Settings2}
-                label="Configurações"
-                collapsed={collapsed}
-                onNavigate={onNavigate}
-              />
-            )}
-          </SidebarSection>
-        )}
+        <SidebarSection title={t("nav.sections.system")} collapsed={collapsed}>
+          {features.files && (
+            <SidebarLink
+              to="/arquivos"
+              icon={FolderOpen}
+              label={t("nav.items.files")}
+              collapsed={collapsed}
+              onNavigate={onNavigate}
+            />
+          )}
+          <SidebarLink
+            to="/configuracoes"
+            icon={Settings2}
+            label={t("nav.items.settings")}
+            collapsed={collapsed}
+            onNavigate={onNavigate}
+          />
+        </SidebarSection>
       </nav>
 
       {onToggleCollapsed && (
@@ -293,8 +290,8 @@ export function SidebarNav({
             variant="ghost"
             size="sm"
             onClick={onToggleCollapsed}
-            title={collapsed ? "Expandir menu lateral" : "Recolher menu lateral"}
-            aria-label={collapsed ? "Expandir menu lateral" : "Recolher menu lateral"}
+            title={collapsed ? t("nav.expandTitle") : t("nav.collapseTitle")}
+            aria-label={collapsed ? t("nav.expandTitle") : t("nav.collapseTitle")}
             className={cn(
               "w-full justify-start gap-2 text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
               collapsed && "justify-center px-0",
@@ -302,7 +299,7 @@ export function SidebarNav({
           >
             {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
             <span className={cn(collapsed && "sr-only")}>
-              {collapsed ? "Expandir" : "Recolher"}
+              {collapsed ? t("nav.expand") : t("nav.collapse")}
             </span>
           </Button>
         </div>

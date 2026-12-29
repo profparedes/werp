@@ -80,12 +80,12 @@ Criar a infraestrutura de internacionalização do front-end com **i18next/react
 
 ## Critérios de aceite
 
-- [ ] `i18next`/`react-i18next` configurados com `pt-BR` e `en`, recursos com chaves paritárias e testes unitários de `localeFromCountry`/normalização/formatters/paridade passando.
-- [ ] Sem preferência salva, país `BR` detectado pelo IP usa `pt-BR` e qualquer outro país/erro/timeout usa `en`; a detecção não trava a tela além do timeout e é cacheada para não repetir a cada navegação.
-- [ ] Usuário logado que escolhe um idioma em `/configuracoes` tem a escolha gravada em `localStorage["werp.locale.<userId>"]` (chave por usuário) e aplicada imediatamente; ao recarregar/login com o mesmo usuário a preferência prevalece sobre o IP; outro usuário não herda a preferência; logout volta ao idioma automático por IP.
-- [ ] `/configuracoes` está acessível a todos os usuários autenticados com o card de idioma; módulos/colunas continuam restritos a `admin`; sidebar mostra Configurações para todos e o restante do shell/login/NotFound/Configurações está traduzido.
-- [ ] `<html lang>` e formatação de datas/números/bytes refletem o idioma ativo; troca de idioma não recarrega a página nem perde estado de rascunho de módulos.
-- [ ] `npm run build`, `npm run lint`, Prettier e testes unitários aplicáveis passam; `CONTEXT.md` atualizado.
+- [x] `i18next`/`react-i18next` configurados com `pt-BR` e `en`, recursos com chaves paritárias e testes unitários de `localeFromCountry`/normalização/formatters/paridade passando.
+- [x] Sem preferência salva, país `BR` detectado pelo IP usa `pt-BR` e qualquer outro país/erro/timeout usa `en`; a detecção não trava a tela além do timeout e é cacheada para não repetir a cada navegação.
+- [x] Usuário logado que escolhe um idioma em `/configuracoes` tem a escolha gravada em `localStorage["werp.locale.<userId>"]` (chave por usuário) e aplicada imediatamente; ao recarregar/login com o mesmo usuário a preferência prevalece sobre o IP; outro usuário não herda a preferência; logout volta ao idioma automático por IP.
+- [x] `/configuracoes` está acessível a todos os usuários autenticados com o card de idioma; módulos/colunas continuam restritos a `admin`; sidebar mostra Configurações para todos e o restante do shell/login/NotFound/Configurações está traduzido.
+- [x] `<html lang>` e formatação de datas/números/bytes refletem o idioma ativo; troca de idioma não recarrega a página nem perde estado de rascunho de módulos.
+- [x] `npm run build`, `npm run lint`, Prettier e testes unitários aplicáveis passam; `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

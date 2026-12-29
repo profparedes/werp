@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 
@@ -49,6 +50,8 @@ function DialogContent({
   overlayClassName,
   ...props
 }: DialogContentProps) {
+  const { t } = useTranslation();
+
   return (
     <DialogPortal>
       <DialogOverlay className={overlayClassName} />
@@ -68,7 +71,7 @@ function DialogContent({
             className="absolute top-4 right-4 cursor-pointer rounded-md opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <X />
-            <span className="sr-only">Fechar</span>
+            <span className="sr-only">{t("common.close")}</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>

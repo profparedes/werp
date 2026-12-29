@@ -1,5 +1,7 @@
 import { create } from "zustand";
 
+import { i18n } from "@/i18n/config";
+import { applySessionLocale } from "@/i18n/resolve-locale";
 import { ApiError, api, setAuthTokenProvider } from "@/lib/api";
 import { queryClient } from "@/lib/query-client";
 
@@ -60,7 +62,7 @@ export interface AuthStore {
   user: AuthUser | null;
   tenant: AuthTenant | null;
   status: AuthStatus;
-  /** Message shown on the login screen when the session ends/is invalid. */
+  /** Translation key shown on the login screen when the session ends/is invalid. */
   sessionNotice: string | null;
   initialize: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
@@ -71,6 +73,21 @@ export interface AuthStore {
 }
 
 const DEFAULT_DEVICE_NAME = "werp-web";
+
+const SESSION_NOTICE_KEYS = {
+  validation: "errors.auth.sessionValidation",
+  inactive: "errors.auth.inactiveUser",
+  expired: "errors.auth.sessionExpired",
+} as const;
+
+/** Applies the user/IP locale without letting a locale error break auth flows. */
+async function applyLocaleForUser(userId: string | null): Promise<void> {
+  try {
+    await applySessionLocale(userId);
+  } catch {
+    // i18n already falls back to pt-BR; auth state must not be affected by locale failures.
+  }
+}
 
 function getStorage(): Storage | null {
   if (typeof window === "undefined") return null;
@@ -147,6 +164,7 @@ export const useAuthStore = create<AuthStore>()((set, get) => {
             status: "unauthenticated",
             sessionNotice: null,
           });
+          await applyLocaleForUser(null);
           return;
         }
 
@@ -154,6 +172,8 @@ export const useAuthStore = create<AuthStore>()((set, get) => {
 
         try {
           const response = await api.get<MeResponse>("/auth/me");
+          // Wait for the profile's saved preference (or IP fallback) before exposing the shell.
+          await applyLocaleForUser(response.data.user.id);
           set({
             accessToken: storedToken,
             user: response.data.user,
@@ -162,15 +182,16 @@ export const useAuthStore = create<AuthStore>()((set, get) => {
             sessionNotice: null,
           });
         } catch (error) {
-          let notice = "Não foi possível validar sua sessão. Entre novamente.";
+          let notice: string = SESSION_NOTICE_KEYS.validation;
           if (error instanceof ApiError) {
             if (error.status === 403) {
-              notice = "Usuário inativo. Entre em contato com o administrador da sua empresa.";
+              notice = SESSION_NOTICE_KEYS.inactive;
             } else if (error.isUnauthenticated) {
-              notice = "Sua sessão expirou. Entre novamente.";
+              notice = SESSION_NOTICE_KEYS.expired;
             }
           }
           clearLocalSession(notice);
+          await applyLocaleForUser(null);
         }
       })();
 
@@ -186,11 +207,7 @@ export const useAuthStore = create<AuthStore>()((set, get) => {
 
       const token = response.data.token?.trim();
       if (!token) {
-        throw new ApiError(
-          500,
-          "INVALID_RESPONSE",
-          "Não foi possível iniciar a sessão. Tente novamente.",
-        );
+        throw new ApiError(500, "INVALID_RESPONSE", i18n.t("errors.auth.invalidResponse"));
       }
 
       persistToken(token);
@@ -198,6 +215,8 @@ export const useAuthStore = create<AuthStore>()((set, get) => {
 
       try {
         const me = await api.get<MeResponse>("/auth/me");
+        // Apply the new user's own preference (never the previous user's) before entering the app.
+        await applyLocaleForUser(me.data.user.id);
         queryClient.clear();
         set({
           accessToken: token,
@@ -209,9 +228,10 @@ export const useAuthStore = create<AuthStore>()((set, get) => {
       } catch (error) {
         const notice =
           error instanceof ApiError && error.status === 403
-            ? "Usuário inativo. Entre em contato com o administrador da sua empresa."
-            : "Não foi possível validar sua sessão. Entre novamente.";
+            ? SESSION_NOTICE_KEYS.inactive
+            : SESSION_NOTICE_KEYS.validation;
         clearLocalSession(notice);
+        await applyLocaleForUser(null);
         throw error;
       }
     },
@@ -231,6 +251,7 @@ export const useAuthStore = create<AuthStore>()((set, get) => {
         // Network failures or an already revoked token do not prevent clearing local session.
       } finally {
         clearLocalSession();
+        await applyLocaleForUser(null);
       }
     },
 
@@ -248,7 +269,8 @@ export const useAuthStore = create<AuthStore>()((set, get) => {
         });
       } catch (error) {
         if (error instanceof ApiError && error.isUnauthenticated) {
-          clearLocalSession("Sua sessão expirou. Entre novamente.");
+          clearLocalSession(SESSION_NOTICE_KEYS.expired);
+          await applyLocaleForUser(null);
         }
       }
     },

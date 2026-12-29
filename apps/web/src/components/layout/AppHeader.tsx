@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import { Building2, Loader2, LogOut, Menu } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
 import { InfoDropdown } from "@/components/layout/InfoDropdown";
@@ -51,6 +52,7 @@ function InfoField({ label, mono = false, children }: InfoFieldProps) {
  * toggle, and centralized logout confirmation (logout centralized here since WERP-011).
  */
 export function AppHeader({ onOpenMobileSidebar }: AppHeaderProps) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const tenant = useAuthStore((state) => state.tenant);
@@ -97,7 +99,7 @@ export function AppHeader({ onOpenMobileSidebar }: AppHeaderProps) {
           size="icon"
           className="lg:hidden"
           onClick={onOpenMobileSidebar}
-          aria-label="Abrir menu de navegação"
+          aria-label={t("header.mobileMenuAria")}
         >
           <Menu />
         </Button>
@@ -106,7 +108,7 @@ export function AppHeader({ onOpenMobileSidebar }: AppHeaderProps) {
           id={tenantDropdownId}
           open={openDropdown === "tenant"}
           onOpenChange={(open) => handleDropdownOpenChange("tenant", open)}
-          panelLabel="Informações da empresa"
+          panelLabel={t("header.tenant.panelLabel")}
           panelAlign="left"
           triggerClassName="gap-2.5 rounded-lg px-1.5 py-1"
           trigger={
@@ -116,7 +118,7 @@ export function AppHeader({ onOpenMobileSidebar }: AppHeaderProps) {
               </span>
               <span className="flex min-w-0 flex-col text-left leading-tight">
                 <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-                  Empresa
+                  {t("header.tenant.triggerLabel")}
                 </span>
                 <span className="min-w-0 truncate text-sm font-semibold">
                   {tenant?.name ?? "—"}
@@ -125,19 +127,23 @@ export function AppHeader({ onOpenMobileSidebar }: AppHeaderProps) {
             </>
           }
         >
-          <p className="mb-3 text-sm font-semibold">Dados da empresa</p>
+          <p className="mb-3 text-sm font-semibold">{t("header.tenant.title")}</p>
           <dl className="space-y-3">
-            <InfoField label="Empresa">{tenant?.name ?? "—"}</InfoField>
-            <InfoField label="CNPJ">{formatCnpj(tenant?.cnpj)}</InfoField>
-            <InfoField label="Plano">
+            <InfoField label={t("header.tenant.name")}>{tenant?.name ?? "—"}</InfoField>
+            <InfoField label={t("header.tenant.cnpj")}>{formatCnpj(tenant?.cnpj)}</InfoField>
+            <InfoField label={t("header.tenant.plan")}>
               <Badge variant="secondary">{formatPlan(tenant?.plan)}</Badge>
             </InfoField>
-            <InfoField label="Armazenamento">
-              {formatBytes(tenant?.storage_used_bytes ?? 0)} de{" "}
-              {formatBytes(tenant?.storage_limit_bytes ?? 0)}
+            <InfoField label={t("header.tenant.storage")}>
+              {t("header.tenant.storageValue", {
+                used: formatBytes(tenant?.storage_used_bytes ?? 0),
+                limit: formatBytes(tenant?.storage_limit_bytes ?? 0),
+              })}
             </InfoField>
-            <InfoField label="Cliente desde">{formatMemberSince(tenant?.created_at)}</InfoField>
-            <InfoField label="ID da empresa" mono>
+            <InfoField label={t("header.tenant.memberSince")}>
+              {formatMemberSince(tenant?.created_at)}
+            </InfoField>
+            <InfoField label={t("header.tenant.id")} mono>
               {tenant?.id ?? "—"}
             </InfoField>
           </dl>
@@ -149,7 +155,7 @@ export function AppHeader({ onOpenMobileSidebar }: AppHeaderProps) {
               id={userDropdownId}
               open={openDropdown === "user"}
               onOpenChange={(open) => handleDropdownOpenChange("user", open)}
-              panelLabel="Informações do usuário"
+              panelLabel={t("header.user.panelLabel")}
               panelAlign="right"
               triggerClassName="gap-2.5 rounded-lg px-1.5 py-1"
               trigger={
@@ -172,18 +178,20 @@ export function AppHeader({ onOpenMobileSidebar }: AppHeaderProps) {
                 </>
               }
             >
-              <p className="mb-3 text-sm font-semibold">Dados do usuário</p>
+              <p className="mb-3 text-sm font-semibold">{t("header.user.title")}</p>
               <dl className="space-y-3">
-                <InfoField label="Nome">{user.name}</InfoField>
-                <InfoField label="E-mail">{user.email}</InfoField>
-                <InfoField label="Cargo / Perfil">{roleLabel(user.role)}</InfoField>
-                <InfoField label="Status">
+                <InfoField label={t("header.user.name")}>{user.name}</InfoField>
+                <InfoField label={t("header.user.email")}>{user.email}</InfoField>
+                <InfoField label={t("header.user.role")}>{roleLabel(user.role)}</InfoField>
+                <InfoField label={t("header.user.status")}>
                   <Badge variant={user.is_active ? "success" : "secondary"}>
                     {formatUserStatus(user.is_active)}
                   </Badge>
                 </InfoField>
-                <InfoField label="Membro desde">{formatMemberSince(user.created_at)}</InfoField>
-                <InfoField label="Empresa">{tenant?.name ?? "—"}</InfoField>
+                <InfoField label={t("header.user.memberSince")}>
+                  {formatMemberSince(user.created_at)}
+                </InfoField>
+                <InfoField label={t("header.user.company")}>{tenant?.name ?? "—"}</InfoField>
               </dl>
             </InfoDropdown>
           )}
@@ -194,14 +202,14 @@ export function AppHeader({ onOpenMobileSidebar }: AppHeaderProps) {
             size="sm"
             onClick={requestSignOut}
             disabled={signingOut}
-            aria-label="Sair da conta"
+            aria-label={t("header.signOutAria")}
           >
             {signingOut ? (
               <Loader2 className="animate-spin" aria-hidden="true" />
             ) : (
               <LogOut aria-hidden="true" />
             )}
-            <span className="hidden sm:inline">Sair</span>
+            <span className="hidden sm:inline">{t("common.logout")}</span>
           </Button>
         </div>
       </header>
@@ -209,10 +217,8 @@ export function AppHeader({ onOpenMobileSidebar }: AppHeaderProps) {
       <Dialog open={logoutDialogOpen} onOpenChange={handleLogoutDialogOpenChange}>
         <DialogContent closeDisabled={signingOut}>
           <DialogHeader>
-            <DialogTitle>Sair da conta?</DialogTitle>
-            <DialogDescription>
-              Você será desconectado e precisará entrar novamente para acessar o sistema.
-            </DialogDescription>
+            <DialogTitle>{t("auth.logout.title")}</DialogTitle>
+            <DialogDescription>{t("auth.logout.description")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button
@@ -221,7 +227,7 @@ export function AppHeader({ onOpenMobileSidebar }: AppHeaderProps) {
               onClick={() => handleLogoutDialogOpenChange(false)}
               disabled={signingOut}
             >
-              Cancelar
+              {t("common.cancel")}
             </Button>
             <Button
               type="button"
@@ -230,7 +236,7 @@ export function AppHeader({ onOpenMobileSidebar }: AppHeaderProps) {
               aria-busy={signingOut}
             >
               {signingOut && <Loader2 className="animate-spin" aria-hidden="true" />}
-              {signingOut ? "Saindo..." : "Sair"}
+              {signingOut ? t("auth.logout.signingOut") : t("common.logout")}
             </Button>
           </DialogFooter>
         </DialogContent>

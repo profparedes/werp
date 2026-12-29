@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import * as SheetPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
@@ -64,6 +65,8 @@ function SheetContent({
   overlayClassName,
   ...props
 }: SheetContentProps) {
+  const { t } = useTranslation();
+
   return (
     <SheetPrimitive.Portal>
       <SheetOverlay className={overlayClassName} />
@@ -79,7 +82,7 @@ function SheetContent({
             className="absolute top-4 right-4 cursor-pointer rounded-md opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <X />
-            <span className="sr-only">Fechar</span>
+            <span className="sr-only">{t("common.close")}</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Content>

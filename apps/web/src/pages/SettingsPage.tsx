@@ -14,6 +14,7 @@ import {
   Settings2,
   ShieldAlert,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import { AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -26,7 +27,10 @@ import {
   useUpdateModuleSetting,
   type ModuleSetting,
 } from "@/hooks/useModuleSettings";
+import { useActiveLocale } from "@/hooks/useLocale";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { changeUserLocale } from "@/i18n/resolve-locale";
+import type { SupportedLocale } from "@/i18n/locale";
 import { ApiError } from "@/lib/api";
 import { columnTypeLabel } from "@/lib/labels";
 import { moduleIcon } from "@/lib/module-icons";
@@ -41,18 +45,78 @@ function sameColumnKeys(a: string[], b: string[]): boolean {
   return b.every((key) => keys.has(key));
 }
 
+const LANGUAGE_OPTIONS: ReadonlyArray<{ value: SupportedLocale; key: string }> = [
+  { value: "pt-BR", key: "settings.language.options.ptBR" },
+  { value: "en", key: "settings.language.options.en" },
+];
+
+function LanguageSettingsCard() {
+  const { t } = useTranslation();
+  const locale = useActiveLocale();
+  const userId = useAuthStore((state) => state.user?.id);
+  const descriptionId = "settings-language-description";
+
+  async function handleLocaleChange(next: SupportedLocale) {
+    if (!userId || next === locale) return;
+    await changeUserLocale(userId, next);
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("settings.language.title")}</CardTitle>
+        <CardDescription id={descriptionId}>{t("settings.language.description")}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <fieldset aria-describedby={descriptionId} disabled={!userId}>
+          <legend className="sr-only">{t("settings.language.legend")}</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {LANGUAGE_OPTIONS.map((option) => {
+              const checked = locale === option.value;
+              return (
+                <label
+                  key={option.value}
+                  className={cn(
+                    "flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors",
+                    checked
+                      ? "border-primary bg-primary/5 text-foreground"
+                      : "border-input hover:bg-muted/40",
+                    !userId && "cursor-not-allowed opacity-60",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="werp-locale"
+                    value={option.value}
+                    checked={checked}
+                    onChange={() => void handleLocaleChange(option.value)}
+                    className="size-4 shrink-0 accent-primary"
+                  />
+                  <span>{t(option.key)}</span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      </CardContent>
+    </Card>
+  );
+}
+
 /**
- * Settings page (WERP-012).
+ * Settings page (WERP-012, expanded in WERP-054).
  *
- * Consumes `GET /api/settings/modules` and persists each module via
- * `PUT /api/settings/modules/{moduleKey}`. Saving is per module, with a local
- * draft, discard changes, and success/error feedback. Invalidating
- * `queryKeys.settings.modules()` keeps the sidebar in sync.
+ * Every authenticated user can manage their personal interface language here.
+ * Module/column settings consume `GET /api/settings/modules` and persist each
+ * module via `PUT /api/settings/modules/{moduleKey}` for admins only. Saving is
+ * per module, with a local draft, discard changes, and success/error feedback.
+ * Invalidating `queryKeys.settings.modules()` keeps the sidebar in sync.
  */
 export function SettingsPage() {
+  const { t } = useTranslation();
   const role = useAuthStore((state) => state.user?.role);
   const isAdmin = role === "admin";
-  useDocumentTitle("Configurações");
+  useDocumentTitle(t("settings.documentTitle"));
   const {
     data: modules = [],
     isPending,
@@ -62,107 +126,116 @@ export function SettingsPage() {
     refetch,
   } = useModuleSettings();
 
-  if (!isAdmin) {
-    return (
-      <div className="mx-auto max-w-3xl">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ShieldAlert className="size-5 text-destructive" aria-hidden="true" />
-              Acesso restrito
-            </CardTitle>
-            <CardDescription>
-              Somente administradores podem ativar módulos e escolher colunas ocultas da empresa.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button asChild>
-              <Link to="/">Voltar ao painel</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
   const enabledCount = modules.filter((module) => module.is_enabled).length;
   const hiddenCount = modules.reduce((total, module) => total + module.hidden_columns.length, 0);
   const queryErrorMessage =
-    error instanceof ApiError
-      ? error.message
-      : "Não foi possível carregar a configuração de módulos.";
+    error instanceof ApiError ? error.message : t("settings.modules.loadErrorFallback");
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
       <section className="space-y-3">
-        <Badge variant="secondary">Administração</Badge>
+        <Badge variant="secondary">
+          {isAdmin ? t("settings.badgeAdmin") : t("settings.badgeAccount")}
+        </Badge>
         <div className="space-y-2">
-          <h1 className="text-3xl font-semibold tracking-tight">Configurações de módulos</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{t("settings.title")}</h1>
           <p className="max-w-2xl text-muted-foreground">
-            Ative os módulos que sua equipe utiliza e escolha quais colunas opcionais ficam
-            visíveis. As alterações valem para todos os usuários da empresa.
+            {isAdmin ? t("settings.descriptionAdmin") : t("settings.descriptionUser")}
           </p>
         </div>
-
-        {!isPending && !isError && (
-          <div className="flex flex-wrap gap-2">
-            <Badge variant="info">
-              {enabledCount} de {modules.length} módulos ativos
-            </Badge>
-            <Badge variant="outline">
-              {hiddenCount === 1 ? "1 coluna oculta" : `${hiddenCount} colunas ocultas`}
-            </Badge>
-          </div>
-        )}
       </section>
 
-      {isPending ? (
-        <div className="space-y-4" aria-hidden="true">
-          {[0, 1, 2, 3].map((item) => (
-            <div key={item} className="h-40 animate-pulse rounded-xl border bg-card" />
-          ))}
-        </div>
-      ) : isError ? (
+      <LanguageSettingsCard />
+
+      {!isAdmin ? (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <CircleAlert className="size-5 text-destructive" aria-hidden="true" />
-              Não foi possível carregar os módulos
+              <ShieldAlert className="size-5 text-destructive" aria-hidden="true" />
+              {t("settings.restricted.title")}
             </CardTitle>
-            <CardDescription>{queryErrorMessage}</CardDescription>
+            <CardDescription>{t("settings.restricted.description")}</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button variant="outline" onClick={() => void refetch()} disabled={isFetching}>
-              <RefreshCw className={isFetching ? "animate-spin" : undefined} aria-hidden="true" />
-              Tentar novamente
+            <Button asChild>
+              <Link to="/">{t("common.backToDashboard")}</Link>
             </Button>
           </CardContent>
         </Card>
-      ) : modules.length === 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Settings2 className="size-5 text-primary" aria-hidden="true" />
-              Nenhum módulo disponível
-            </CardTitle>
-            <CardDescription>
-              O catálogo oficial não retornou módulos para configurar.
-            </CardDescription>
-          </CardHeader>
-        </Card>
       ) : (
-        <section className="space-y-4" aria-label="Módulos da empresa">
-          {modules.map((module) => (
-            <ModuleSettingCard key={module.key} module={module} />
-          ))}
-        </section>
-      )}
+        <>
+          <section className="space-y-4">
+            <div className="space-y-2">
+              <h2 className="text-2xl font-semibold tracking-tight">
+                {t("settings.modules.heading")}
+              </h2>
+              <p className="max-w-2xl text-muted-foreground">{t("settings.modules.description")}</p>
+            </div>
 
-      <p className="flex items-start gap-2 text-xs text-muted-foreground">
-        <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        Colunas obrigatórias não podem ser ocultadas. Módulos desativados deixam de aparecer na
-        navegação, mas mantêm a configuração de colunas para quando forem reativados.
-      </p>
+            {!isPending && !isError && (
+              <div className="flex flex-wrap gap-2">
+                <Badge variant="info">
+                  {t("settings.modules.summary.active", {
+                    active: enabledCount,
+                    total: modules.length,
+                  })}
+                </Badge>
+                <Badge variant="outline">
+                  {t("settings.modules.summary.hidden", { count: hiddenCount })}
+                </Badge>
+              </div>
+            )}
+          </section>
+
+          {isPending ? (
+            <div className="space-y-4" aria-hidden="true">
+              {[0, 1, 2, 3].map((item) => (
+                <div key={item} className="h-40 animate-pulse rounded-xl border bg-card" />
+              ))}
+            </div>
+          ) : isError ? (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <CircleAlert className="size-5 text-destructive" aria-hidden="true" />
+                  {t("settings.modules.loadErrorTitle")}
+                </CardTitle>
+                <CardDescription>{queryErrorMessage}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button variant="outline" onClick={() => void refetch()} disabled={isFetching}>
+                  <RefreshCw
+                    className={isFetching ? "animate-spin" : undefined}
+                    aria-hidden="true"
+                  />
+                  {t("common.retry")}
+                </Button>
+              </CardContent>
+            </Card>
+          ) : modules.length === 0 ? (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Settings2 className="size-5 text-primary" aria-hidden="true" />
+                  {t("settings.modules.emptyTitle")}
+                </CardTitle>
+                <CardDescription>{t("settings.modules.emptyDescription")}</CardDescription>
+              </CardHeader>
+            </Card>
+          ) : (
+            <section className="space-y-4" aria-label={t("settings.modules.listAria")}>
+              {modules.map((module) => (
+                <ModuleSettingCard key={module.key} module={module} />
+              ))}
+            </section>
+          )}
+
+          <p className="flex items-start gap-2 text-xs text-muted-foreground">
+            <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            {t("settings.modules.footnote")}
+          </p>
+        </>
+      )}
     </div>
   );
 }
@@ -172,6 +245,7 @@ interface ModuleSettingCardProps {
 }
 
 function ModuleSettingCard({ module }: ModuleSettingCardProps) {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [enabled, setEnabled] = useState(module.is_enabled);
   const [hiddenColumns, setHiddenColumns] = useState<string[]>(module.hidden_columns);
@@ -188,8 +262,7 @@ function ModuleSettingCard({ module }: ModuleSettingCardProps) {
     enabled !== module.is_enabled || !sameColumnKeys(hiddenColumns, module.hidden_columns);
   const apiError = mutation.error instanceof ApiError ? mutation.error : null;
   const fieldErrors = apiError ? Object.values(apiError.fieldErrors).flat() : [];
-  const genericError =
-    mutation.isError && !apiError ? "Não foi possível salvar as configurações." : null;
+  const genericError = mutation.isError && !apiError ? t("settings.modules.card.saveError") : null;
 
   function changeEnabled(next: boolean) {
     setEnabled(next);
@@ -248,27 +321,27 @@ function ModuleSettingCard({ module }: ModuleSettingCardProps) {
               <CardDescription>{module.description}</CardDescription>
               <div className="flex flex-wrap gap-2 pt-1">
                 <Badge variant={enabled ? "success" : "secondary"}>
-                  {enabled ? "Ativo" : "Inativo"}
+                  {enabled ? t("common.active") : t("common.inactive")}
                 </Badge>
                 <Badge variant="outline">
-                  {hiddenCount === 1 ? "1 coluna oculta" : `${hiddenCount} colunas ocultas`}
+                  {t("settings.modules.summary.hidden", { count: hiddenCount })}
                 </Badge>
                 <Badge variant="outline">
-                  {optionalColumns.length === 1
-                    ? "1 coluna opcional"
-                    : `${optionalColumns.length} colunas opcionais`}
+                  {t("settings.modules.summary.optional", { count: optionalColumns.length })}
                 </Badge>
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium">{enabled ? "Ativo" : "Inativo"}</span>
+            <span className="text-sm font-medium">
+              {enabled ? t("common.active") : t("common.inactive")}
+            </span>
             <Switch
               checked={enabled}
               onCheckedChange={changeEnabled}
               disabled={mutation.isPending}
-              aria-label={`Habilitar módulo ${module.label}`}
+              aria-label={t("settings.modules.card.enableAria", { label: module.label })}
             />
           </div>
         </div>
@@ -279,7 +352,7 @@ function ModuleSettingCard({ module }: ModuleSettingCardProps) {
           <AccordionTrigger className="rounded-md py-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
             <span className="flex items-center gap-2">
               <Columns3 className="size-4" aria-hidden="true" />
-              Configurar colunas
+              {t("settings.modules.card.configureColumns")}
               <span className="text-xs font-normal">({module.columns.length})</span>
             </span>
           </AccordionTrigger>
@@ -287,14 +360,13 @@ function ModuleSettingCard({ module }: ModuleSettingCardProps) {
           <AccordionContent className="pt-4">
             <div className="space-y-5">
               <p className="text-sm text-muted-foreground">
-                Colunas obrigatórias são sempre exibidas. Use os interruptores para ocultar ou
-                exibir as colunas opcionais nas tabelas deste módulo.
+                {t("settings.modules.card.columnsHint")}
               </p>
 
               {requiredColumns.length > 0 && (
                 <div className="space-y-2">
                   <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                    Obrigatórias
+                    {t("settings.modules.card.required")}
                   </h3>
                   <ul className="divide-y rounded-lg border">
                     {requiredColumns.map((column) => (
@@ -307,7 +379,7 @@ function ModuleSettingCard({ module }: ModuleSettingCardProps) {
               {optionalColumns.length > 0 ? (
                 <div className="space-y-2">
                   <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                    Opcionais
+                    {t("settings.modules.card.optional")}
                   </h3>
                   <ul className="divide-y rounded-lg border">
                     {optionalColumns.map((column) => {
@@ -327,15 +399,14 @@ function ModuleSettingCard({ module }: ModuleSettingCardProps) {
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  Este módulo não possui colunas opcionais.
+                  {t("settings.modules.card.noOptionalColumns")}
                 </p>
               )}
 
               {!enabled && (
                 <p className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
                   <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                  Módulo desativado: as colunas continuam configuráveis e serão aplicadas quando ele
-                  for reativado.
+                  {t("settings.modules.card.disabledNote")}
                 </p>
               )}
             </div>
@@ -371,13 +442,15 @@ function ModuleSettingCard({ module }: ModuleSettingCardProps) {
         {saved && !isDirty && (
           <p role="status" className="flex items-center gap-2 text-sm text-success">
             <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-            Configurações salvas.
+            {t("settings.modules.card.saved")}
           </p>
         )}
 
         <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-4">
           {isDirty && (
-            <span className="mr-auto text-xs text-muted-foreground">Alterações não salvas</span>
+            <span className="mr-auto text-xs text-muted-foreground">
+              {t("settings.modules.card.unsavedChanges")}
+            </span>
           )}
           <Button
             variant="ghost"
@@ -386,7 +459,7 @@ function ModuleSettingCard({ module }: ModuleSettingCardProps) {
             disabled={!isDirty || mutation.isPending}
           >
             <RotateCcw aria-hidden="true" />
-            Descartar
+            {t("settings.modules.card.discard")}
           </Button>
           <Button size="sm" onClick={saveChanges} disabled={!isDirty || mutation.isPending}>
             {mutation.isPending ? (
@@ -394,7 +467,9 @@ function ModuleSettingCard({ module }: ModuleSettingCardProps) {
             ) : (
               <Save aria-hidden="true" />
             )}
-            {mutation.isPending ? "Salvando..." : "Salvar alterações"}
+            {mutation.isPending
+              ? t("settings.modules.card.saving")
+              : t("settings.modules.card.save")}
           </Button>
         </div>
       </CardContent>
@@ -417,6 +492,8 @@ function ColumnRow({
   disabled = false,
   onVisibleChange,
 }: ColumnRowProps) {
+  const { t } = useTranslation();
+
   return (
     <li className="flex items-center justify-between gap-3 px-3 py-2">
       <div className="min-w-0 space-y-0.5">
@@ -428,12 +505,16 @@ function ColumnRow({
           </span>
         </p>
         <p className="text-xs text-muted-foreground">
-          {locked ? "Sempre visível" : visible ? "Visível" : "Oculta"}
+          {locked
+            ? t("settings.modules.card.columnAlwaysVisible")
+            : visible
+              ? t("settings.modules.card.columnVisible")
+              : t("settings.modules.card.columnHidden")}
         </p>
       </div>
 
       {locked ? (
-        <Badge variant="secondary">Obrigatória</Badge>
+        <Badge variant="secondary">{t("settings.modules.card.columnRequired")}</Badge>
       ) : (
         <div className="flex items-center gap-2">
           {visible ? (
@@ -445,7 +526,12 @@ function ColumnRow({
             checked={visible}
             onCheckedChange={(next) => onVisibleChange?.(next)}
             disabled={disabled}
-            aria-label={`${visible ? "Ocultar" : "Exibir"} coluna ${column.label}`}
+            aria-label={t(
+              visible
+                ? "settings.modules.card.columnToggleHide"
+                : "settings.modules.card.columnToggleShow",
+              { label: column.label },
+            )}
           />
         </div>
       )}

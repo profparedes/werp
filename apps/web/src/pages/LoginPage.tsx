@@ -9,6 +9,7 @@ import {
   Loader2,
   ShieldCheck,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Navigate, useLocation, useNavigate } from "react-router";
 
 import { AuthLoading } from "@/components/auth/AuthLoading";
@@ -29,41 +30,23 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const highlights = [
   {
     icon: ShieldCheck,
-    text: "Qualificações, EPS/RQPS e inspeções rastreadas em um só lugar.",
+    key: "auth.login.highlights.qualifications",
   },
   {
     icon: FileText,
-    text: "Central de Arquivos com laudos, certificados e documentos técnicos.",
+    key: "auth.login.highlights.files",
   },
   {
     icon: Layers,
-    text: "Módulos alinhados a ASME IX, AWS D1.1 e ISO 3834.",
+    key: "auth.login.highlights.modules",
   },
 ] as const;
 
-function getLoginErrorMessage(error: ApiError): string {
-  if (error.status === 403) {
-    if (error.message.toLocaleLowerCase("pt-BR").includes("inativo")) {
-      return "Usuário inativo. Entre em contato com o administrador da sua empresa.";
-    }
-    return error.message || "Acesso negado.";
-  }
-
-  if (error.isUnauthenticated) {
-    return error.message || "E-mail ou senha inválidos.";
-  }
-
-  if (error.status === 429) {
-    return "Muitas tentativas de login. Aguarde um minuto e tente novamente.";
-  }
-
-  return error.message || "Não foi possível entrar. Tente novamente.";
-}
-
 export function LoginPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  useDocumentTitle("Entrar");
+  useDocumentTitle(t("auth.login.documentTitle"));
   const status = useAuthStore((state) => state.status);
   const signIn = useAuthStore((state) => state.signIn);
   const sessionNotice = useAuthStore((state) => state.sessionNotice);
@@ -85,6 +68,26 @@ export function LoginPage() {
       ? stateFrom
       : "/";
 
+  function getLoginErrorMessage(error: ApiError): string {
+    if (error.status === 403) {
+      const lowered = error.message.toLocaleLowerCase("pt-BR");
+      if (lowered.includes("inativo") || lowered.includes("inactive")) {
+        return t("errors.auth.inactiveUser");
+      }
+      return error.message || t("errors.login.forbidden");
+    }
+
+    if (error.isUnauthenticated) {
+      return error.message || t("errors.login.invalidCredentials");
+    }
+
+    if (error.status === 429) {
+      return t("errors.login.tooManyAttempts");
+    }
+
+    return error.message || t("errors.login.generic");
+  }
+
   if (status === "initializing") {
     return <AuthLoading />;
   }
@@ -93,7 +96,7 @@ export function LoginPage() {
     return <Navigate to={redirectTo} replace />;
   }
 
-  const errorMessage = formError ?? sessionNotice;
+  const errorMessage = formError ?? (sessionNotice ? t(sessionNotice) : null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -103,13 +106,13 @@ export function LoginPage() {
     const validationErrors: FieldErrors = {};
 
     if (!trimmedEmail) {
-      validationErrors.email = "Informe o e-mail.";
+      validationErrors.email = t("auth.login.validation.emailRequired");
     } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
-      validationErrors.email = "Informe um e-mail válido.";
+      validationErrors.email = t("auth.login.validation.emailInvalid");
     }
 
     if (!password) {
-      validationErrors.password = "Informe a senha.";
+      validationErrors.password = t("auth.login.validation.passwordRequired");
     }
 
     setFieldErrors(validationErrors);
@@ -140,7 +143,7 @@ export function LoginPage() {
           setFormError(getLoginErrorMessage(error));
         }
       } else {
-        setFormError("Não foi possível entrar. Tente novamente.");
+        setFormError(t("errors.login.generic"));
       }
     } finally {
       setSubmitting(false);
@@ -166,34 +169,31 @@ export function LoginPage() {
           <div className="flex flex-col leading-none">
             <span className="text-lg font-semibold tracking-tight">WERP</span>
             <span className="text-[11px] font-medium tracking-widest uppercase opacity-75">
-              Gestão de soldagem
+              {t("app.brandTagline")}
             </span>
           </div>
         </div>
 
         <div className="relative max-w-md space-y-5">
           <h1 className="text-3xl font-semibold tracking-tight xl:text-4xl">
-            Qualidade e rastreabilidade em cada solda.
+            {t("auth.login.highlights.headline")}
           </h1>
           <p className="text-sm leading-relaxed opacity-80 xl:text-base">
-            Centralize normas, qualificações, inspeções e documentos técnicos em um único ambiente
-            integrado.
+            {t("auth.login.highlights.description")}
           </p>
           <ul className="space-y-3 text-sm">
             {highlights.map((item) => (
-              <li key={item.text} className="flex items-start gap-2.5">
+              <li key={item.key} className="flex items-start gap-2.5">
                 <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-primary-foreground/15">
                   <item.icon className="size-3.5" aria-hidden="true" />
                 </span>
-                <span className="opacity-90">{item.text}</span>
+                <span className="opacity-90">{t(item.key)}</span>
               </li>
             ))}
           </ul>
         </div>
 
-        <p className="relative text-xs opacity-70">
-          Acesso restrito a usuários autorizados da sua empresa.
-        </p>
+        <p className="relative text-xs opacity-70">{t("auth.login.restricted")}</p>
       </aside>
 
       <main className="flex min-h-screen flex-col items-center justify-center px-4 py-10 sm:px-6 lg:px-10">
@@ -205,17 +205,19 @@ export function LoginPage() {
             <div className="flex flex-col leading-none">
               <span className="text-base font-semibold tracking-tight">WERP</span>
               <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-                Gestão de soldagem
+                {t("app.brandTagline")}
               </span>
             </div>
           </div>
 
           <div className="space-y-2">
-            <p className="text-xs font-semibold tracking-widest text-primary uppercase">Acesso</p>
-            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Entrar no WERP</h2>
-            <p className="text-sm text-muted-foreground">
-              Use seu e-mail corporativo e senha para acessar o painel.
+            <p className="text-xs font-semibold tracking-widest text-primary uppercase">
+              {t("auth.login.eyebrow")}
             </p>
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              {t("auth.login.title")}
+            </h2>
+            <p className="text-sm text-muted-foreground">{t("auth.login.subtitle")}</p>
           </div>
 
           <Card>
@@ -233,7 +235,7 @@ export function LoginPage() {
 
                 <div className="space-y-2">
                   <label htmlFor="email" className="text-sm leading-none font-medium">
-                    E-mail
+                    {t("auth.login.emailLabel")}
                   </label>
                   <Input
                     id="email"
@@ -241,7 +243,7 @@ export function LoginPage() {
                     type="email"
                     autoComplete="email"
                     autoFocus
-                    placeholder="voce@empresa.com"
+                    placeholder={t("auth.login.emailPlaceholder")}
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
                     aria-invalid={Boolean(fieldErrors.email)}
@@ -257,7 +259,7 @@ export function LoginPage() {
 
                 <div className="space-y-2">
                   <label htmlFor="password" className="text-sm leading-none font-medium">
-                    Senha
+                    {t("auth.login.passwordLabel")}
                   </label>
                   <div className="relative">
                     <Input
@@ -265,7 +267,7 @@ export function LoginPage() {
                       name="password"
                       type={showPassword ? "text" : "password"}
                       autoComplete="current-password"
-                      placeholder="Digite sua senha"
+                      placeholder={t("auth.login.passwordPlaceholder")}
                       value={password}
                       onChange={(event) => setPassword(event.target.value)}
                       aria-invalid={Boolean(fieldErrors.password)}
@@ -276,7 +278,9 @@ export function LoginPage() {
                     <button
                       type="button"
                       onClick={() => setShowPassword((visible) => !visible)}
-                      aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                      aria-label={
+                        showPassword ? t("auth.login.hidePassword") : t("auth.login.showPassword")
+                      }
                       className="absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
                       disabled={submitting}
                     >
@@ -298,19 +302,17 @@ export function LoginPage() {
                   {submitting ? (
                     <>
                       <Loader2 className="animate-spin" aria-hidden="true" />
-                      Entrando...
+                      {t("auth.login.submitting")}
                     </>
                   ) : (
-                    "Entrar"
+                    t("auth.login.submit")
                   )}
                 </Button>
               </form>
             </CardContent>
           </Card>
 
-          <p className="text-center text-xs text-muted-foreground">
-            Problemas para acessar? Procure o administrador da sua empresa.
-          </p>
+          <p className="text-center text-xs text-muted-foreground">{t("auth.login.help")}</p>
         </div>
       </main>
     </div>

@@ -19,6 +19,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useModuleSettings, type ModuleSetting } from "@/hooks/useModuleSettings";
 import { useTimeline, type TimelineFilters } from "@/hooks/useTimeline";
+import { formatInteger } from "@/i18n/format";
 import { ApiError } from "@/lib/api";
 import { formatModuleDate } from "@/lib/module-format";
 import {
@@ -41,8 +42,6 @@ import {
 } from "@/lib/timeline";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
-
-const numberFormatter = new Intl.NumberFormat("pt-BR");
 
 const SELECT_CLASSNAME =
   "h-9 rounded-md border border-input bg-transparent px-2.5 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30";
@@ -101,7 +100,7 @@ const BUCKET_ICONS: Record<TimelineBucket, LucideIcon> = {
 };
 
 function formatCount(value: number): string {
-  return numberFormatter.format(value);
+  return formatInteger(value);
 }
 
 function TimelineSkeleton() {

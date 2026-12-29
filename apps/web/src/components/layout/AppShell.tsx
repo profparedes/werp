@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
 
 import { AppHeader } from "@/components/layout/AppHeader";
@@ -16,6 +17,7 @@ import { useUiStore } from "@/store/ui-store";
  * Child route content renders in `<Outlet />`.
  */
 export function AppShell() {
+  const { t } = useTranslation();
   const sidebarOpen = useUiStore((state) => state.sidebarOpen);
   const toggleSidebar = useUiStore((state) => state.toggleSidebar);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -27,7 +29,7 @@ export function AppShell() {
   return (
     <div className="flex min-h-screen bg-background text-foreground">
       <aside
-        aria-label="Barra lateral"
+        aria-label={t("nav.sidebarAria")}
         className={cn(
           "sticky top-0 hidden h-screen shrink-0 border-r border-sidebar-border transition-[width] duration-200 lg:flex lg:flex-col",
           sidebarOpen ? "w-64" : "w-[4.75rem]",
@@ -42,10 +44,8 @@ export function AppShell() {
           showCloseButton={false}
           className="w-72 gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground"
         >
-          <SheetTitle className="sr-only">Navegação principal</SheetTitle>
-          <SheetDescription className="sr-only">
-            Atalhos e módulos habilitados para a sua empresa.
-          </SheetDescription>
+          <SheetTitle className="sr-only">{t("nav.mobileTitle")}</SheetTitle>
+          <SheetDescription className="sr-only">{t("nav.mobileDescription")}</SheetDescription>
           <SidebarNav onNavigate={closeMobileSidebar} onRequestClose={closeMobileSidebar} />
         </SheetContent>
       </Sheet>
@@ -58,7 +58,7 @@ export function AppShell() {
         </main>
 
         <footer className="border-t px-4 py-4 text-center text-xs text-muted-foreground sm:px-6 lg:px-8">
-          WERP — Gestão da qualidade e rastreabilidade em soldagem industrial.
+          {t("app.footer")}
         </footer>
       </div>
 

@@ -8,6 +8,8 @@
  * - Supports JSON, `FormData`, raw bodies, `AbortSignal`, and per-request timeout.
  */
 
+import { i18n } from "../i18n/config";
+
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 export type QueryPrimitive = string | number | boolean;
@@ -22,17 +24,25 @@ export const DEFAULT_TIMEOUT_MS = 30_000;
 export type AuthTokenProvider = () =>
   string | null | undefined | Promise<string | null | undefined>;
 
-const DEFAULT_ERRORS: Record<number, { code: string; message: string }> = {
-  400: { code: "BAD_REQUEST", message: "Requisição inválida." },
-  401: { code: "UNAUTHENTICATED", message: "Não autenticado." },
-  403: { code: "FORBIDDEN", message: "Acesso negado." },
-  404: { code: "NOT_FOUND", message: "Recurso não encontrado." },
-  405: { code: "METHOD_NOT_ALLOWED", message: "Método HTTP não permitido para esta rota." },
-  409: { code: "CONFLICT", message: "Conflito com o estado atual do recurso." },
-  422: { code: "VALIDATION_ERROR", message: "Os dados informados são inválidos." },
-  429: { code: "TOO_MANY_REQUESTS", message: "Muitas requisições. Tente novamente mais tarde." },
-  500: { code: "INTERNAL_ERROR", message: "Erro interno do servidor." },
+const DEFAULT_ERROR_KEYS: Record<number, { code: string; key: string }> = {
+  400: { code: "BAD_REQUEST", key: "errors.api.badRequest" },
+  401: { code: "UNAUTHENTICATED", key: "errors.api.unauthenticated" },
+  403: { code: "FORBIDDEN", key: "errors.api.forbidden" },
+  404: { code: "NOT_FOUND", key: "errors.api.notFound" },
+  405: { code: "METHOD_NOT_ALLOWED", key: "errors.api.methodNotAllowed" },
+  409: { code: "CONFLICT", key: "errors.api.conflict" },
+  422: { code: "VALIDATION_ERROR", key: "errors.api.validation" },
+  429: { code: "TOO_MANY_REQUESTS", key: "errors.api.tooManyRequests" },
+  500: { code: "INTERNAL_ERROR", key: "errors.api.internal" },
 };
+
+function getDefaultError(status: number): { code: string; message: string } {
+  const entry =
+    DEFAULT_ERROR_KEYS[status] ??
+    (status >= 500 ? DEFAULT_ERROR_KEYS[500] : { code: "HTTP_ERROR", key: "errors.api.generic" });
+
+  return { code: entry.code, message: i18n.t(entry.key) };
+}
 
 export class ApiError extends Error {
   readonly status: number;
@@ -171,11 +181,7 @@ async function parseResponseBody(response: Response): Promise<unknown> {
 }
 
 function toApiError(response: Response, body: unknown): ApiError {
-  const fallback =
-    DEFAULT_ERRORS[response.status] ??
-    (response.status >= 500
-      ? DEFAULT_ERRORS[500]
-      : { code: "HTTP_ERROR", message: "Erro ao processar a requisição." });
+  const fallback = getDefaultError(response.status);
 
   let code = fallback.code;
   let message = fallback.message;
@@ -314,7 +320,7 @@ async function sendRequest<T>(
     if (error instanceof ApiError) throw error;
 
     if (timedOut) {
-      throw new ApiError(0, "TIMEOUT", "A requisição excedeu o tempo limite. Tente novamente.");
+      throw new ApiError(0, "TIMEOUT", i18n.t("errors.api.timeout"));
     }
 
     if (error instanceof DOMException && error.name === "AbortError") {
@@ -325,11 +331,7 @@ async function sendRequest<T>(
       throw error;
     }
 
-    throw new ApiError(
-      0,
-      "NETWORK_ERROR",
-      "Não foi possível conectar à API. Verifique sua conexão e tente novamente.",
-    );
+    throw new ApiError(0, "NETWORK_ERROR", i18n.t("errors.api.network"));
   } finally {
     if (timeoutId !== undefined) globalThis.clearTimeout(timeoutId);
     if (signal) signal.removeEventListener("abort", abortFromCaller);

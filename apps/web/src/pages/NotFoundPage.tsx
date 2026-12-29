@@ -1,4 +1,5 @@
 import { FileQuestion } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import { Button } from "@/components/ui/button";
@@ -6,7 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
 export function NotFoundPage() {
-  useDocumentTitle("Página não encontrada");
+  const { t } = useTranslation();
+  useDocumentTitle(t("notFound.documentTitle"));
 
   return (
     <div className="flex min-h-[50vh] items-center justify-center">
@@ -15,14 +17,12 @@ export function NotFoundPage() {
           <span className="mb-1 flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
             <FileQuestion className="size-5" aria-hidden="true" />
           </span>
-          <CardTitle>404 — Página não encontrada</CardTitle>
-          <CardDescription>
-            O endereço informado não existe ou foi movido para outro local.
-          </CardDescription>
+          <CardTitle>{t("notFound.title")}</CardTitle>
+          <CardDescription>{t("notFound.description")}</CardDescription>
         </CardHeader>
         <CardContent>
           <Button asChild>
-            <Link to="/">Voltar ao painel</Link>
+            <Link to="/">{t("common.backToDashboard")}</Link>
           </Button>
         </CardContent>
       </Card>

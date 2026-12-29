@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
 
-import { AdminRoute } from "@/components/auth/AdminRoute";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { AppShell } from "@/components/layout/AppShell";
 import { DashboardPage } from "@/pages/DashboardPage";
@@ -27,9 +26,7 @@ function App() {
           <Route element={<AppShell />}>
             <Route index element={<DashboardPage />} />
             <Route path="timeline" element={<TimelinePage />} />
-            <Route element={<AdminRoute />}>
-              <Route path="configuracoes" element={<SettingsPage />} />
-            </Route>
+            <Route path="configuracoes" element={<SettingsPage />} />
             <Route path="arquivos" element={<FilesPage />} />
             <Route path="modulos/:moduleKey" element={<ModulePage />} />
             <Route path="*" element={<NotFoundPage />} />

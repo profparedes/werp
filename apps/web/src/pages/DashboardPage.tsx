@@ -29,14 +29,13 @@ import {
 } from "@/hooks/useDashboard";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useEnabledModules } from "@/hooks/useModuleSettings";
+import { formatInteger } from "@/i18n/format";
 import { ApiError } from "@/lib/api";
 import { features } from "@/lib/features";
 import { formatModuleDate } from "@/lib/module-format";
 import { moduleIcon } from "@/lib/module-icons";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
-
-const numberFormatter = new Intl.NumberFormat("pt-BR");
 
 const moduleCardsGridClassName = "grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3";
 
@@ -82,7 +81,7 @@ const INSPECTION_RESULT_ITEMS: ReadonlyArray<{
 ];
 
 function formatCount(value: number): string {
-  return numberFormatter.format(value);
+  return formatInteger(value);
 }
 
 function daysRemainingLabel(daysRemaining: number): string {

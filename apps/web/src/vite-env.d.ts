@@ -13,6 +13,12 @@ interface ImportMetaEnv {
   readonly VITE_SENTRY_RELEASE?: string;
   /** Trace sampling rate (0 to 1; default 0). */
   readonly VITE_SENTRY_TRACES_SAMPLE_RATE?: string;
+  /**
+   * Public, keyless HTTPS endpoint used to detect the visitor country for the
+   * automatic language (WERP-054). Defaults to `https://ipwho.is/`; the response
+   * must expose `country_code` (or `countryCode`).
+   */
+  readonly VITE_GEO_COUNTRY_URL?: string;
 }
 
 interface ImportMeta {

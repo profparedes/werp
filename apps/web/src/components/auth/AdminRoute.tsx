@@ -3,10 +3,12 @@ import { Navigate, Outlet } from "react-router";
 import { useAuthStore } from "@/store/auth-store";
 
 /**
- * Restricts admin-only routes (e.g. Configurações) to the `admin` role.
+ * Restricts admin-only routes to the `admin` role.
  *
- * Authorization remains enforced by the API (`manage-module-settings` gate);
- * this guard only avoids rendering a screen the user cannot operate.
+ * Since WERP-054, `/configuracoes` is available to every authenticated user
+ * (the language card is personal and module/column settings are rendered only
+ * for admins). This guard remains available for future admin-only routes.
+ * Authorization remains enforced by the API (`manage-module-settings` gate).
  */
 export function AdminRoute() {
   const role = useAuthStore((state) => state.user?.role);

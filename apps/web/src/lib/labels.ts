@@ -1,32 +1,36 @@
 import type { ModuleColumnType } from "@werp/shared-types";
 
+import { i18n } from "../i18n/config";
 import type { UserRole } from "@/store/auth-store";
 
-const ROLE_LABELS: Record<UserRole, string> = {
-  admin: "Administrador",
-  engineer: "Engenheiro",
-  inspector: "Inspetor",
-  viewer: "Visualizador",
+const ROLE_KEYS: Record<UserRole, string> = {
+  admin: "labels.roles.admin",
+  engineer: "labels.roles.engineer",
+  inspector: "labels.roles.inspector",
+  viewer: "labels.roles.viewer",
 };
 
-/** Portuguese label for the user role returned by the API. */
+/** Localized label for the user role returned by the API. */
 export function roleLabel(role: UserRole | null | undefined): string {
-  return role ? (ROLE_LABELS[role] ?? "Usuário") : "Usuário";
+  if (!role) return i18n.t("labels.roles.user");
+  const key = ROLE_KEYS[role];
+  return key ? i18n.t(key) : i18n.t("labels.roles.user");
 }
 
-const COLUMN_TYPE_LABELS: Record<ModuleColumnType, string> = {
-  text: "Texto",
-  textarea: "Texto longo",
-  date: "Data",
-  number: "Número",
-  select: "Seleção",
-  boolean: "Sim/Não",
-  reference: "Referência",
+const COLUMN_TYPE_KEYS: Record<ModuleColumnType, string> = {
+  text: "labels.columnTypes.text",
+  textarea: "labels.columnTypes.textarea",
+  date: "labels.columnTypes.date",
+  number: "labels.columnTypes.number",
+  select: "labels.columnTypes.select",
+  boolean: "labels.columnTypes.boolean",
+  reference: "labels.columnTypes.reference",
 };
 
-/** Portuguese label for the catalog column type. */
+/** Localized label for the catalog column type. */
 export function columnTypeLabel(type: ModuleColumnType): string {
-  return COLUMN_TYPE_LABELS[type] ?? type;
+  const key = COLUMN_TYPE_KEYS[type];
+  return key ? i18n.t(key) : type;
 }
 
 /** Initials for text avatars (e.g., "Maria Silva" → "MS"). */

@@ -1,5 +1,7 @@
 import type { ModuleKey } from "@werp/shared-types";
 
+import { formatByteSize, formatDateTime, getActiveLocale } from "../i18n/format";
+import { getIntlLocale, type SupportedLocale } from "../i18n/locale";
 import { ApiError, api } from "@/lib/api";
 
 /**
@@ -385,41 +387,15 @@ export function validateUploadFile(file: File): UploadFileValidation {
   return { mimeType, error: null };
 }
 
-const numberFormatter = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
-const integerFormatter = new Intl.NumberFormat("pt-BR");
-const dateTimeFormatter = new Intl.DateTimeFormat("pt-BR", {
-  dateStyle: "short",
-  timeStyle: "short",
-});
-
-const BYTE_UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
-
-export function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes)) return "—";
-
-  const safe = Math.max(0, bytes);
-  let value = safe;
-  let unitIndex = 0;
-
-  while (value >= 1024 && unitIndex < BYTE_UNITS.length - 1) {
-    value /= 1024;
-    unitIndex += 1;
-  }
-
-  if (unitIndex === 0) {
-    return `${integerFormatter.format(value)} ${BYTE_UNITS[unitIndex]}`;
-  }
-
-  return `${numberFormatter.format(value)} ${BYTE_UNITS[unitIndex]}`;
+export function formatBytes(bytes: number, locale?: SupportedLocale): string {
+  return formatByteSize(bytes, locale);
 }
 
-export function formatFileDateTime(value: string | null | undefined): string {
-  if (!value) return "—";
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-
-  return dateTimeFormatter.format(date);
+export function formatFileDateTime(
+  value: string | null | undefined,
+  locale?: SupportedLocale,
+): string {
+  return formatDateTime(value, locale);
 }
 
 export function fileTypeLabel(mimeType: string): string {
@@ -462,8 +438,9 @@ export function buildFolderTree(folders: readonly Folder[]): FolderTreeNode[] {
   }
 
   const sortNodes = (list: FolderTreeNode[]) => {
+    const intlLocale = getIntlLocale(getActiveLocale());
     list.sort((a, b) =>
-      a.folder.name.localeCompare(b.folder.name, "pt-BR", { sensitivity: "base" }),
+      a.folder.name.localeCompare(b.folder.name, intlLocale, { sensitivity: "base" }),
     );
     for (const node of list) sortNodes(node.children);
   };
@@ -510,7 +487,11 @@ export function buildFolderSelectOptions(folders: readonly Folder[]): FolderSele
       id: folder.id,
       label: getFolderLabel(folders, folder.id),
     }))
-    .sort((a, b) => a.label.localeCompare(b.label, "pt-BR", { sensitivity: "base" }));
+    .sort((a, b) =>
+      a.label.localeCompare(b.label, getIntlLocale(getActiveLocale()), {
+        sensitivity: "base",
+      }),
+    );
 }
 
 function quotaErrorSummary(error: ApiError): string | null {
