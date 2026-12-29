@@ -51,10 +51,10 @@ Adicionar uma confirmação forte no modal de exclusão de registros de módulos
 
 ## Critérios de aceite
 
-- [ ] O modal de exclusão de registro de módulo exige digitar exatamente `DELETAR` para habilitar o botão “Excluir”; antes disso o botão fica desabilitado e o input mostra a instrução.
-- [ ] Alterar o texto para algo inválido desabilita novamente; fechar/reabrir ou trocar de registro limpa o campo; `Enter` não exclui sem confirmação explícita.
-- [ ] Erros `409`/dependentes continuam visíveis e o modal permanece aberto; durante o envio o botão/input ficam bloqueados com loading e o fluxo de sucesso existente é preservado.
-- [ ] `node --import tsx --test apps/web/tests/delete-confirmation.test.ts`, `npm run build`, `npm run lint` e Prettier passam; `CONTEXT.md` atualizado.
+- [x] O modal de exclusão de registro de módulo exige digitar exatamente `DELETAR` para habilitar o botão “Excluir”; antes disso o botão fica desabilitado e o input mostra a instrução.
+- [x] Alterar o texto para algo inválido desabilita novamente; fechar/reabrir ou trocar de registro limpa o campo; `Enter` não exclui sem confirmação explícita.
+- [x] Erros `409`/dependentes continuam visíveis e o modal permanece aberto; durante o envio o botão/input ficam bloqueados com loading e o fluxo de sucesso existente é preservado.
+- [x] `node --import tsx --test apps/web/tests/delete-confirmation.test.ts`, `npm run build`, `npm run lint` e Prettier passam; `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

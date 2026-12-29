@@ -2,6 +2,8 @@ export { ModuleFormDialog } from "./ModuleFormDialog";
 export type { ModuleFormDialogProps, ModuleFormMode } from "./ModuleFormDialog";
 export { ReferenceSelect } from "./ReferenceSelect";
 export type { ReferenceSelectProps } from "./ReferenceSelect";
+export { TypeToConfirmInput } from "./TypeToConfirmInput";
+export type { TypeToConfirmInputProps } from "./TypeToConfirmInput";
 export {
   buildModuleFormPayload,
   formFieldMessage,

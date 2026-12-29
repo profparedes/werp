@@ -1,6 +1,8 @@
+import { useEffect, useState } from "react";
 import { CircleAlert, Loader2, Trash2 } from "lucide-react";
 import type { ModuleDefinition } from "@werp/shared-types";
 
+import { TypeToConfirmInput } from "@/components/forms/TypeToConfirmInput";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ApiError } from "@/lib/api";
+import { isDeleteConfirmationValid } from "@/lib/delete-confirmation";
 import type { ModuleRecord } from "@/lib/module-endpoints";
 
 const DEPENDENT_LABELS: Record<string, [singular: string, plural: string]> = {
@@ -67,13 +70,21 @@ export function DeleteModuleRecordDialog({
   error,
   onConfirm,
 }: DeleteModuleRecordDialogProps) {
+  const [confirmationValue, setConfirmationValue] = useState("");
+  const recordId = record?.id ?? null;
+  const isConfirmationValid = isDeleteConfirmationValid(confirmationValue);
   const message = error instanceof Error ? error.message : typeof error === "string" ? error : null;
   const dependents = dependentSummary(error);
   const shortId = record ? record.id.slice(0, 8) : null;
 
+  // Never reuse a confirmation from a previous open cycle or another record.
+  useEffect(() => {
+    setConfirmationValue("");
+  }, [open, recordId]);
+
   return (
     <Dialog open={open} onOpenChange={(next) => !isPending && onOpenChange(next)}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" closeDisabled={isPending}>
         <DialogHeader>
           <DialogTitle>Excluir {module.singular_label.toLowerCase()}?</DialogTitle>
           <DialogDescription>
@@ -103,6 +114,12 @@ export function DeleteModuleRecordDialog({
           </div>
         )}
 
+        <TypeToConfirmInput
+          value={confirmationValue}
+          onValueChange={setConfirmationValue}
+          disabled={isPending}
+        />
+
         <DialogFooter>
           <Button
             type="button"
@@ -112,7 +129,12 @@ export function DeleteModuleRecordDialog({
           >
             Cancelar
           </Button>
-          <Button type="button" variant="destructive" onClick={onConfirm} disabled={isPending}>
+          <Button
+            type="button"
+            variant="destructive"
+            onClick={onConfirm}
+            disabled={!isConfirmationValid || isPending}
+          >
             {isPending ? (
               <Loader2 className="animate-spin" aria-hidden="true" />
             ) : (
