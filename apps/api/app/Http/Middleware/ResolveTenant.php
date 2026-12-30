@@ -26,7 +26,7 @@ final class ResolveTenant
             return response()->json([
                 'error' => [
                     'code' => 'UNAUTHENTICATED',
-                    'message' => 'Não autenticado.',
+                    'message' => __('messages.errors.unauthenticated'),
                 ],
             ], 401);
         }
@@ -35,7 +35,7 @@ final class ResolveTenant
             return response()->json([
                 'error' => [
                     'code' => 'FORBIDDEN',
-                    'message' => 'Usuário inativo.',
+                    'message' => __('messages.errors.inactive_user'),
                 ],
             ], 403);
         }
@@ -47,7 +47,7 @@ final class ResolveTenant
             return response()->json([
                 'error' => [
                     'code' => 'FORBIDDEN',
-                    'message' => 'Acesso negado.',
+                    'message' => __('messages.errors.forbidden'),
                 ],
             ], 403);
         }

@@ -66,11 +66,11 @@ Permitir que a API Laravel responda em português (`pt_BR`) ou inglês (`en`) co
 
 ## Critérios de aceite
 
-- [ ] O cliente HTTP envia `Accept-Language` com o locale ativo em todas as requisições, preservando override explícito; login/logout/refresh continuam funcionando.
-- [ ] Middleware resolve `pt`/`pt-BR`→`pt_BR`, `en`/`en-US`→`en`, ausência/desconhecido→`pt_BR`, aplicando o locale por request sem vazar entre requisições; testes de localização passam.
-- [ ] Catálogo (`/api/catalog`, `/api/settings/modules` e labels derivados) retorna labels/descrições/opções em pt-BR e en conforme o header, mantendo inalteradas chaves, valores de opções, tipos, referências e allowlists.
-- [ ] Mensagens de erro/validação/customizadas da API exibidas ao usuário estão traduzidas nos dois idiomas mantendo códigos de erro/status/envelope; testes existentes (default pt_BR) continuam passando.
-- [ ] `php artisan test`, `./vendor/bin/pint --test` e, se houver alteração web, `npm run build`/`npm run lint`/Prettier passam; `CONTEXT.md` atualizado.
+- [x] O cliente HTTP envia `Accept-Language` com o locale ativo em todas as requisições, preservando override explícito; login/logout/refresh continuam funcionando.
+- [x] Middleware resolve `pt`/`pt-BR`→`pt_BR`, `en`/`en-US`→`en`, ausência/desconhecido→`pt_BR`, aplicando o locale por request sem vazar entre requisições; testes de localização passam.
+- [x] Catálogo (`/api/catalog`, `/api/settings/modules` e labels derivados) retorna labels/descrições/opções em pt-BR e en conforme o header, mantendo inalteradas chaves, valores de opções, tipos, referências e allowlists.
+- [x] Mensagens de erro/validação/customizadas da API exibidas ao usuário estão traduzidas nos dois idiomas mantendo códigos de erro/status/envelope; testes existentes (default pt_BR) continuam passando.
+- [x] `php artisan test`, `./vendor/bin/pint --test` e, se houver alteração web, `npm run build`/`npm run lint`/Prettier passam; `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

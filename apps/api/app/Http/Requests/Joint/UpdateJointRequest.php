@@ -103,7 +103,7 @@ final class UpdateJointRequest extends CrudFormRequest
             if (Carbon::parse($inspectionDate)->lt(Carbon::parse($weldDate))) {
                 $validator->errors()->add(
                     'inspection_date',
-                    'A data de inspeção deve ser igual ou posterior à data de soldagem.',
+                    __('messages.validation.joint.inspection_date_before_weld'),
                 );
             }
         });

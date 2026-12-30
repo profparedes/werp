@@ -72,7 +72,7 @@ final class UpdateRqpsRequest extends CrudFormRequest
             if (Carbon::parse($expiration)->lt(Carbon::parse($issue))) {
                 $validator->errors()->add(
                     'expiration_date',
-                    'A data de validade deve ser igual ou posterior à data de emissão.',
+                    __('messages.validation.rqps.expiration_before_issue'),
                 );
             }
         });

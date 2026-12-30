@@ -17,10 +17,10 @@ final class ConflictException extends RuntimeException
      * @param  array<string, mixed>|null  $details
      */
     public function __construct(
-        string $message = 'Conflito com o estado atual do recurso.',
+        ?string $message = null,
         private readonly ?array $details = null,
     ) {
-        parent::__construct($message);
+        parent::__construct($message ?? __('messages.errors.conflict'));
     }
 
     /**

@@ -103,7 +103,7 @@ final class RqsController extends BaseCrudController
         }
 
         throw new ConflictException(
-            'Não é possível excluir a RQS porque existem juntas vinculadas.',
+            __('messages.errors.rqs_has_joints'),
             ['dependents' => ['joints' => $jointsCount]],
         );
     }

@@ -52,7 +52,7 @@ final class StoreFolderRequest extends CrudFormRequest
             }
 
             if ($query->exists()) {
-                $validator->errors()->add('name', 'Já existe uma pasta com este nome neste local.');
+                $validator->errors()->add('name', __('messages.validation.folder.duplicate_name'));
             }
         });
     }

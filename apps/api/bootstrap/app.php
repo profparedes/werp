@@ -2,6 +2,7 @@
 
 use App\Exceptions\ApiErrorRenderer;
 use App\Http\Middleware\EstablishTenantContext;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,6 +20,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // This lets the auth middleware throw AuthenticationException and
         // ApiErrorRenderer respond with JSON 401 even without an Accept header.
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : route('login'));
+
+        // Resolve `Accept-Language` (pt_BR/en) before routing/validation so even
+        // unmatched routes and 405/404/500 errors use the requested locale.
+        $middleware->prepend(SetLocale::class);
 
         $middleware->prependToPriorityList(
             before: AuthenticatesRequests::class,

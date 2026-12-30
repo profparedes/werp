@@ -73,7 +73,7 @@ final class UpdateEquipmentRequest extends CrudFormRequest
             if (Carbon::parse($expiration)->lt(Carbon::parse($last))) {
                 $validator->errors()->add(
                     'calibration_expiration_date',
-                    'A validade da calibração deve ser igual ou posterior à data da última calibração.',
+                    __('messages.validation.equipment.calibration_expiration_before_last'),
                 );
             }
         });

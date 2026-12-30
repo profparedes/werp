@@ -98,7 +98,7 @@ final class RqpsController extends BaseCrudController
 
         if ($dependentCount > 0) {
             throw new ConflictException(
-                'Não é possível excluir a RQPS porque existem EPS vinculadas.',
+                __('messages.errors.rqps_has_eps'),
                 ['dependents' => ['eps' => $dependentCount]],
             );
         }

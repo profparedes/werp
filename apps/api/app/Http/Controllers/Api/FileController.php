@@ -187,14 +187,14 @@ final class FileController extends BaseCrudController
             ->exists();
 
         if ($duplicate) {
-            throw new ConflictException('Um arquivo com este file_id ou storage_key já existe.');
+            throw new ConflictException(__('messages.errors.file_duplicate'));
         }
 
         $object = $this->storageService->headObject($storageKey);
 
         if ($object === null) {
             throw ValidationException::withMessages([
-                'storage_key' => ['O arquivo não foi encontrado no Storage. Envie o binário antes de confirmar.'],
+                'storage_key' => [__('messages.validation.file.not_found_in_storage')],
             ]);
         }
 
@@ -202,7 +202,7 @@ final class FileController extends BaseCrudController
             throw ValidationException::withMessages([
                 'size_bytes' => [
                     sprintf(
-                        'O tamanho informado (%d bytes) não corresponde ao arquivo enviado (%d bytes).',
+                        __('messages.validation.file.size_mismatch'),
                         $sizeBytes,
                         (int) $object['size_bytes'],
                     ),
@@ -315,7 +315,7 @@ final class FileController extends BaseCrudController
 
                 if ($links->isNotEmpty()) {
                     throw new ConflictException(
-                        'Não é possível excluir o arquivo enquanto houver vínculos ativos. Remova os vínculos na seção "Vinculado a" antes de excluir.',
+                        __('messages.errors.file_in_use'),
                         [
                             'dependents' => [
                                 'file_links' => $links->count(),
@@ -419,7 +419,7 @@ final class FileController extends BaseCrudController
         $driverMessage = $exception->getMessage();
 
         if ($sqlState === '23505' || str_contains($driverMessage, 'UNIQUE constraint failed')) {
-            throw new ConflictException('Já existe um arquivo com os valores informados.');
+            throw new ConflictException(__('messages.errors.file_duplicate_generic'));
         }
 
         if (
@@ -428,7 +428,7 @@ final class FileController extends BaseCrudController
             || str_contains($driverMessage, 'CHECK constraint failed')
             || str_contains($driverMessage, 'NOT NULL constraint failed')
         ) {
-            throw new ConflictException('Operação viola uma restrição de integridade dos dados.');
+            throw new ConflictException(__('messages.errors.integrity_constraint'));
         }
 
         throw $exception;

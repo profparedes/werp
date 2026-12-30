@@ -63,11 +63,11 @@ final class UpdateModuleSettingsRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'modules' => 'módulos',
-            'modules.*.module_key' => 'módulo',
-            'modules.*.is_enabled' => 'ativo',
-            'modules.*.hidden_columns' => 'colunas ocultas',
-            'modules.*.hidden_columns.*' => 'coluna oculta',
+            'modules' => __('messages.attributes.settings.modules'),
+            'modules.*.module_key' => __('messages.attributes.settings.module_key'),
+            'modules.*.is_enabled' => __('messages.attributes.settings.is_enabled'),
+            'modules.*.hidden_columns' => __('messages.attributes.settings.hidden_columns'),
+            'modules.*.hidden_columns.*' => __('messages.attributes.settings.hidden_column'),
         ];
     }
 
@@ -77,8 +77,8 @@ final class UpdateModuleSettingsRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'modules.*.module_key.distinct' => 'O mesmo módulo não pode aparecer mais de uma vez no lote.',
-            'modules.*.hidden_columns.*.in' => 'A coluna selecionada não existe no módulo ou não pode ser ocultada.',
+            'modules.*.module_key.distinct' => __('messages.validation.settings.duplicate_module'),
+            'modules.*.hidden_columns.*.in' => __('messages.validation.settings.hidden_columns_not_allowed'),
         ];
     }
 
@@ -103,7 +103,7 @@ final class UpdateModuleSettingsRequest extends FormRequest
                     if (! array_key_exists('is_enabled', $item) && ! array_key_exists('hidden_columns', $item)) {
                         $validator->errors()->add(
                             "modules.$index",
-                            'Informe ao menos um dos campos is_enabled ou hidden_columns.'
+                            __('messages.validation.settings.at_least_one_field')
                         );
                     }
                 }

@@ -9,6 +9,7 @@
  */
 
 import { i18n } from "../i18n/config";
+import { normalizeLocale } from "../i18n/locale";
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -262,6 +263,12 @@ async function sendRequest<T>(
 
   if (!requestHeaders.has("Accept")) {
     requestHeaders.set("Accept", "application/json");
+  }
+
+  if (!requestHeaders.has("Accept-Language")) {
+    const locale =
+      normalizeLocale(i18n.resolvedLanguage) ?? normalizeLocale(i18n.language) ?? "pt-BR";
+    requestHeaders.set("Accept-Language", locale);
   }
 
   let requestBody: BodyInit | undefined;

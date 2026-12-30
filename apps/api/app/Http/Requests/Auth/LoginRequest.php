@@ -39,10 +39,10 @@ class LoginRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'email' => 'e-mail',
-            'password' => 'senha',
-            'device_name' => 'nome do dispositivo',
-            'token_name' => 'nome do token',
+            'email' => __('messages.attributes.login.email'),
+            'password' => __('messages.attributes.login.password'),
+            'device_name' => __('messages.attributes.login.device_name'),
+            'token_name' => __('messages.attributes.login.token_name'),
         ];
     }
 }

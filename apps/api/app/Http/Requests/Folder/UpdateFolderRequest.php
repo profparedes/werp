@@ -55,7 +55,7 @@ final class UpdateFolderRequest extends CrudFormRequest
 
             if ($parentId !== null) {
                 if ($parentId === $record->id) {
-                    $validator->errors()->add('parent_id', 'A pasta não pode ser movida para dentro de si mesma.');
+                    $validator->errors()->add('parent_id', __('messages.validation.folder.move_into_self'));
 
                     return;
                 }
@@ -67,7 +67,7 @@ final class UpdateFolderRequest extends CrudFormRequest
                     if ($cursor->id === $record->id) {
                         $validator->errors()->add(
                             'parent_id',
-                            'A pasta não pode ser movida para dentro de uma subpasta sua.',
+                            __('messages.validation.folder.move_into_descendant'),
                         );
 
                         return;
@@ -93,7 +93,7 @@ final class UpdateFolderRequest extends CrudFormRequest
             }
 
             if ($duplicate->exists()) {
-                $validator->errors()->add('name', 'Já existe uma pasta com este nome neste local.');
+                $validator->errors()->add('name', __('messages.validation.folder.duplicate_name'));
             }
         });
     }

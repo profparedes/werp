@@ -88,9 +88,9 @@ final class EpsController extends BaseCrudController
         }
 
         $message = match (true) {
-            $ieisCount > 0 && $jointsCount > 0 => 'Não é possível excluir a EPS porque existem IEIS e juntas vinculadas.',
-            $ieisCount > 0 => 'Não é possível excluir a EPS porque existem IEIS vinculadas.',
-            default => 'Não é possível excluir a EPS porque existem juntas vinculadas.',
+            $ieisCount > 0 && $jointsCount > 0 => __('messages.errors.eps_has_ieis_and_joints'),
+            $ieisCount > 0 => __('messages.errors.eps_has_ieis'),
+            default => __('messages.errors.eps_has_joints'),
         };
 
         $dependents = array_filter([

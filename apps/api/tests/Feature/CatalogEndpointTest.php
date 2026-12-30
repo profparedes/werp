@@ -143,6 +143,63 @@ class CatalogEndpointTest extends TestCase
         $this->assertContains('rqs_id', $joints['filterable_columns']);
     }
 
+    public function test_authenticated_user_receives_the_catalog_in_english(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('catalog-test-en')->plainTextToken;
+
+        $response = $this->withToken($token)
+            ->withHeader('Accept-Language', 'en')
+            ->getJson('/api/catalog');
+
+        $response->assertOk()
+            ->assertJsonCount(12, 'data')
+            ->assertJsonPath('data.0.key', 'companies')
+            ->assertJsonPath('data.0.label', 'Companies')
+            ->assertJsonPath('data.0.singular_label', 'Company')
+            ->assertJsonPath('data.0.description', 'Customers, suppliers, and partners.')
+            ->assertJsonPath('data.0.files_folder', 'Empresas')
+            ->assertJsonPath('data.0.columns.0.key', 'type')
+            ->assertJsonPath('data.0.columns.0.label', 'Type')
+            ->assertJsonPath('data.0.columns.0.options.0.value', 'customer')
+            ->assertJsonPath('data.0.columns.0.options.0.label', 'Customer')
+            ->assertJsonPath('data.2.label', 'Operational')
+            ->assertJsonPath('data.2.singular_label', 'Operational')
+            ->assertJsonPath('data.2.files_folder', 'Operacional')
+            ->assertJsonPath('data.11.label', 'Inspections / NDT');
+
+        $operational = collect($response->json('data'))->firstWhere('key', 'operational');
+
+        $this->assertIsArray($operational);
+        $this->assertSame(
+            ['name', 'function', 'registration_code', 'status', 'notes'],
+            array_column($operational['columns'], 'key'),
+        );
+        $status = collect($operational['columns'])->firstWhere('key', 'status');
+        $this->assertSame('Status', $status['label']);
+        $this->assertSame(
+            [
+                ['value' => 'active', 'label' => 'Active'],
+                ['value' => 'inactive', 'label' => 'Inactive'],
+                ['value' => 'suspended', 'label' => 'Suspended'],
+            ],
+            $status['options'],
+        );
+
+        $rqs = collect($response->json('data'))->firstWhere('key', 'rqs');
+        $welderName = collect($rqs['columns'])->firstWhere('key', 'welder_name');
+        $rqsSinete = collect($rqs['columns'])->firstWhere('key', 'sinete');
+        $this->assertSame('Welder name', $welderName['label']);
+        $this->assertSame('Stamp', $rqsSinete['label']);
+
+        $joints = collect($response->json('data'))->firstWhere('key', 'joints');
+        $rqsId = collect($joints['columns'])->firstWhere('key', 'rqs_id');
+        $this->assertSame('RQS / Welder', $rqsId['label']);
+        $this->assertSame('reference', $rqsId['type']);
+        $this->assertSame('rqs', $rqsId['reference_module']);
+
+    }
+
     public function test_catalog_is_available_to_users_from_different_tenants(): void
     {
         $userA = User::factory()->create();

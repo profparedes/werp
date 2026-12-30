@@ -214,6 +214,86 @@ class ModuleSettingsTest extends TestCase
             ->assertJsonPath('data.2.hidden_columns', ['notes']);
     }
 
+    public function test_settings_catalog_and_validation_support_english_and_portuguese(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $token = $admin->createToken('settings-localized')->plainTextToken;
+
+        $english = $this->withToken($token)
+            ->withHeader('Accept-Language', 'en')
+            ->getJson('/api/settings/modules');
+
+        $english->assertOk()
+            ->assertJsonCount(12, 'data')
+            ->assertJsonPath('data.0.key', 'companies')
+            ->assertJsonPath('data.0.label', 'Companies')
+            ->assertJsonPath('data.0.singular_label', 'Company')
+            ->assertJsonPath('data.0.files_folder', 'Empresas')
+            ->assertJsonPath('data.0.columns.0.key', 'type')
+            ->assertJsonPath('data.0.columns.0.label', 'Type')
+            ->assertJsonPath('data.0.columns.0.options.0.value', 'customer')
+            ->assertJsonPath('data.0.columns.0.options.0.label', 'Customer')
+            ->assertJsonPath('data.2.label', 'Operational')
+            ->assertJsonPath('data.2.singular_label', 'Operational')
+            ->assertJsonPath('data.2.files_folder', 'Operacional');
+
+        $portuguese = $this->withToken($token)
+            ->withHeader('Accept-Language', 'pt-BR')
+            ->getJson('/api/settings/modules');
+
+        $portuguese->assertOk()
+            ->assertJsonCount(12, 'data')
+            ->assertJsonPath('data.0.key', 'companies')
+            ->assertJsonPath('data.0.label', 'Empresas')
+            ->assertJsonPath('data.0.singular_label', 'Empresa')
+            ->assertJsonPath('data.0.columns.0.key', 'type')
+            ->assertJsonPath('data.0.columns.0.label', 'Tipo')
+            ->assertJsonPath('data.0.columns.0.options.0.value', 'customer')
+            ->assertJsonPath('data.0.columns.0.options.0.label', 'Cliente')
+            ->assertJsonPath('data.2.label', 'Operacional');
+
+        $updated = $this->withToken($token)
+            ->withHeader('Accept-Language', 'en')
+            ->putJson('/api/settings/modules/companies', [
+                'is_enabled' => false,
+            ]);
+
+        $updated->assertOk()
+            ->assertJsonPath('data.key', 'companies')
+            ->assertJsonPath('data.label', 'Companies')
+            ->assertJsonPath('data.columns.0.label', 'Type')
+            ->assertJsonPath('data.columns.0.options.0.value', 'customer')
+            ->assertJsonPath('data.columns.0.options.0.label', 'Customer');
+
+        $invalid = $this->withToken($token)
+            ->withHeader('Accept-Language', 'en')
+            ->putJson('/api/settings/modules/companies', [
+                'hidden_columns' => ['unknown_column'],
+            ]);
+
+        $invalid->assertUnprocessable()
+            ->assertJsonPath('error.code', 'VALIDATION_ERROR')
+            ->assertJsonPath('error.message', 'The provided data is invalid.');
+        $this->assertSame(
+            'The selected column does not exist in the module or cannot be hidden.',
+            $invalid->json('error.details')['hidden_columns.0'][0] ?? null,
+        );
+
+        $invalidPortuguese = $this->withToken($token)
+            ->withHeader('Accept-Language', 'pt-BR')
+            ->putJson('/api/settings/modules/companies', [
+                'hidden_columns' => ['unknown_column'],
+            ]);
+
+        $invalidPortuguese->assertUnprocessable()
+            ->assertJsonPath('error.code', 'VALIDATION_ERROR')
+            ->assertJsonPath('error.message', 'Os dados informados são inválidos.');
+        $this->assertSame(
+            'A coluna selecionada não existe no módulo ou não pode ser ocultada.',
+            $invalidPortuguese->json('error.details')['hidden_columns.0'][0] ?? null,
+        );
+    }
+
     public function test_admin_can_update_a_module_setting_and_the_change_is_audited(): void
     {
         $tenant = Tenant::factory()->create();

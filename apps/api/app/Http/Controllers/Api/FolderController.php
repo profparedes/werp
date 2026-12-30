@@ -176,7 +176,7 @@ final class FolderController extends BaseCrudController
 
         if ($childrenCount > 0 || $filesCount > 0) {
             throw new ConflictException(
-                'Não é possível excluir a pasta enquanto houver subpastas ou arquivos ativos.',
+                __('messages.errors.folder_not_empty'),
                 [
                     'dependents' => [
                         'folders' => $childrenCount,
@@ -220,7 +220,7 @@ final class FolderController extends BaseCrudController
         $driverMessage = $exception->getMessage();
 
         if ($sqlState === '23505' || str_contains($driverMessage, 'UNIQUE constraint failed')) {
-            throw new ConflictException('Já existe uma pasta com este nome ou vinculada a este módulo.');
+            throw new ConflictException(__('messages.errors.folder_duplicate'));
         }
 
         if (
@@ -229,7 +229,7 @@ final class FolderController extends BaseCrudController
             || str_contains($driverMessage, 'CHECK constraint failed')
             || str_contains($driverMessage, 'NOT NULL constraint failed')
         ) {
-            throw new ConflictException('Operação viola uma restrição de integridade dos dados.');
+            throw new ConflictException(__('messages.errors.integrity_constraint'));
         }
 
         throw $exception;

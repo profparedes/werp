@@ -68,7 +68,7 @@ final class UpdateProjectRequest extends CrudFormRequest
             if (Carbon::parse($end)->lt(Carbon::parse($start))) {
                 $validator->errors()->add(
                     'end_date',
-                    'A previsão de término deve ser igual ou posterior à data de início.',
+                    __('messages.validation.project.end_date_before_start'),
                 );
             }
         });

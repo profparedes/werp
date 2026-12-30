@@ -47,7 +47,7 @@ final class StoreFileLinkRequest extends CrudFormRequest
             if ($resolver->find($entityType, $entityId) === null) {
                 $validator->errors()->add(
                     'entity_id',
-                    'A entidade informada não existe no módulo ou foi excluída.',
+                    __('messages.validation.file_link.entity_not_found'),
                 );
             }
         });

@@ -526,7 +526,7 @@ abstract class BaseCrudController extends Controller
         $driverMessage = $exception->getMessage();
 
         if ($sqlState === '23505' || str_contains($driverMessage, 'UNIQUE constraint failed')) {
-            throw new ConflictException('Já existe um registro com os valores informados.');
+            throw new ConflictException(__('messages.errors.duplicate_record'));
         }
 
         if (
@@ -535,7 +535,7 @@ abstract class BaseCrudController extends Controller
             || str_contains($driverMessage, 'CHECK constraint failed')
             || str_contains($driverMessage, 'NOT NULL constraint failed')
         ) {
-            throw new ConflictException('Operação viola uma restrição de integridade dos dados.');
+            throw new ConflictException(__('messages.errors.integrity_constraint'));
         }
 
         throw $exception;

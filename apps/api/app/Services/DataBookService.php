@@ -394,7 +394,7 @@ final class DataBookService
                 $urlExpiresAt = $signed['expires_at'];
             } catch (Throwable $exception) {
                 $warning = sprintf(
-                    'Não foi possível gerar a URL assinada do arquivo "%s".',
+                    __('messages.databook.warnings.signed_url_failed'),
                     (string) $file->name,
                 );
                 $warnings[] = $warning;
@@ -430,7 +430,7 @@ final class DataBookService
             if ($sizeBytes > $limits['max_single_pdf_bytes']) {
                 $fileEntry['reason'] = 'file_too_large';
                 $warnings[] = sprintf(
-                    'O PDF "%s" (%s) excede o limite individual de %s e ficou fora do ZIP; está disponível pelo link assinado no manifesto.',
+                    __('messages.databook.warnings.pdf_too_large'),
                     (string) $file->name,
                     $this->formatBytes($sizeBytes),
                     $this->formatBytes($limits['max_single_pdf_bytes']),
@@ -473,7 +473,7 @@ final class DataBookService
             if ($contents === null) {
                 $fileEntry['reason'] = 'missing_object';
                 $warnings[] = sprintf(
-                    'O PDF "%s" não foi encontrado no Storage e ficou fora do ZIP; está disponível pelo link assinado no manifesto.',
+                    __('messages.databook.warnings.pdf_missing_object'),
                     (string) $file->name,
                 );
                 $pdfsOmitted++;
@@ -498,7 +498,7 @@ final class DataBookService
 
         if ($omittedByCount > 0) {
             $warnings[] = sprintf(
-                'Limite de %d PDF(s) por Data Book atingido; %d PDF(s) excedente(s) ficaram fora do ZIP e continuam disponíveis pelos links assinados no manifesto.',
+                __('messages.databook.warnings.limit_count'),
                 $limits['max_pdf_files'],
                 $omittedByCount,
             );
@@ -506,7 +506,7 @@ final class DataBookService
 
         if ($omittedBySize > 0) {
             $warnings[] = sprintf(
-                'Limite total de %s de PDFs por Data Book atingido; %d PDF(s) ficaram fora do ZIP e continuam disponíveis pelos links assinados no manifesto.',
+                __('messages.databook.warnings.limit_total_bytes'),
                 $this->formatBytes($limits['max_total_pdf_bytes']),
                 $omittedBySize,
             );
@@ -566,7 +566,9 @@ final class DataBookService
 
         foreach ($data['rqs'] as $rqs) {
             $date = $this->dateValue($rqs->expiration_date);
-            $welderName = $rqs->welder_name !== null ? (string) $rqs->welder_name : 'soldador não informado';
+            $welderName = $rqs->welder_name !== null
+                ? (string) $rqs->welder_name
+                : __('messages.databook.checklist.welder_unknown');
             $label = (string) $rqs->code;
             $status = $rqs->status;
 
@@ -578,10 +580,12 @@ final class DataBookService
                     (string) $rqs->id,
                     $label,
                     sprintf(
-                        'RQS %s do soldador "%s" está vencida%s.',
+                        __('messages.databook.checklist.rqs_expired'),
                         $label,
                         $welderName,
-                        $date !== null ? ' (validade '.$date.')' : '',
+                        $date !== null
+                            ? sprintf(__('messages.databook.checklist.rqs_expired_suffix'), $date)
+                            : '',
                     ),
                 );
 
@@ -595,7 +599,7 @@ final class DataBookService
                     'rqs',
                     (string) $rqs->id,
                     $label,
-                    sprintf('RQS %s do soldador "%s" está suspensa.', $label, $welderName),
+                    sprintf(__('messages.databook.checklist.rqs_suspended'), $label, $welderName),
                 );
 
                 continue;
@@ -608,20 +612,28 @@ final class DataBookService
                 );
 
                 if ($days <= $windowDays) {
+                    $message = $days <= 0
+                        ? sprintf(
+                            __('messages.databook.checklist.rqs_expires_today'),
+                            $label,
+                            $welderName,
+                            $date,
+                        )
+                        : sprintf(
+                            __('messages.databook.checklist.rqs_expires_in_days'),
+                            $label,
+                            $welderName,
+                            $days,
+                            $date,
+                        );
+
                     $add(
                         'rqs_expiring_soon',
                         self::SEVERITY_WARNING,
                         'rqs',
                         (string) $rqs->id,
                         $label,
-                        sprintf(
-                            'RQS %s do soldador "%s" %s.',
-                            $label,
-                            $welderName,
-                            $days <= 0
-                                ? 'vence hoje ('.$date.')'
-                                : sprintf('vence em %d dia(s) (%s)', $days, $date),
-                        ),
+                        $message,
                     );
                 }
             }
@@ -637,7 +649,7 @@ final class DataBookService
                     'joints',
                     (string) $joint->id,
                     $jointLabel,
-                    sprintf('Junta %s não possui RQS vinculada.', $jointLabel),
+                    sprintf(__('messages.databook.checklist.joint_without_rqs'), $jointLabel),
                 );
             }
 
@@ -648,7 +660,7 @@ final class DataBookService
                     'joints',
                     (string) $joint->id,
                     $jointLabel,
-                    sprintf('Junta %s está reprovada.', $jointLabel),
+                    sprintf(__('messages.databook.checklist.joint_rejected'), $jointLabel),
                 );
             }
 
@@ -659,7 +671,7 @@ final class DataBookService
                     'joints',
                     (string) $joint->id,
                     $jointLabel,
-                    sprintf('Junta %s não possui inspeção registrada.', $jointLabel),
+                    sprintf(__('messages.databook.checklist.joint_without_inspection'), $jointLabel),
                 );
             }
         }
@@ -674,7 +686,7 @@ final class DataBookService
                     'inspections',
                     (string) $inspection->id,
                     $label,
-                    sprintf('Inspeção %s foi reprovada.', $label),
+                    sprintf(__('messages.databook.checklist.inspection_rejected'), $label),
                 );
             } elseif ($inspection->result === InspectionResult::Pending) {
                 $add(
@@ -683,7 +695,7 @@ final class DataBookService
                     'inspections',
                     (string) $inspection->id,
                     $label,
-                    sprintf('Inspeção %s está pendente de resultado/laudo.', $label),
+                    sprintf(__('messages.databook.checklist.inspection_pending'), $label),
                 );
             }
         }
@@ -692,7 +704,7 @@ final class DataBookService
             'ieis' => ['records' => $data['ieis'], 'label' => 'IEIS'],
             'eps' => ['records' => $data['eps'], 'label' => 'EPS'],
             'rqps' => ['records' => $data['rqps'], 'label' => 'RQPS'],
-            'inspections' => ['records' => $data['inspections'], 'label' => 'Inspeção'],
+            'inspections' => ['records' => $data['inspections'], 'label' => __('messages.databook.checklist.document_inspection')],
         ];
 
         foreach ($requiredDocuments as $entityType => $config) {
@@ -708,7 +720,7 @@ final class DataBookService
                     $entityType,
                     (string) $record->id,
                     $label,
-                    sprintf('%s %s está sem arquivo/anexo vinculado.', $config['label'], $label),
+                    sprintf(__('messages.databook.checklist.missing_attachment'), $config['label'], $label),
                 );
             }
         }
@@ -720,7 +732,7 @@ final class DataBookService
                 'projects',
                 (string) $project->id,
                 $this->projectLabel($project),
-                'Nenhum arquivo está vinculado ao projeto ou aos registros consolidados.',
+                __('messages.databook.checklist.no_linked_files'),
             );
         }
 

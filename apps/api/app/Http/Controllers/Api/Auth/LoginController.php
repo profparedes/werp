@@ -39,7 +39,7 @@ final class LoginController extends Controller
             return response()->json([
                 'error' => [
                     'code' => 'FORBIDDEN',
-                    'message' => 'Usuário inativo.',
+                    'message' => __('messages.errors.inactive_user'),
                 ],
             ], 403);
         }
@@ -58,7 +58,7 @@ final class LoginController extends Controller
                 return response()->json([
                     'error' => [
                         'code' => 'FORBIDDEN',
-                        'message' => 'Usuário ou tenant inválido.',
+                        'message' => __('messages.errors.invalid_tenant'),
                     ],
                 ], 403);
             }

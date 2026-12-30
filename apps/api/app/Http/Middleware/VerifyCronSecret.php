@@ -56,7 +56,7 @@ final class VerifyCronSecret
         return response()->json([
             'error' => [
                 'code' => 'UNAUTHENTICATED',
-                'message' => 'Segredo de cron inválido ou ausente.',
+                'message' => __('messages.errors.cron_secret'),
             ],
         ], 401);
     }

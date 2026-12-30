@@ -25,22 +25,22 @@ final class ApiErrorRenderer
         $exceptions->render(fn (ValidationException $e, Request $request) => self::isApiRequest($request)
             ? self::error(
                 'VALIDATION_ERROR',
-                'Os dados informados são inválidos.',
+                __('messages.errors.validation'),
                 422,
                 $e->errors(),
             )
             : null);
 
         $exceptions->render(fn (AuthenticationException $e, Request $request) => self::isApiRequest($request)
-            ? self::error('UNAUTHENTICATED', 'Não autenticado.', 401)
+            ? self::error('UNAUTHENTICATED', __('messages.errors.unauthenticated'), 401)
             : null);
 
         $exceptions->render(fn (AuthorizationException $e, Request $request) => self::isApiRequest($request)
-            ? self::error('FORBIDDEN', 'Acesso negado.', 403)
+            ? self::error('FORBIDDEN', __('messages.errors.forbidden'), 403)
             : null);
 
         $exceptions->render(fn (ModelNotFoundException $e, Request $request) => self::isApiRequest($request)
-            ? self::error('NOT_FOUND', 'Recurso não encontrado.', 404)
+            ? self::error('NOT_FOUND', __('messages.errors.not_found'), 404)
             : null);
 
         $exceptions->render(fn (ConflictException $e, Request $request) => self::isApiRequest($request)
@@ -70,15 +70,15 @@ final class ApiErrorRenderer
         $status = $e->getStatusCode();
 
         [$code, $message] = match ($status) {
-            400 => ['BAD_REQUEST', 'Requisição inválida.'],
-            401 => ['UNAUTHENTICATED', 'Não autenticado.'],
-            403 => ['FORBIDDEN', 'Acesso negado.'],
-            404 => ['NOT_FOUND', 'Recurso não encontrado.'],
-            405 => ['METHOD_NOT_ALLOWED', 'Método HTTP não permitido para esta rota.'],
-            409 => ['CONFLICT', 'Conflito com o estado atual do recurso.'],
-            422 => ['VALIDATION_ERROR', 'Os dados informados são inválidos.'],
-            429 => ['TOO_MANY_REQUESTS', 'Muitas requisições. Tente novamente mais tarde.'],
-            default => ['HTTP_ERROR', 'Erro ao processar a requisição.'],
+            400 => ['BAD_REQUEST', __('messages.errors.bad_request')],
+            401 => ['UNAUTHENTICATED', __('messages.errors.unauthenticated')],
+            403 => ['FORBIDDEN', __('messages.errors.forbidden')],
+            404 => ['NOT_FOUND', __('messages.errors.not_found')],
+            405 => ['METHOD_NOT_ALLOWED', __('messages.errors.method_not_allowed')],
+            409 => ['CONFLICT', __('messages.errors.conflict')],
+            422 => ['VALIDATION_ERROR', __('messages.errors.validation')],
+            429 => ['TOO_MANY_REQUESTS', __('messages.errors.too_many_requests')],
+            default => ['HTTP_ERROR', __('messages.errors.http_error')],
         };
 
         return self::error($code, $message, $status);
@@ -92,7 +92,7 @@ final class ApiErrorRenderer
 
         return self::error(
             'INTERNAL_ERROR',
-            'Erro interno do servidor.',
+            __('messages.errors.internal'),
             500,
             $details,
         );

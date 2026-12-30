@@ -110,7 +110,7 @@ final class FileLinkController extends Controller
 
         if ($duplicate) {
             throw new ConflictException(
-                'Arquivo já está vinculado a esta entidade.',
+                __('messages.errors.file_link_exists'),
                 [
                     'file_id' => $fileId,
                     'entity_type' => $entityType,
@@ -254,7 +254,7 @@ final class FileLinkController extends Controller
         $driverMessage = $exception->getMessage();
 
         if ($sqlState === '23505' || str_contains($driverMessage, 'UNIQUE constraint failed')) {
-            throw new ConflictException('Este arquivo já está vinculado a esta entidade.');
+            throw new ConflictException(__('messages.errors.file_link_duplicate'));
         }
 
         if (
@@ -263,7 +263,7 @@ final class FileLinkController extends Controller
             || str_contains($driverMessage, 'CHECK constraint failed')
             || str_contains($driverMessage, 'NOT NULL constraint failed')
         ) {
-            throw new ConflictException('Operação viola uma restrição de integridade dos dados.');
+            throw new ConflictException(__('messages.errors.integrity_constraint'));
         }
 
         throw $exception;

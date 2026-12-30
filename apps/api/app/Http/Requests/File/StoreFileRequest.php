@@ -77,26 +77,26 @@ final class StoreFileRequest extends CrudFormRequest
             if (! StorageKey::isValidKey($storageKey)) {
                 $validator->errors()->add(
                     'storage_key',
-                    'storage_key inválido: use tenants/{tenant_id}/{uuid}.{ext} com extensão permitida (pdf, png, jpg ou jpeg).',
+                    __('messages.validation.file.invalid_storage_key'),
                 );
 
                 return;
             }
 
             if (strtolower(StorageKey::tenantIdFromKey($storageKey)) !== strtolower($this->tenantId())) {
-                $validator->errors()->add('storage_key', 'storage_key não pertence ao tenant atual.');
+                $validator->errors()->add('storage_key', __('messages.validation.file.storage_key_foreign_tenant'));
 
                 return;
             }
 
             if (StorageKey::fileIdFromKey($storageKey) !== strtolower((string) $this->input('file_id'))) {
-                $validator->errors()->add('storage_key', 'storage_key não corresponde ao file_id informado.');
+                $validator->errors()->add('storage_key', __('messages.validation.file.storage_key_file_mismatch'));
 
                 return;
             }
 
             if (StorageKey::mimeTypeFromKey($storageKey) !== strtolower((string) $this->input('mime_type'))) {
-                $validator->errors()->add('storage_key', 'A extensão do storage_key não corresponde ao mime_type informado.');
+                $validator->errors()->add('storage_key', __('messages.validation.file.storage_key_mime_mismatch'));
             }
         });
     }

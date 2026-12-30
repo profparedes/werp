@@ -91,7 +91,7 @@ final class JointController extends BaseCrudController
         }
 
         throw new ConflictException(
-            'Não é possível excluir a junta porque existem inspeções vinculadas.',
+            __('messages.errors.joint_has_inspections'),
             ['dependents' => ['inspections' => $inspectionsCount]],
         );
     }

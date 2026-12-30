@@ -20,9 +20,9 @@ final class StorageQuotaExceededException extends RuntimeException
         private readonly int $usedBytes,
         private readonly int $requestedBytes,
         private readonly int $limitBytes,
-        string $message = 'Cota de armazenamento excedida.',
+        ?string $message = null,
     ) {
-        parent::__construct($message);
+        parent::__construct($message ?? __('messages.errors.storage_quota'));
     }
 
     /**
