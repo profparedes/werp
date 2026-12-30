@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
 import type { Column, RowData, Table } from "@tanstack/react-table";
+import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 
@@ -19,7 +20,7 @@ interface ActiveResize {
 export interface ColumnResizeHandleProps<TData extends RowData, TValue> {
   table: Table<TData>;
   column: Column<TData, TValue>;
-  /** Column label used in the accessible name ("Redimensionar coluna <label>"). */
+  /** Column label used in the localized accessible name. */
   label: string;
   className?: string;
 }
@@ -35,6 +36,7 @@ export function ColumnResizeHandle<TData extends RowData, TValue>({
   label,
   className,
 }: ColumnResizeHandleProps<TData, TValue>) {
+  const { t } = useTranslation();
   const dragRef = useRef<ActiveResize | null>(null);
 
   function setColumnWidth(columnId: string, width: number) {
@@ -139,11 +141,11 @@ export function ColumnResizeHandle<TData extends RowData, TValue>({
     <div
       role="separator"
       aria-orientation="vertical"
-      aria-label={`Redimensionar coluna ${label}`}
+      aria-label={t("dataTable.resize.aria", { label })}
       aria-valuemin={MIN_COLUMN_WIDTH}
       aria-valuenow={Math.round(column.getSize())}
       tabIndex={0}
-      title="Arraste para redimensionar. Duplo clique restaura a largura padrão."
+      title={t("dataTable.resize.title")}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={(event) => endPointerResize(event)}

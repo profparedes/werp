@@ -1,11 +1,6 @@
+import { formatInteger } from "../i18n/format";
+import { i18n } from "../i18n/config";
 import { ApiError } from "./api";
-
-const DEPENDENT_LABELS: Record<string, [singular: string, plural: string]> = {
-  inspections: ["1 inspeção", "inspeções"],
-  eps: ["1 EPS", "EPS"],
-  ieis: ["1 IEIS", "IEIS"],
-  joints: ["1 junta", "juntas"],
-};
 
 /**
  * Extracts the readable list from `details.dependents` on a `409 CONFLICT`
@@ -22,16 +17,21 @@ export function dependentSummary(error: unknown): string[] {
   return Object.entries(dependents)
     .filter((entry): entry is [string, number] => typeof entry[1] === "number" && entry[1] > 0)
     .map(([key, count]) => {
-      const labels = DEPENDENT_LABELS[key];
-      if (!labels) return `${count} ${key}`;
-      return count === 1 ? labels[0] : `${count} ${labels[1]}`;
+      if (key === "inspections" || key === "eps" || key === "ieis" || key === "joints") {
+        return i18n.t(`modules.deleteErrors.dependents.${key}`, {
+          count,
+          value: formatInteger(count),
+        });
+      }
+
+      return `${formatInteger(count)} ${key}`;
     });
 }
 
-/** Human-readable message for an API/unknown error. */
+/** Localized human-readable message for an API/unknown error. */
 export function deleteErrorMessage(
   error: unknown,
-  fallback = "Não foi possível excluir o registro. Tente novamente.",
+  fallback = i18n.t("modules.deleteErrors.fallback"),
 ): string {
   if (error instanceof Error) {
     const message = error.message.trim();

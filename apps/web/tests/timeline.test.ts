@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ModuleColumnDefinition, ModuleKey } from "@werp/shared-types";
 
+import { i18n } from "../src/i18n/config";
 import { ApiError } from "../src/lib/api";
 import {
   describeTimelineError,
@@ -9,10 +10,10 @@ import {
   groupTimelineItems,
   isTimelineBucket,
   TIMELINE_EMPTY_VALUE,
-  TIMELINE_ERROR_FALLBACK,
   timelineBucketDescription,
   timelineBucketFilterLabel,
   timelineBucketLabel,
+  timelineErrorFallback,
   timelineHorizonLabel,
   timelineItemKey,
   timelineModuleLabel,
@@ -52,7 +53,8 @@ function statusColumn(options: { value: string; label: string }[]): ModuleColumn
   };
 }
 
-test("labels and describes timeline buckets with distinct urgency variants", () => {
+test("labels and describes timeline buckets with distinct urgency variants", async () => {
+  await i18n.changeLanguage("pt-BR");
   assert.equal(timelineBucketLabel("overdue"), "Vencidos");
   assert.equal(timelineBucketLabel("today"), "Vencem hoje");
   assert.equal(timelineBucketLabel("upcoming"), "Próximos");
@@ -74,7 +76,8 @@ test("labels and describes timeline buckets with distinct urgency variants", () 
   assert.equal(timelineUrgencyVariant("upcoming"), "info");
 });
 
-test("formats days remaining and the timeline horizon in pt-BR", () => {
+test("formats days remaining and the timeline horizon in pt-BR", async () => {
+  await i18n.changeLanguage("pt-BR");
   assert.equal(formatDaysRemaining(-1), "Vencido há 1 dia");
   assert.equal(formatDaysRemaining(-12), "Vencido há 12 dias");
   assert.equal(formatDaysRemaining(0), "Vence hoje");
@@ -85,6 +88,46 @@ test("formats days remaining and the timeline horizon in pt-BR", () => {
   assert.equal(timelineHorizonLabel(1), "Próximo 1 dia");
   assert.equal(timelineHorizonLabel(90), "Próximos 90 dias");
   assert.equal(timelineHorizonLabel(Number.NaN), "Apenas hoje");
+});
+
+test("localizes timeline presentation helpers in English", async () => {
+  await i18n.changeLanguage("en");
+  try {
+    assert.equal(timelineBucketLabel("overdue"), "Overdue");
+    assert.equal(timelineBucketLabel("today"), "Due today");
+    assert.equal(timelineBucketLabel("upcoming"), "Upcoming");
+    assert.equal(timelineBucketFilterLabel("overdue"), "Overdue");
+    assert.equal(timelineBucketFilterLabel("today"), "Today");
+    assert.equal(timelineBucketFilterLabel("upcoming"), "Upcoming");
+
+    assert.ok(timelineBucketDescription("overdue").length > 0);
+    assert.ok(timelineBucketDescription("today").length > 0);
+    assert.ok(timelineBucketDescription("upcoming").length > 0);
+
+    assert.equal(formatDaysRemaining(-1), "Overdue by 1 day");
+    assert.equal(formatDaysRemaining(-12), "Overdue by 12 days");
+    assert.equal(formatDaysRemaining(0), "Due today");
+    assert.equal(formatDaysRemaining(1), "Due in 1 day");
+    assert.equal(formatDaysRemaining(15), "Due in 15 days");
+
+    assert.equal(timelineHorizonLabel(0), "Today only");
+    assert.equal(timelineHorizonLabel(1), "Next 1 day");
+    assert.equal(timelineHorizonLabel(90), "Next 90 days");
+    assert.equal(timelineHorizonLabel(Number.NaN), "Today only");
+
+    assert.match(
+      describeTimelineError(new ApiError(401, "UNAUTHENTICATED", "Unauthenticated.")),
+      /session has expired/i,
+    );
+    assert.match(
+      describeTimelineError(new ApiError(0, "NETWORK_ERROR", "Network failure.")),
+      /could not connect to the API/i,
+    );
+    assert.match(describeTimelineError(new ApiError(0, "TIMEOUT", "Timeout.")), /timed out/i);
+    assert.equal(describeTimelineError("boom"), timelineErrorFallback());
+  } finally {
+    await i18n.changeLanguage("pt-BR");
+  }
 });
 
 test("builds a stable item key from module and record id", () => {
@@ -200,7 +243,8 @@ test("resolves friendly status labels from catalog options with raw and empty fa
   assert.equal(timelineStatusLabel([], "projects", undefined), TIMELINE_EMPTY_VALUE);
 });
 
-test("maps API, validation, network, timeout and session errors to friendly messages", () => {
+test("maps API, validation, network, timeout and session errors to friendly messages", async () => {
+  await i18n.changeLanguage("pt-BR");
   assert.match(
     describeTimelineError(new ApiError(401, "UNAUTHENTICATED", "Não autenticado.")),
     /sessão expirou/i,
@@ -233,5 +277,5 @@ test("maps API, validation, network, timeout and session errors to friendly mess
     "Erro interno do servidor.",
   );
   assert.equal(describeTimelineError(new Error("Falha inesperada")), "Falha inesperada");
-  assert.equal(describeTimelineError("boom"), TIMELINE_ERROR_FALLBACK);
+  assert.equal(describeTimelineError("boom"), timelineErrorFallback());
 });

@@ -1,9 +1,11 @@
 import { useEffect, useId, useState } from "react";
 import { CircleAlert, Loader2, Trash2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import type { ModuleDefinition } from "@werp/shared-types";
 
 import { TypeToConfirmInput } from "@/components/forms/TypeToConfirmInput";
 import { Button } from "@/components/ui/button";
+import { formatInteger } from "@/i18n/format";
 import {
   Dialog,
   DialogContent,
@@ -52,6 +54,7 @@ export function BulkDeleteModuleRecordsDialog({
   error,
   onConfirm,
 }: BulkDeleteModuleRecordsDialogProps) {
+  const { t } = useTranslation();
   const [confirmationValue, setConfirmationValue] = useState("");
   const errorListId = useId();
   const count = records.length;
@@ -82,21 +85,26 @@ export function BulkDeleteModuleRecordsDialog({
       <DialogContent className="sm:max-w-md" closeDisabled={isPending}>
         <DialogHeader>
           <DialogTitle>
-            Excluir {count} {count === 1 ? "registro" : "registros"} de {singular}?
+            {t("modules.bulkDelete.title", {
+              count,
+              value: formatInteger(count),
+              label: singular,
+            })}
           </DialogTitle>
           <DialogDescription>
-            {count === 1
-              ? `O registro selecionado de ${module.label}`
-              : `Os ${count} registros selecionados de ${module.label}`}{" "}
-            {count === 1 ? "será removido" : "serão removidos"} da listagem (soft delete) e{" "}
-            {count === 1 ? "poderá" : "poderão"} deixar de aparecer em relatórios e vínculos. Esta
-            ação não pode ser desfeita pela interface.
+            {t("modules.bulkDelete.description", {
+              count,
+              value: formatInteger(count),
+              moduleLabel: module.label,
+            })}
           </DialogDescription>
         </DialogHeader>
 
         {count > 0 && (
           <div className="rounded-md border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-            <p className="mb-1 font-medium text-foreground">Registros selecionados</p>
+            <p className="mb-1 font-medium text-foreground">
+              {t("modules.bulkDelete.selectedRecords")}
+            </p>
             <ul className="space-y-0.5">
               {previewLabels.map((label, index) => (
                 <li key={`${records[index]?.id ?? index}`} className="break-words">
@@ -106,7 +114,10 @@ export function BulkDeleteModuleRecordsDialog({
             </ul>
             {remaining > 0 && (
               <p className="mt-1">
-                e mais {remaining} {remaining === 1 ? "registro" : "registros"}
+                {t("modules.bulkDelete.remaining", {
+                  count: remaining,
+                  value: formatInteger(remaining),
+                })}
               </p>
             )}
           </div>
@@ -132,11 +143,14 @@ export function BulkDeleteModuleRecordsDialog({
               <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <p className="font-medium">
                 {deletedCount > 0 &&
-                  `${deletedCount} ${deletedCount === 1 ? "excluído" : "excluídos"}; `}
-                {failures.length}{" "}
-                {failures.length === 1
-                  ? "registro não pôde ser excluído"
-                  : "registros não puderam ser excluídos"}
+                  `${t("modules.bulkDelete.deletedProgress", {
+                    count: deletedCount,
+                    value: formatInteger(deletedCount),
+                  })}; `}
+                {t("modules.bulkDelete.failures", {
+                  count: failures.length,
+                  value: formatInteger(failures.length),
+                })}
               </p>
             </div>
             <ul className="space-y-1 pl-6 text-xs">
@@ -147,7 +161,7 @@ export function BulkDeleteModuleRecordsDialog({
                     <span className="font-medium">{labelForId(failure.id)}</span>:{" "}
                     {deleteErrorMessage(failure.error)}
                     {dependents.length > 0 && (
-                      <> Dependentes vinculados: {dependents.join(", ")}.</>
+                      <> {t("modules.bulkDelete.dependents", { list: dependents.join(", ") })}</>
                     )}
                   </li>
                 );
@@ -169,7 +183,7 @@ export function BulkDeleteModuleRecordsDialog({
             onClick={() => onOpenChange(false)}
             disabled={isPending}
           >
-            Cancelar
+            {t("common.cancel")}
           </Button>
           <Button
             type="button"
@@ -184,8 +198,11 @@ export function BulkDeleteModuleRecordsDialog({
               <Trash2 aria-hidden="true" />
             )}
             {isPending
-              ? "Excluindo..."
-              : `Excluir ${count} ${count === 1 ? "registro" : "registros"}`}
+              ? t("modules.bulkDelete.deleting")
+              : t("modules.bulkDelete.deleteButton", {
+                  count,
+                  value: formatInteger(count),
+                })}
           </Button>
         </DialogFooter>
       </DialogContent>

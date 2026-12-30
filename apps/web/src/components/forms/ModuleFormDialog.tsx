@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { CheckCircle2, CircleAlert, Loader2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import type {
   ModuleColumnDefinition,
   ModuleColumnOption,
@@ -120,10 +121,14 @@ export function ModuleFormDialog({
   error,
   title,
   description,
-  submitLabel = "Salvar",
-  cancelLabel = "Cancelar",
-  confirmDiscardMessage = "Descartar as alterações não salvas?",
+  submitLabel,
+  cancelLabel,
+  confirmDiscardMessage,
 }: ModuleFormDialogProps) {
+  const { t } = useTranslation();
+  const resolvedSubmitLabel = submitLabel ?? t("modules.forms.save");
+  const resolvedCancelLabel = cancelLabel ?? t("common.cancel");
+  const resolvedConfirmDiscard = confirmDiscardMessage ?? t("modules.forms.confirmDiscard");
   const formId = useId();
   const [localError, setLocalError] = useState<string | Error | null>(null);
   const [createdRecord, setCreatedRecord] = useState<ModuleRecord | null>(null);
@@ -267,7 +272,7 @@ export function ModuleFormDialog({
       !createdRecord &&
       isDirty &&
       typeof window !== "undefined" &&
-      !window.confirm(confirmDiscardMessage)
+      !window.confirm(resolvedConfirmDiscard)
     ) {
       return;
     }
@@ -296,7 +301,7 @@ export function ModuleFormDialog({
       const allDone = await attachments.commitCreate(createdRecord.id);
       if (allDone) closeAfterSave();
     } catch (caught) {
-      setLocalError(caught instanceof Error ? caught : "Não foi possível anexar os arquivos.");
+      setLocalError(caught instanceof Error ? caught : t("modules.forms.attachError"));
     }
   }
 
@@ -320,7 +325,7 @@ export function ModuleFormDialog({
 
       closeAfterSave();
     } catch (caught) {
-      setLocalError(caught instanceof Error ? caught : "Não foi possível salvar o registro.");
+      setLocalError(caught instanceof Error ? caught : t("modules.forms.saveError"));
     }
   });
 
@@ -360,7 +365,7 @@ export function ModuleFormDialog({
                 )}
               </label>
               <p id={hintId} className="text-xs text-muted-foreground">
-                {column.required ? "Obrigatório" : "Opcional"}
+                {column.required ? t("modules.forms.required") : t("modules.forms.optional")}
               </p>
             </div>
 
@@ -490,7 +495,11 @@ export function ModuleFormDialog({
             {...commonProps}
             disabled={pending || options.length === 0}
           >
-            <option value="">{column.required ? "Selecione..." : "Não informado"}</option>
+            <option value="">
+              {column.required
+                ? t("modules.forms.selectPlaceholder")
+                : t("modules.forms.optionalPlaceholder")}
+            </option>
             {options.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -519,12 +528,12 @@ export function ModuleFormDialog({
 
   const dialogTitle =
     title ??
-    (mode === "edit" ? `Editar registro — ${module.label}` : `Novo registro — ${module.label}`);
+    t(mode === "edit" ? "modules.forms.titleEdit" : "modules.forms.titleCreate", {
+      label: module.label,
+    });
   const dialogDescription =
     description ??
-    (mode === "edit"
-      ? "Atualize os dados do registro. Campos com * são obrigatórios."
-      : "Preencha os dados do novo registro. Campos com * são obrigatórios.");
+    t(mode === "edit" ? "modules.forms.descriptionEdit" : "modules.forms.descriptionCreate");
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -571,8 +580,8 @@ export function ModuleFormDialog({
               <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <p>
                 {attachments.items.length > 0
-                  ? "Registro criado com sucesso. Conclua os anexos pendentes abaixo."
-                  : "Registro criado com sucesso."}
+                  ? t("modules.forms.createdWithAttachments")
+                  : t("modules.forms.createdSuccess")}
               </p>
             </div>
           )}
@@ -581,10 +590,7 @@ export function ModuleFormDialog({
             (visibleColumns.length > 0 ? (
               <div className="grid gap-4 sm:grid-cols-2">{visibleColumns.map(renderField)}</div>
             ) : (
-              <p className="text-sm text-muted-foreground">
-                Nenhum campo disponível: todas as colunas deste módulo estão ocultas na configuração
-                da empresa.
-              </p>
+              <p className="text-sm text-muted-foreground">{t("modules.forms.noFields")}</p>
             ))}
 
           <ModuleAttachmentsSection
@@ -602,13 +608,13 @@ export function ModuleFormDialog({
               <>
                 <span className="mr-auto text-xs text-muted-foreground">
                   {attachments.items.length === 0
-                    ? "Registro criado com sucesso."
+                    ? t("modules.forms.createdSuccess")
                     : hasRetryableFailed
-                      ? "Registro criado. Reenvie ou remova os anexos com falha."
-                      : "Registro criado. Remova os arquivos inválidos ou conclua."}
+                      ? t("modules.forms.createdRetryFailed")
+                      : t("modules.forms.createdInvalidFiles")}
                 </span>
                 <Button type="button" variant="outline" onClick={requestClose} disabled={pending}>
-                  Fechar
+                  {t("modules.forms.close")}
                 </Button>
                 {hasRetryableFailed ? (
                   <Button
@@ -617,11 +623,11 @@ export function ModuleFormDialog({
                     disabled={pending}
                   >
                     {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
-                    {pending ? "Anexando..." : "Tentar anexar novamente"}
+                    {pending ? t("modules.forms.attaching") : t("modules.forms.retryAttachments")}
                   </Button>
                 ) : (
                   <Button type="button" onClick={requestClose} disabled={pending}>
-                    Concluir
+                    {t("modules.forms.finish")}
                   </Button>
                 )}
               </>
@@ -629,15 +635,15 @@ export function ModuleFormDialog({
               <>
                 {isDirty && (
                   <span className="mr-auto text-xs text-muted-foreground">
-                    Alterações não salvas
+                    {t("modules.forms.unsavedChanges")}
                   </span>
                 )}
                 <Button type="button" variant="outline" onClick={requestClose} disabled={pending}>
-                  {cancelLabel}
+                  {resolvedCancelLabel}
                 </Button>
                 <Button type="submit" disabled={pending}>
                   {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
-                  {pending ? "Salvando..." : submitLabel}
+                  {pending ? t("modules.forms.saving") : resolvedSubmitLabel}
                 </Button>
               </>
             )}

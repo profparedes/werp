@@ -1,6 +1,8 @@
 import { isModuleKey } from "@werp/shared-types";
 import type { ModuleDefinition, ModuleKey } from "@werp/shared-types";
 
+import { i18n } from "../i18n/config";
+import { formatInteger } from "../i18n/format";
 import { ApiError } from "./api";
 
 /**
@@ -83,60 +85,39 @@ export function isTimelineBucket(value: string | null | undefined): value is Tim
 
 /** Summary card/group label for a bucket. */
 export function timelineBucketLabel(bucket: TimelineBucket): string {
-  switch (bucket) {
-    case "overdue":
-      return "Vencidos";
-    case "today":
-      return "Vencem hoje";
-    case "upcoming":
-      return "Próximos";
-  }
+  return i18n.t(`timeline.buckets.${bucket}.label`);
 }
 
 /** Short filter option label for a bucket. */
 export function timelineBucketFilterLabel(bucket: TimelineBucket): string {
-  switch (bucket) {
-    case "overdue":
-      return "Vencidos";
-    case "today":
-      return "Hoje";
-    case "upcoming":
-      return "Próximos";
-  }
+  return i18n.t(`timeline.buckets.${bucket}.filterLabel`);
 }
 
 /** Short helper text explaining each bucket. */
 export function timelineBucketDescription(bucket: TimelineBucket): string {
-  switch (bucket) {
-    case "overdue":
-      return "Prazos já vencidos, incluindo atrasos antigos.";
-    case "today":
-      return "Prazos que vencem no dia de hoje (UTC).";
-    case "upcoming":
-      return "Prazos dentro do horizonte configurado.";
-  }
+  return i18n.t(`timeline.buckets.${bucket}.description`);
 }
 
 export function timelineHorizonLabel(windowDays: number): string {
   const days = Number.isFinite(windowDays) ? Math.max(0, Math.trunc(windowDays)) : 0;
 
-  if (days === 0) return "Apenas hoje";
-  if (days === 1) return "Próximo 1 dia";
+  if (days === 0) return i18n.t("timeline.horizon.today");
 
-  return `Próximos ${days} dias`;
+  return i18n.t("timeline.horizon.next", { count: days, value: formatInteger(days) });
 }
 
 /** Human-readable urgency text for a deadline item. */
 export function formatDaysRemaining(daysRemaining: number): string {
   const days = Math.max(0, Math.trunc(Math.abs(daysRemaining)));
+  const value = formatInteger(days);
 
   if (daysRemaining < 0) {
-    return `Vencido há ${days} ${days === 1 ? "dia" : "dias"}`;
+    return i18n.t("timeline.daysRemaining.overdue", { count: days, value });
   }
 
-  if (daysRemaining === 0) return "Vence hoje";
+  if (daysRemaining === 0) return i18n.t("timeline.daysRemaining.today");
 
-  return `Vence em ${days} ${days === 1 ? "dia" : "dias"}`;
+  return i18n.t("timeline.daysRemaining.upcoming", { count: days, value });
 }
 
 export function timelineUrgencyVariant(bucket: TimelineBucket): TimelineUrgencyVariant {
@@ -253,35 +234,37 @@ export function timelineStatusLabel(
   return option?.label?.trim() || raw;
 }
 
-export const TIMELINE_ERROR_FALLBACK =
-  "Não foi possível carregar os prazos da Timeline. Verifique a conexão e tente novamente.";
+/** Localized fallback message for unexpected Timeline errors. */
+export function timelineErrorFallback(): string {
+  return i18n.t("timeline.errors.fallback");
+}
 
-/** Maps API/network errors to friendly Portuguese messages. */
+/** Maps API/network errors to localized friendly messages. */
 export function describeTimelineError(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.isUnauthenticated) {
-      return "Sua sessão expirou ou é inválida. Entre novamente para acessar a Timeline.";
+      return i18n.t("timeline.errors.sessionExpired");
     }
 
     if (error.isValidationError) {
       const details = Object.values(error.fieldErrors).flat();
       if (details.length > 0) return `${error.message} ${details.join(" ")}`;
 
-      return "Os filtros selecionados são inválidos. Ajuste os filtros e tente novamente.";
+      return i18n.t("timeline.errors.validationFallback");
     }
 
     if (error.code === "NETWORK_ERROR") {
-      return "Não foi possível conectar à API. Verifique sua conexão e tente novamente.";
+      return i18n.t("timeline.errors.network");
     }
 
     if (error.code === "TIMEOUT") {
-      return "A consulta à Timeline excedeu o tempo limite. Tente novamente.";
+      return i18n.t("timeline.errors.timeout");
     }
 
-    return error.message || TIMELINE_ERROR_FALLBACK;
+    return error.message || timelineErrorFallback();
   }
 
   if (error instanceof Error && error.message) return error.message;
 
-  return TIMELINE_ERROR_FALLBACK;
+  return timelineErrorFallback();
 }

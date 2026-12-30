@@ -11,6 +11,7 @@ import {
 } from "react";
 import type { ModuleColumnOption, ModuleKey } from "@werp/shared-types";
 import { Check, ChevronDown, CircleAlert, Loader2, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { useReferenceOption, useReferenceOptions } from "@/hooks/useReferenceOptions";
 import { referenceFallbackLabel } from "@/lib/reference-labels";
@@ -58,7 +59,7 @@ export function ReferenceSelect({
   id,
   disabled = false,
   required = false,
-  placeholder = "Buscar...",
+  placeholder,
   staticOptions,
   className,
   "aria-label": ariaLabel,
@@ -66,6 +67,8 @@ export function ReferenceSelect({
   "aria-invalid": ariaInvalid,
   "aria-describedby": ariaDescribedBy,
 }: ReferenceSelectProps) {
+  const { t } = useTranslation();
+  const resolvedPlaceholder = placeholder ?? t("modules.referenceSelect.placeholder");
   const containerRef = useRef<HTMLDivElement>(null);
   const localInputRef = useRef<HTMLInputElement | null>(null);
   const suppressOpenOnFocusRef = useRef(false);
@@ -141,9 +144,9 @@ export function ReferenceSelect({
       (isStatic
         ? value
         : selectedQuery.isLoading
-          ? "Carregando..."
+          ? t("modules.referenceSelect.loading")
           : selectedQuery.notFound
-            ? "Registro não encontrado"
+            ? t("modules.referenceSelect.notFound")
             : referenceFallbackLabel(value)))
     : "";
 
@@ -284,7 +287,7 @@ export function ReferenceSelect({
         autoComplete="off"
         spellCheck={false}
         value={inputValue}
-        placeholder={value ? selectedLabel : placeholder}
+        placeholder={value ? selectedLabel : resolvedPlaceholder}
         disabled={disabled}
         onChange={handleInputChange}
         onFocus={() => {
@@ -307,7 +310,7 @@ export function ReferenceSelect({
           type="button"
           onMouseDown={(event) => event.preventDefault()}
           onClick={handleClear}
-          aria-label="Limpar seleção"
+          aria-label={t("modules.referenceSelect.clearSelection")}
           className="absolute top-1/2 right-8 flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           <X className="size-3.5" aria-hidden="true" />
@@ -330,20 +333,20 @@ export function ReferenceSelect({
         <div className="absolute z-50 mt-1 w-full min-w-56 overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md">
           {showMissingModuleRow ? (
             <p className="px-3 py-2 text-xs text-muted-foreground">
-              Módulo de referência indisponível no catálogo.
+              {t("modules.referenceSelect.missingModule")}
             </p>
           ) : isError && !isStatic ? (
             <div role="alert" className="flex items-start gap-2 px-3 py-2 text-xs text-destructive">
               <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
               <div className="space-y-1">
-                <p>Não foi possível carregar as opções.</p>
+                <p>{t("modules.referenceSelect.loadError")}</p>
                 <button
                   type="button"
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={refetch}
                   className="cursor-pointer font-medium underline underline-offset-2"
                 >
-                  Tentar novamente
+                  {t("common.retry")}
                 </button>
               </div>
             </div>
@@ -351,7 +354,7 @@ export function ReferenceSelect({
             <ul
               id={listboxId}
               role="listbox"
-              aria-label={ariaLabel ?? "Opções de referência"}
+              aria-label={ariaLabel ?? t("modules.referenceSelect.optionsAria")}
               className="max-h-60 overflow-y-auto p-1"
             >
               {showLoadingRow ? (
@@ -360,11 +363,11 @@ export function ReferenceSelect({
                   className="flex items-center gap-2 px-2 py-1.5 text-sm text-muted-foreground"
                 >
                   <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                  Carregando opções...
+                  {t("modules.referenceSelect.loadingOptions")}
                 </li>
               ) : showEmptyRow ? (
                 <li role="presentation" className="px-2 py-1.5 text-sm text-muted-foreground">
-                  Nenhum registro encontrado.
+                  {t("modules.referenceSelect.emptyOptions")}
                 </li>
               ) : (
                 listOptions.map((option, index) => (

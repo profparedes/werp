@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { LucideIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import {
   CalendarClock,
   CalendarDays,
@@ -104,10 +105,12 @@ function formatCount(value: number): string {
 }
 
 function TimelineSkeleton() {
+  const { t } = useTranslation();
+
   return (
     <div className="space-y-6" aria-busy="true">
       <span role="status" className="sr-only">
-        Carregando prazos da timeline...
+        {t("timeline.loading")}
       </span>
       <div className="grid gap-4 sm:grid-cols-3" aria-hidden="true">
         {BUCKET_CARDS.map((card) => (
@@ -136,19 +139,21 @@ interface TimelineErrorCardProps {
 }
 
 function TimelineErrorCard({ error, retrying, onRetry }: TimelineErrorCardProps) {
+  const { t } = useTranslation();
+
   return (
     <Card role="alert">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <CircleAlert className="size-5 text-destructive" aria-hidden="true" />
-          Não foi possível carregar a Timeline
+          {t("timeline.errorTitle")}
         </CardTitle>
         <CardDescription>{describeTimelineError(error)}</CardDescription>
       </CardHeader>
       <CardContent>
         <Button variant="outline" onClick={onRetry} disabled={retrying}>
           <RefreshCw className={cn(retrying && "animate-spin")} aria-hidden="true" />
-          Tentar novamente
+          {t("common.retry")}
         </Button>
       </CardContent>
     </Card>
@@ -162,27 +167,26 @@ interface TimelineTableViewProps {
 }
 
 function TimelineTableView({ items, modules, onOpenRecord }: TimelineTableViewProps) {
+  const { t } = useTranslation();
   const groups = groupTimelineItems(items);
 
   return (
     <div className="w-full overflow-x-auto">
       <table className="w-full min-w-[760px] text-sm">
-        <caption className="sr-only">
-          Prazos da Timeline agrupados por urgência: vencidos, vencem hoje e próximos
-        </caption>
+        <caption className="sr-only">{t("timeline.table.caption")}</caption>
         <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
           <tr>
             <th scope="col" className="px-4 py-2.5 font-medium sm:px-5">
-              Data
+              {t("timeline.table.date")}
             </th>
             <th scope="col" className="px-4 py-2.5 font-medium">
-              Item
+              {t("timeline.table.item")}
             </th>
             <th scope="col" className="px-4 py-2.5 font-medium">
-              Status
+              {t("timeline.table.status")}
             </th>
             <th scope="col" className="px-4 py-2.5 font-medium sm:px-5">
-              Urgência
+              {t("timeline.table.urgency")}
             </th>
           </tr>
         </thead>
@@ -233,7 +237,7 @@ function TimelineTableView({ items, modules, onOpenRecord }: TimelineTableViewPr
                       <button
                         type="button"
                         onClick={() => onOpenRecord(item)}
-                        aria-label={`Ver detalhes de ${item.title}`}
+                        aria-label={t("timeline.table.viewDetailsAria", { title: item.title })}
                         title={item.title}
                         className="line-clamp-2 cursor-pointer rounded-sm text-left font-medium break-words underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                       >
@@ -281,7 +285,8 @@ function TimelineTableView({ items, modules, onOpenRecord }: TimelineTableViewPr
  * each deadline record without leaving the page.
  */
 export function TimelinePage() {
-  useDocumentTitle("Timeline");
+  const { t } = useTranslation();
+  useDocumentTitle(t("timeline.documentTitle"));
 
   const { data: modules = EMPTY_MODULES } = useModuleSettings();
   const refreshSession = useAuthStore((state) => state.refreshSession);
@@ -343,14 +348,11 @@ export function TimelinePage() {
   return (
     <div className="space-y-8">
       <section className="space-y-3">
-        <Badge variant="info">Visão geral</Badge>
+        <Badge variant="info">{t("timeline.badge")}</Badge>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-2">
-            <h1 className="text-3xl font-semibold tracking-tight">Timeline</h1>
-            <p className="max-w-2xl text-muted-foreground">
-              Acompanhe os prazos e vencimentos dos módulos habilitados: vencidos, vencendo hoje e
-              próximos de vencer.
-            </p>
+            <h1 className="text-3xl font-semibold tracking-tight">{t("timeline.title")}</h1>
+            <p className="max-w-2xl text-muted-foreground">{t("timeline.description")}</p>
           </div>
           {data && (
             <Badge variant="outline" className="gap-1.5 px-2.5 py-1">
@@ -374,11 +376,9 @@ export function TimelinePage() {
           <section className="space-y-3" aria-labelledby="timeline-summary-heading">
             <div className="space-y-1">
               <h2 id="timeline-summary-heading" className="text-lg font-semibold tracking-tight">
-                Resumo de prazos
+                {t("timeline.summary.title")}
               </h2>
-              <p className="text-sm text-muted-foreground">
-                Clique em um cartão para filtrar a tabela pela urgência correspondente.
-              </p>
+              <p className="text-sm text-muted-foreground">{t("timeline.summary.description")}</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               {BUCKET_CARDS.map((card) => {
@@ -392,7 +392,10 @@ export function TimelinePage() {
                     key={card.bucket}
                     type="button"
                     aria-pressed={active}
-                    aria-label={`${active ? "Remover filtro" : "Filtrar"} por ${label} (${formatCount(count)})`}
+                    aria-label={t(
+                      active ? "timeline.summary.removeFilterAria" : "timeline.summary.filterAria",
+                      { label, count, value: formatCount(count) },
+                    )}
                     onClick={() => toggleBucketFilter(card.bucket)}
                     className={cn(
                       "flex cursor-pointer flex-col gap-3 rounded-xl border bg-card p-4 text-left shadow-sm transition-colors outline-none",
@@ -412,7 +415,9 @@ export function TimelinePage() {
                         </span>
                         <span>{label}</span>
                       </span>
-                      {active && <Badge variant="secondary">Filtro ativo</Badge>}
+                      {active && (
+                        <Badge variant="secondary">{t("timeline.summary.activeFilter")}</Badge>
+                      )}
                     </span>
                     <span className="text-3xl font-semibold tabular-nums">
                       {formatCount(count)}
@@ -431,11 +436,9 @@ export function TimelinePage() {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="space-y-1">
                   <h2 id="timeline-table-heading" className="text-lg font-semibold tracking-tight">
-                    Prazos por data
+                    {t("timeline.table.title")}
                   </h2>
-                  <p className="text-sm text-muted-foreground">
-                    Agrupados por urgência, com a ordenação entregue pela API.
-                  </p>
+                  <p className="text-sm text-muted-foreground">{t("timeline.table.description")}</p>
                 </div>
                 {timelineQuery.isFetching && (
                   <span
@@ -443,7 +446,7 @@ export function TimelinePage() {
                     className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"
                   >
                     <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                    Atualizando...
+                    {t("timeline.table.updating")}
                   </span>
                 )}
               </div>
@@ -454,7 +457,7 @@ export function TimelinePage() {
                     htmlFor="timeline-module-filter"
                     className="block text-xs font-medium text-muted-foreground"
                   >
-                    Módulo
+                    {t("timeline.filters.module")}
                   </label>
                   <select
                     id="timeline-module-filter"
@@ -470,7 +473,7 @@ export function TimelinePage() {
                       moduleFilter && "border-primary/60",
                     )}
                   >
-                    <option value="">Todos os módulos</option>
+                    <option value="">{t("timeline.filters.allModules")}</option>
                     {moduleOptions.map((option) => (
                       <option key={option.key} value={option.key}>
                         {option.label}
@@ -484,7 +487,7 @@ export function TimelinePage() {
                     htmlFor="timeline-bucket-filter"
                     className="block text-xs font-medium text-muted-foreground"
                   >
-                    Urgência
+                    {t("timeline.filters.urgency")}
                   </label>
                   <select
                     id="timeline-bucket-filter"
@@ -499,7 +502,7 @@ export function TimelinePage() {
                       bucketFilter && "border-primary/60",
                     )}
                   >
-                    <option value="">Todos</option>
+                    <option value="">{t("timeline.filters.all")}</option>
                     {TIMELINE_BUCKETS.map((bucket) => (
                       <option key={bucket} value={bucket}>
                         {timelineBucketFilterLabel(bucket)}
@@ -516,7 +519,7 @@ export function TimelinePage() {
                   {hasActiveFilters && (
                     <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>
                       <X aria-hidden="true" />
-                      Limpar filtros
+                      {t("timeline.filters.clear")}
                     </Button>
                   )}
                 </div>
@@ -536,19 +539,21 @@ export function TimelinePage() {
                   <div className="space-y-1">
                     <p className="text-sm font-medium">
                       {hasActiveFilters
-                        ? "Nenhum item para os filtros selecionados"
-                        : "Nenhum prazo no período"}
+                        ? t("timeline.table.emptyFilteredTitle")
+                        : t("timeline.table.emptyTitle")}
                     </p>
                     <p className="max-w-md text-xs text-muted-foreground">
                       {hasActiveFilters
-                        ? "Ajuste ou limpe os filtros para visualizar outros prazos."
-                        : `Não há prazos vencidos nem vencimentos dentro do horizonte (${timelineHorizonLabel(data.window_days)}) para os módulos habilitados.`}
+                        ? t("timeline.table.emptyFilteredDescription")
+                        : t("timeline.table.emptyDescription", {
+                            horizon: timelineHorizonLabel(data.window_days),
+                          })}
                     </p>
                   </div>
                   {hasActiveFilters && (
                     <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
                       <X aria-hidden="true" />
-                      Limpar filtros
+                      {t("timeline.filters.clear")}
                     </Button>
                   )}
                 </div>

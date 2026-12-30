@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ArrowLeft, CircleAlert, PowerOff, RefreshCw, SearchX, Settings2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 
 import { ModuleWorkspace } from "@/components/modules/ModuleWorkspace";
@@ -47,10 +48,12 @@ function ModulePageState({
 }
 
 function ModulePageSkeleton() {
+  const { t } = useTranslation();
+
   return (
     <div className="space-y-6" aria-busy="true">
       <span role="status" className="sr-only">
-        Carregando módulo...
+        {t("modules.page.loading")}
       </span>
       <div className="space-y-3">
         <div className="h-5 w-24 animate-pulse rounded bg-muted" />
@@ -70,6 +73,7 @@ function ModulePageSkeleton() {
  * a valid module delegates listing/CRUD to `ModuleWorkspace`.
  */
 export function ModulePage() {
+  const { t } = useTranslation();
   const { moduleKey } = useParams<{ moduleKey: string }>();
   const role = useAuthStore((state) => state.user?.role);
   const canWrite = canWriteModule(role);
@@ -88,9 +92,9 @@ export function ModulePage() {
     isPending
       ? null
       : !module
-        ? "Módulo não encontrado"
+        ? t("modules.page.notFoundDocumentTitle")
         : !module.is_enabled
-          ? `${module.label} (desativado)`
+          ? t("modules.page.disabledDocumentTitle", { label: module.label })
           : module.label,
   );
 
@@ -99,21 +103,18 @@ export function ModulePage() {
   }
 
   if (isError) {
-    const message =
-      error instanceof ApiError
-        ? error.message
-        : "Não foi possível carregar a configuração dos módulos.";
+    const message = error instanceof ApiError ? error.message : t("modules.page.loadErrorFallback");
 
     return (
       <ModulePageState
         icon={CircleAlert}
-        title="Não foi possível carregar os módulos"
+        title={t("modules.page.loadErrorTitle")}
         description={message}
         tone="destructive"
       >
         <Button variant="outline" onClick={() => void refetch()} disabled={isFetching}>
           <RefreshCw className={isFetching ? "animate-spin" : undefined} aria-hidden="true" />
-          Tentar novamente
+          {t("common.retry")}
         </Button>
       </ModulePageState>
     );
@@ -123,14 +124,14 @@ export function ModulePage() {
     return (
       <ModulePageState
         icon={SearchX}
-        title="Módulo não encontrado"
-        description={`A rota “/modulos/${moduleKey ?? ""}” não corresponde a um módulo do catálogo.`}
+        title={t("modules.page.notFoundTitle")}
+        description={t("modules.page.notFoundDescription", { moduleKey: moduleKey ?? "" })}
         tone="destructive"
       >
         <Button asChild>
           <Link to="/">
             <ArrowLeft aria-hidden="true" />
-            Voltar ao dashboard
+            {t("modules.page.backToDashboard")}
           </Link>
         </Button>
       </ModulePageState>
@@ -141,20 +142,20 @@ export function ModulePage() {
     return (
       <ModulePageState
         icon={PowerOff}
-        title={`${module.label} está desativado`}
-        description="Este módulo foi desativado para a sua empresa e não pode ser acessado pela URL direta. Um administrador pode reativá-lo nas configurações."
+        title={t("modules.page.disabledTitle", { label: module.label })}
+        description={t("modules.page.disabledDescription")}
       >
         <Button asChild variant="outline">
           <Link to="/">
             <ArrowLeft aria-hidden="true" />
-            Voltar ao dashboard
+            {t("modules.page.backToDashboard")}
           </Link>
         </Button>
         {isAdmin && (
           <Button asChild>
             <Link to="/configuracoes">
               <Settings2 aria-hidden="true" />
-              Abrir configurações
+              {t("modules.page.openSettings")}
             </Link>
           </Button>
         )}

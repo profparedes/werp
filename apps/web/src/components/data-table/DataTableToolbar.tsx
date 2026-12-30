@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Table } from "@tanstack/react-table";
 import { Search, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -14,11 +15,11 @@ export interface DataTableToolbarProps<TData> {
   searchable?: boolean;
   /** Search field placeholder. */
   searchPlaceholder?: string;
-  /** Accessible search field text (default: `"Buscar na tabela"`). */
+  /** Accessible search field text (defaults to the localized toolbar search label). */
   searchAriaLabel?: string;
   /** Shows the column visibility button when hideable columns exist (default: `true`). */
   showColumnVisibility?: boolean;
-  /** Columns button label (default: `"Colunas"`). */
+  /** Columns button label (defaults to the localized toolbar columns label). */
   columnsButtonLabel?: string;
   /**
    * Extra toolbar actions (e.g. a "New record" button). The component imposes
@@ -41,14 +42,18 @@ export interface DataTableToolbarProps<TData> {
 export function DataTableToolbar<TData>({
   table,
   searchable = true,
-  searchPlaceholder = "Buscar registros...",
-  searchAriaLabel = "Buscar na tabela",
+  searchPlaceholder,
+  searchAriaLabel,
   showColumnVisibility = true,
-  columnsButtonLabel = "Colunas",
+  columnsButtonLabel,
   toolbarActions,
   toolbarFilters,
   className,
 }: DataTableToolbarProps<TData>) {
+  const { t } = useTranslation();
+  const resolvedSearchPlaceholder = searchPlaceholder ?? t("dataTable.toolbar.searchPlaceholder");
+  const resolvedSearchAriaLabel = searchAriaLabel ?? t("dataTable.toolbar.searchAria");
+  const resolvedColumnsButtonLabel = columnsButtonLabel ?? t("dataTable.toolbar.columns");
   const globalFilter = String(table.getState().globalFilter ?? "");
 
   return (
@@ -69,15 +74,15 @@ export function DataTableToolbar<TData>({
               type="search"
               value={globalFilter}
               onChange={(event) => table.setGlobalFilter(event.target.value)}
-              placeholder={searchPlaceholder}
-              aria-label={searchAriaLabel}
+              placeholder={resolvedSearchPlaceholder}
+              aria-label={resolvedSearchAriaLabel}
               className="h-9 pr-9 pl-8 [&::-webkit-search-cancel-button]:hidden"
             />
             {globalFilter.length > 0 && (
               <button
                 type="button"
                 onClick={() => table.setGlobalFilter("")}
-                aria-label="Limpar busca"
+                aria-label={t("dataTable.toolbar.clearSearch")}
                 className="absolute top-1/2 right-1.5 flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
               >
                 <X className="size-3.5" aria-hidden="true" />
@@ -89,7 +94,7 @@ export function DataTableToolbar<TData>({
         {toolbarFilters}
 
         {showColumnVisibility && (
-          <DataTableColumnVisibility table={table} label={columnsButtonLabel} />
+          <DataTableColumnVisibility table={table} label={resolvedColumnsButtonLabel} />
         )}
       </div>
 

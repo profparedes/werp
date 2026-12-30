@@ -7,6 +7,7 @@ import type {
   ModuleKey,
 } from "@werp/shared-types";
 
+import { i18n } from "@/i18n/config";
 import type { ModuleRecord } from "@/lib/module-endpoints";
 import { formatModuleDate } from "@/lib/module-format";
 import { referenceFallbackLabel } from "@/lib/reference-labels";
@@ -74,7 +75,13 @@ export function renderModuleCell(
   }
 
   if (column.type === "boolean") {
-    return <span>{value === true || value === "true" || value === 1 ? "Sim" : "Não"}</span>;
+    return (
+      <span>
+        {value === true || value === "true" || value === 1
+          ? i18n.t("common.yes")
+          : i18n.t("common.no")}
+      </span>
+    );
   }
 
   if (column.type === "select") {
@@ -105,7 +112,7 @@ export function renderModuleCell(
         <button
           type="button"
           className="cursor-pointer rounded-sm text-left text-primary underline-offset-4 outline-none hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2"
-          title={`Abrir detalhes de ${label ?? display}`}
+          title={i18n.t("modules.openDetails", { title: label ?? display })}
           onClick={() => onOpenReference(referenceModule, text)}
         >
           {content}
@@ -149,10 +156,11 @@ export function buildModuleColumns(
   }));
 
   if (module.key === "rqs") {
+    const validityLabel = i18n.t("modules.validity.columnTitle");
     const validityColumn: ColumnDef<ModuleRecord> = {
       id: "__rqs_validity",
-      header: "Vigência",
-      meta: { label: "Vigência", defaultWidth: RQS_VALIDITY_COLUMN_WIDTH },
+      header: validityLabel,
+      meta: { label: validityLabel, defaultWidth: RQS_VALIDITY_COLUMN_WIDTH },
       enableSorting: false,
       enableHiding: false,
       cell: ({ row }) => <RqsValidityBadge expirationDate={row.original.expiration_date} />,

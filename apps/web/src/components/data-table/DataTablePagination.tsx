@@ -1,8 +1,10 @@
 import { useId } from "react";
 import type { Table } from "@tanstack/react-table";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
+import { formatInteger } from "@/i18n/format";
 import { cn } from "@/lib/utils";
 
 const DEFAULT_PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
@@ -31,6 +33,7 @@ export function DataTablePagination<TData>({
   showPageSizeSelector = true,
   className,
 }: DataTablePaginationProps<TData>) {
+  const { t } = useTranslation();
   const pageSizeSelectId = useId();
   const { pageIndex, pageSize } = table.getState().pagination;
   const pageCount = table.getPageCount();
@@ -44,13 +47,19 @@ export function DataTablePagination<TData>({
 
   const pageLabel =
     pageCount === -1
-      ? `Página ${pageIndex + 1}`
-      : `Página ${pageIndex + 1} de ${Math.max(pageCount, 1)}`;
+      ? t("dataTable.pagination.page", { page: formatInteger(pageIndex + 1) })
+      : t("dataTable.pagination.pageOf", {
+          page: formatInteger(pageIndex + 1),
+          total: formatInteger(Math.max(pageCount, 1)),
+        });
 
   const summary = hasKnownTotal
-    ? totalRows === 1
-      ? "Mostrando 1 de 1 registro"
-      : `Mostrando ${firstRow}–${lastRow} de ${totalRows} registros`
+    ? t("dataTable.pagination.showing", {
+        count: totalRows,
+        first: formatInteger(firstRow),
+        last: formatInteger(lastRow),
+        total: formatInteger(totalRows),
+      })
     : null;
 
   return (
@@ -68,32 +77,32 @@ export function DataTablePagination<TData>({
       <div className="flex flex-wrap items-center gap-3">
         {showPageSizeSelector && (
           <div className="flex items-center gap-2">
-            <label htmlFor={pageSizeSelectId}>Itens por página</label>
+            <label htmlFor={pageSizeSelectId}>{t("dataTable.pagination.itemsPerPage")}</label>
             <select
               id={pageSizeSelectId}
               value={pageSize}
               onChange={(event) => table.setPageSize(Number(event.target.value))}
-              aria-label="Registros por página"
+              aria-label={t("dataTable.pagination.itemsPerPageAria")}
               className="h-8 cursor-pointer rounded-md border border-input bg-background px-2.5 text-xs text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               {sizes.map((size) => (
                 <option key={size} value={size}>
-                  {size}
+                  {formatInteger(size)}
                 </option>
               ))}
             </select>
           </div>
         )}
 
-        <nav className="flex items-center gap-1" aria-label="Paginação">
+        <nav className="flex items-center gap-1" aria-label={t("dataTable.pagination.navAria")}>
           <Button
             type="button"
             variant="outline"
             size="icon-sm"
             onClick={() => table.firstPage()}
             disabled={!table.getCanPreviousPage()}
-            aria-label="Primeira página"
-            title="Primeira página"
+            aria-label={t("dataTable.pagination.first")}
+            title={t("dataTable.pagination.first")}
           >
             <ChevronsLeft aria-hidden="true" />
           </Button>
@@ -103,8 +112,8 @@ export function DataTablePagination<TData>({
             size="icon-sm"
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
-            aria-label="Página anterior"
-            title="Página anterior"
+            aria-label={t("dataTable.pagination.previous")}
+            title={t("dataTable.pagination.previous")}
           >
             <ChevronLeft aria-hidden="true" />
           </Button>
@@ -114,8 +123,8 @@ export function DataTablePagination<TData>({
             size="icon-sm"
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
-            aria-label="Próxima página"
-            title="Próxima página"
+            aria-label={t("dataTable.pagination.next")}
+            title={t("dataTable.pagination.next")}
           >
             <ChevronRight aria-hidden="true" />
           </Button>
@@ -125,8 +134,8 @@ export function DataTablePagination<TData>({
             size="icon-sm"
             onClick={() => table.lastPage()}
             disabled={!table.getCanNextPage()}
-            aria-label="Última página"
-            title="Última página"
+            aria-label={t("dataTable.pagination.last")}
+            title={t("dataTable.pagination.last")}
           >
             <ChevronsRight aria-hidden="true" />
           </Button>

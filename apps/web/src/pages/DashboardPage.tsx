@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { TFunction } from "i18next";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowRight,
@@ -13,6 +14,7 @@ import {
   UserCheck,
   Wrench,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { ModuleKey } from "@werp/shared-types";
 
@@ -60,66 +62,74 @@ interface NormalizedExpiration {
 type StatusVariant = "outline" | "info" | "success" | "warning" | "destructive";
 
 const JOINT_STATUS_ITEMS: ReadonlyArray<{
-  key: string;
-  label: string;
+  key: "pending" | "welded" | "approved" | "rejected";
   variant: StatusVariant;
 }> = [
-  { key: "pending", label: "Pendentes", variant: "outline" },
-  { key: "welded", label: "Soldadas", variant: "info" },
-  { key: "approved", label: "Aprovadas", variant: "success" },
-  { key: "rejected", label: "Reprovadas", variant: "destructive" },
+  { key: "pending", variant: "outline" },
+  { key: "welded", variant: "info" },
+  { key: "approved", variant: "success" },
+  { key: "rejected", variant: "destructive" },
 ];
 
 const INSPECTION_RESULT_ITEMS: ReadonlyArray<{
-  key: string;
-  label: string;
+  key: "approved" | "rejected" | "pending";
   variant: StatusVariant;
 }> = [
-  { key: "approved", label: "Aprovadas", variant: "success" },
-  { key: "rejected", label: "Reprovadas", variant: "destructive" },
-  { key: "pending", label: "Pendentes", variant: "warning" },
+  { key: "approved", variant: "success" },
+  { key: "rejected", variant: "destructive" },
+  { key: "pending", variant: "warning" },
 ];
 
 function formatCount(value: number): string {
   return formatInteger(value);
 }
 
-function daysRemainingLabel(daysRemaining: number): string {
+function daysRemainingLabel(daysRemaining: number, t: TFunction): string {
   if (daysRemaining < 0) {
     const days = Math.abs(daysRemaining);
-    return `Vencida há ${days} ${days === 1 ? "dia" : "dias"}`;
+    return t("dashboard.expirations.daysRemaining.overdue", {
+      count: days,
+      value: formatInteger(days),
+    });
   }
 
-  if (daysRemaining === 0) return "Vence hoje";
+  if (daysRemaining === 0) return t("dashboard.expirations.daysRemaining.today");
 
-  return `Vence em ${daysRemaining} ${daysRemaining === 1 ? "dia" : "dias"}`;
+  return t("dashboard.expirations.daysRemaining.upcoming", {
+    count: daysRemaining,
+    value: formatInteger(daysRemaining),
+  });
 }
 
-function toRqsRow(item: RqsExpirationItem): ExpirationRow {
+function toRqsRow(item: RqsExpirationItem, t: TFunction): ExpirationRow {
   return {
     id: item.id,
     title: item.code,
-    subtitle: item.welder_name ? `Soldador: ${item.welder_name}` : null,
+    subtitle: item.welder_name
+      ? t("dashboard.subtitles.rqsWelder", { name: item.welder_name })
+      : null,
     date: item.expiration_date,
     daysRemaining: item.days_remaining,
   };
 }
 
-function toInspectorRow(item: InspectorExpirationItem): ExpirationRow {
+function toInspectorRow(item: InspectorExpirationItem, t: TFunction): ExpirationRow {
   return {
     id: item.id,
     title: item.name,
-    subtitle: item.registration_code ? `Registro: ${item.registration_code}` : null,
+    subtitle: item.registration_code
+      ? t("dashboard.subtitles.inspectorRegistration", { code: item.registration_code })
+      : null,
     date: item.expiration_date,
     daysRemaining: item.days_remaining,
   };
 }
 
-function toEquipmentRow(item: EquipmentExpirationItem): ExpirationRow {
+function toEquipmentRow(item: EquipmentExpirationItem, t: TFunction): ExpirationRow {
   return {
     id: item.id,
     title: item.name,
-    subtitle: `Nº de série: ${item.serial_number}`,
+    subtitle: t("dashboard.subtitles.equipmentSerial", { serial: item.serial_number }),
     date: item.calibration_expiration_date,
     daysRemaining: item.days_remaining,
   };
@@ -127,34 +137,37 @@ function toEquipmentRow(item: EquipmentExpirationItem): ExpirationRow {
 
 function normalizeRqsExpirations(
   bucket: DashboardExpirationBucket<RqsExpirationItem>,
+  t: TFunction,
 ): NormalizedExpiration {
   return {
     expiringSoon: bucket.expiring_soon,
     expired: bucket.expired,
-    expiringSoonItems: bucket.expiring_soon_items.map(toRqsRow),
-    expiredItems: bucket.expired_items.map(toRqsRow),
+    expiringSoonItems: bucket.expiring_soon_items.map((item) => toRqsRow(item, t)),
+    expiredItems: bucket.expired_items.map((item) => toRqsRow(item, t)),
   };
 }
 
 function normalizeInspectorExpirations(
   bucket: DashboardExpirationBucket<InspectorExpirationItem>,
+  t: TFunction,
 ): NormalizedExpiration {
   return {
     expiringSoon: bucket.expiring_soon,
     expired: bucket.expired,
-    expiringSoonItems: bucket.expiring_soon_items.map(toInspectorRow),
-    expiredItems: bucket.expired_items.map(toInspectorRow),
+    expiringSoonItems: bucket.expiring_soon_items.map((item) => toInspectorRow(item, t)),
+    expiredItems: bucket.expired_items.map((item) => toInspectorRow(item, t)),
   };
 }
 
 function normalizeEquipmentExpirations(
   bucket: DashboardExpirationBucket<EquipmentExpirationItem>,
+  t: TFunction,
 ): NormalizedExpiration {
   return {
     expiringSoon: bucket.expiring_soon,
     expired: bucket.expired,
-    expiringSoonItems: bucket.expiring_soon_items.map(toEquipmentRow),
-    expiredItems: bucket.expired_items.map(toEquipmentRow),
+    expiringSoonItems: bucket.expiring_soon_items.map((item) => toEquipmentRow(item, t)),
+    expiredItems: bucket.expired_items.map((item) => toEquipmentRow(item, t)),
   };
 }
 
@@ -175,13 +188,18 @@ function ExpirationSection({
   emptyMessage,
   onOpenRecord,
 }: ExpirationSectionProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-medium">{title}</h3>
         {total > rows.length && (
           <span className="text-xs text-muted-foreground">
-            Mostrando {rows.length} de {formatCount(total)}
+            {t("dashboard.expirations.showing", {
+              shown: formatCount(rows.length),
+              total: formatCount(total),
+            })}
           </span>
         )}
       </div>
@@ -198,7 +216,7 @@ function ExpirationSection({
               <button
                 type="button"
                 onClick={() => onOpenRecord(moduleKey, row.id)}
-                title={`Abrir detalhes de ${row.title}`}
+                title={t("dashboard.expirations.openDetails", { title: row.title })}
                 className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-left text-sm transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
               >
                 <span className="min-w-0">
@@ -214,7 +232,7 @@ function ExpirationSection({
                     {formatModuleDate(row.date)}
                   </span>
                   <Badge variant={row.daysRemaining < 0 ? "destructive" : "warning"}>
-                    {daysRemainingLabel(row.daysRemaining)}
+                    {daysRemainingLabel(row.daysRemaining, t)}
                   </Badge>
                 </span>
               </button>
@@ -249,6 +267,8 @@ function ExpirationCard({
   expiredEmptyMessage,
   onOpenRecord,
 }: ExpirationCardProps) {
+  const { t } = useTranslation();
+
   return (
     <Card className="gap-4">
       <CardHeader>
@@ -269,7 +289,10 @@ function ExpirationCard({
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-lg border bg-muted/30 p-4">
             <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              Vencem em até {windowDays} dias
+              {t("dashboard.expirations.expiringSoon", {
+                count: windowDays,
+                value: formatInteger(windowDays),
+              })}
             </p>
             <p className="mt-1 text-3xl font-semibold tabular-nums text-warning-foreground dark:text-warning">
               {formatCount(expiration.expiringSoon)}
@@ -277,7 +300,7 @@ function ExpirationCard({
           </div>
           <div className="rounded-lg border bg-muted/30 p-4">
             <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              Vencidas
+              {t("dashboard.expirations.expired")}
             </p>
             <p className="mt-1 text-3xl font-semibold tabular-nums text-destructive">
               {formatCount(expiration.expired)}
@@ -286,7 +309,7 @@ function ExpirationCard({
         </div>
 
         <ExpirationSection
-          title="Próximos vencimentos"
+          title={t("dashboard.expirations.upcoming")}
           moduleKey={moduleKey}
           rows={expiration.expiringSoonItems}
           total={expiration.expiringSoon}
@@ -296,7 +319,7 @@ function ExpirationCard({
 
         {expiration.expired > 0 && (
           <ExpirationSection
-            title="Vencidas"
+            title={t("dashboard.expirations.expired")}
             moduleKey={moduleKey}
             rows={expiration.expiredItems}
             total={expiration.expired}
@@ -310,10 +333,12 @@ function ExpirationCard({
 }
 
 function DashboardSkeleton() {
+  const { t } = useTranslation();
+
   return (
     <div className="space-y-8" aria-busy="true">
       <span role="status" className="sr-only">
-        Carregando indicadores do dashboard...
+        {t("dashboard.loading")}
       </span>
       <div className={moduleCardsGridClassName}>
         {[0, 1, 2, 3, 4, 5, 6, 7].map((item) => (
@@ -337,10 +362,11 @@ function DashboardSkeleton() {
  * always with data from the authenticated tenant.
  */
 export function DashboardPage() {
+  const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const isAdmin = user?.role === "admin";
   const firstName = user?.name.trim().split(/\s+/)[0] ?? "";
-  useDocumentTitle("Dashboard");
+  useDocumentTitle(t("dashboard.documentTitle"));
 
   const summaryQuery = useDashboardSummary();
   const {
@@ -362,20 +388,20 @@ export function DashboardPage() {
 
   const errorMessage =
     (summaryQuery.error instanceof ApiError ? summaryQuery.error.message : undefined) ??
-    (summaryQuery.error ? "Não foi possível carregar os indicadores do dashboard." : undefined) ??
-    (modulesError ? "Não foi possível carregar a configuração dos módulos." : undefined);
+    (summaryQuery.error ? t("dashboard.loadErrorSummary") : undefined) ??
+    (modulesError ? t("dashboard.loadErrorModules") : undefined);
 
   const retry = () => {
     if (summaryQuery.isError) void summaryQuery.refetch();
     if (modulesError) void refetchModules();
   };
 
-  const rqsExpiration = summary ? normalizeRqsExpirations(summary.expirations.rqs) : null;
+  const rqsExpiration = summary ? normalizeRqsExpirations(summary.expirations.rqs, t) : null;
   const inspectorExpiration = summary
-    ? normalizeInspectorExpirations(summary.expirations.inspectors)
+    ? normalizeInspectorExpirations(summary.expirations.inspectors, t)
     : null;
   const equipmentExpiration = summary
-    ? normalizeEquipmentExpirations(summary.expirations.equipments)
+    ? normalizeEquipmentExpirations(summary.expirations.equipments, t)
     : null;
 
   const enabledModuleKeys = new Set(modules.map((module) => module.key));
@@ -402,15 +428,12 @@ export function DashboardPage() {
   return (
     <div className="space-y-8">
       <section className="space-y-3">
-        <Badge variant="info">Visão geral</Badge>
+        <Badge variant="info">{t("dashboard.badge")}</Badge>
         <div className="space-y-2">
           <h1 className="text-3xl font-semibold tracking-tight">
-            {firstName ? `Olá, ${firstName}` : "Painel"}
+            {firstName ? t("dashboard.greeting", { name: firstName }) : t("dashboard.title")}
           </h1>
-          <p className="max-w-2xl text-muted-foreground">
-            Acompanhe os indicadores da sua empresa, os vencimentos de RQS, certificados e
-            calibrações e o andamento das juntas e inspeções.
-          </p>
+          <p className="max-w-2xl text-muted-foreground">{t("dashboard.description")}</p>
         </div>
       </section>
 
@@ -421,16 +444,14 @@ export function DashboardPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <CircleAlert className="size-5 text-destructive" aria-hidden="true" />
-              Não foi possível carregar o dashboard
+              {t("dashboard.loadErrorTitle")}
             </CardTitle>
-            <CardDescription>
-              {errorMessage ?? "Verifique a conexão com a API e tente novamente."}
-            </CardDescription>
+            <CardDescription>{errorMessage ?? t("dashboard.loadErrorFallback")}</CardDescription>
           </CardHeader>
           <CardContent>
             <Button variant="outline" onClick={retry} disabled={isFetching}>
               <RefreshCw className={isFetching ? "animate-spin" : undefined} aria-hidden="true" />
-              Tentar novamente
+              {t("common.retry")}
             </Button>
           </CardContent>
         </Card>
@@ -440,13 +461,20 @@ export function DashboardPage() {
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
                 <h2 id="dashboard-modules" className="text-lg font-semibold tracking-tight">
-                  Indicadores por módulo
+                  {t("dashboard.indicators.title")}
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  Registros ativos (não excluídos) de cada módulo habilitado na sua empresa.
+                  {t("dashboard.indicators.description")}
                 </p>
               </div>
-              {modules.length > 0 && <Badge variant="secondary">{modules.length} ativos</Badge>}
+              {modules.length > 0 && (
+                <Badge variant="secondary">
+                  {t("dashboard.indicators.activeBadge", {
+                    count: modules.length,
+                    value: formatCount(modules.length),
+                  })}
+                </Badge>
+              )}
             </div>
 
             {modules.length === 0 ? (
@@ -454,19 +482,19 @@ export function DashboardPage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <LayoutGrid className="size-5 text-primary" aria-hidden="true" />
-                    Nenhum módulo ativo
+                    {t("dashboard.indicators.emptyTitle")}
                   </CardTitle>
                   <CardDescription>
                     {isAdmin
-                      ? "Ative os módulos que sua equipe utiliza para acompanhar indicadores e montar a navegação."
-                      : "Peça ao administrador da empresa para ativar os módulos da sua equipe."}
+                      ? t("dashboard.indicators.emptyAdmin")
+                      : t("dashboard.indicators.emptyUser")}
                   </CardDescription>
                 </CardHeader>
                 {isAdmin && (
                   <CardContent>
                     <Button asChild>
                       <Link to="/configuracoes">
-                        Abrir configurações
+                        {t("dashboard.indicators.openSettings")}
                         <ArrowRight />
                       </Link>
                     </Button>
@@ -491,7 +519,9 @@ export function DashboardPage() {
                           <p className="text-3xl font-semibold tracking-tight tabular-nums">
                             {formatCount(summary.counts[module.key] ?? 0)}
                           </p>
-                          <p className="text-xs text-muted-foreground">registros ativos</p>
+                          <p className="text-xs text-muted-foreground">
+                            {t("dashboard.indicators.activeRecords")}
+                          </p>
                         </div>
                         <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary/15">
                           <Icon className="size-5" aria-hidden="true" />
@@ -508,50 +538,61 @@ export function DashboardPage() {
             <section className="space-y-4" aria-labelledby="dashboard-expirations">
               <div>
                 <h2 id="dashboard-expirations" className="text-lg font-semibold tracking-tight">
-                  Vencimentos
+                  {t("dashboard.expirations.title")}
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  RQS, certificados de inspetores e calibrações de equipamentos vencidos ou vencendo
-                  nos próximos {summary.window_days} dias.
+                  {t("dashboard.expirations.description", {
+                    count: summary.window_days,
+                    days: formatCount(summary.window_days),
+                  })}
                 </p>
               </div>
               <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
                 {showRqsExpirations && (
                   <ExpirationCard
-                    title="RQS"
+                    title={t("dashboard.expirations.rqs.title")}
                     icon={Wrench}
                     moduleKey="rqs"
-                    linkLabel="Abrir RQS"
+                    linkLabel={t("dashboard.expirations.rqs.open")}
                     windowDays={summary.window_days}
                     expiration={rqsExpiration}
-                    upcomingEmptyMessage={`Nenhuma RQS vence nos próximos ${summary.window_days} dias.`}
-                    expiredEmptyMessage="Nenhuma RQS vencida."
+                    upcomingEmptyMessage={t("dashboard.expirations.rqs.upcomingEmpty", {
+                      count: summary.window_days,
+                      value: formatCount(summary.window_days),
+                    })}
+                    expiredEmptyMessage={t("dashboard.expirations.rqs.expiredEmpty")}
                     onOpenRecord={openRecordDetails}
                   />
                 )}
                 {showInspectorExpirations && (
                   <ExpirationCard
-                    title="Inspetores"
+                    title={t("dashboard.expirations.inspectors.title")}
                     icon={UserCheck}
                     moduleKey="inspectors"
-                    linkLabel="Abrir inspetores"
+                    linkLabel={t("dashboard.expirations.inspectors.open")}
                     windowDays={summary.window_days}
                     expiration={inspectorExpiration}
-                    upcomingEmptyMessage={`Nenhum certificado vence nos próximos ${summary.window_days} dias.`}
-                    expiredEmptyMessage="Nenhum certificado vencido."
+                    upcomingEmptyMessage={t("dashboard.expirations.inspectors.upcomingEmpty", {
+                      count: summary.window_days,
+                      value: formatCount(summary.window_days),
+                    })}
+                    expiredEmptyMessage={t("dashboard.expirations.inspectors.expiredEmpty")}
                     onOpenRecord={openRecordDetails}
                   />
                 )}
                 {showEquipmentExpirations && (
                   <ExpirationCard
-                    title="Equipamentos"
+                    title={t("dashboard.expirations.equipments.title")}
                     icon={ClipboardCheck}
                     moduleKey="equipments"
-                    linkLabel="Abrir equipamentos"
+                    linkLabel={t("dashboard.expirations.equipments.open")}
                     windowDays={summary.window_days}
                     expiration={equipmentExpiration}
-                    upcomingEmptyMessage={`Nenhuma calibração vence nos próximos ${summary.window_days} dias.`}
-                    expiredEmptyMessage="Nenhuma calibração vencida."
+                    upcomingEmptyMessage={t("dashboard.expirations.equipments.upcomingEmpty", {
+                      count: summary.window_days,
+                      value: formatCount(summary.window_days),
+                    })}
+                    expiredEmptyMessage={t("dashboard.expirations.equipments.expiredEmpty")}
                     onOpenRecord={openRecordDetails}
                   />
                 )}
@@ -565,7 +606,7 @@ export function DashboardPage() {
                 "grid gap-4",
                 showJointsTotals && showInspectionsTotals && "lg:grid-cols-2",
               )}
-              aria-label="Totais de juntas e inspeções"
+              aria-label={t("dashboard.totals.sectionAria")}
             >
               {showJointsTotals && (
                 <Card>
@@ -574,15 +615,15 @@ export function DashboardPage() {
                       <div className="space-y-1.5">
                         <CardTitle className="flex items-center gap-2">
                           <GitBranch className="size-5 text-primary" aria-hidden="true" />
-                          Juntas por status
+                          {t("dashboard.totals.joints.title")}
                         </CardTitle>
                         <CardDescription>
-                          Distribuição das juntas ativas no mapa de solda.
+                          {t("dashboard.totals.joints.description")}
                         </CardDescription>
                       </div>
                       <Button variant="link" className="h-auto px-0" asChild>
                         <Link to="/modulos/joints">
-                          Abrir juntas
+                          {t("dashboard.totals.joints.open")}
                           <ArrowRight />
                         </Link>
                       </Button>
@@ -593,7 +634,9 @@ export function DashboardPage() {
                       {JOINT_STATUS_ITEMS.map((item) => (
                         <div key={item.key} className="rounded-lg border bg-muted/30 p-3">
                           <dt>
-                            <Badge variant={item.variant}>{item.label}</Badge>
+                            <Badge variant={item.variant}>
+                              {t(`dashboard.totals.joints.statuses.${item.key}`)}
+                            </Badge>
                           </dt>
                           <dd className="mt-2 text-2xl font-semibold tabular-nums">
                             {formatCount(summary.joints_by_status[item.key] ?? 0)}
@@ -612,15 +655,15 @@ export function DashboardPage() {
                       <div className="space-y-1.5">
                         <CardTitle className="flex items-center gap-2">
                           <ClipboardCheck className="size-5 text-primary" aria-hidden="true" />
-                          Inspeções por resultado
+                          {t("dashboard.totals.inspections.title")}
                         </CardTitle>
                         <CardDescription>
-                          Resultado consolidado dos laudos de inspeção e END.
+                          {t("dashboard.totals.inspections.description")}
                         </CardDescription>
                       </div>
                       <Button variant="link" className="h-auto px-0" asChild>
                         <Link to="/modulos/inspections">
-                          Abrir inspeções
+                          {t("dashboard.totals.inspections.open")}
                           <ArrowRight />
                         </Link>
                       </Button>
@@ -631,7 +674,9 @@ export function DashboardPage() {
                       {INSPECTION_RESULT_ITEMS.map((item) => (
                         <div key={item.key} className="rounded-lg border bg-muted/30 p-3">
                           <dt>
-                            <Badge variant={item.variant}>{item.label}</Badge>
+                            <Badge variant={item.variant}>
+                              {t(`dashboard.totals.inspections.results.${item.key}`)}
+                            </Badge>
                           </dt>
                           <dd className="mt-2 text-2xl font-semibold tabular-nums">
                             {formatCount(summary.inspections_by_result[item.key] ?? 0)}
@@ -649,7 +694,7 @@ export function DashboardPage() {
 
       <section className="space-y-4" aria-labelledby="dashboard-shortcuts">
         <h2 id="dashboard-shortcuts" className="text-lg font-semibold tracking-tight">
-          Atalhos
+          {t("dashboard.shortcuts.title")}
         </h2>
         <div className="grid gap-4 sm:grid-cols-2">
           {features.files && (
@@ -657,10 +702,10 @@ export function DashboardPage() {
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2 text-base leading-none font-semibold tracking-tight">
                   <FileText className="size-5 text-primary" aria-hidden="true" />
-                  Central de Arquivos
+                  {t("dashboard.shortcuts.files.title")}
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  Pastas, uploads e documentos vinculados aos registros.
+                  {t("dashboard.shortcuts.files.description")}
                 </p>
               </div>
             </Link>
@@ -671,10 +716,10 @@ export function DashboardPage() {
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2 text-base leading-none font-semibold tracking-tight">
                   <Settings2 className="size-5 text-primary" aria-hidden="true" />
-                  Configurações
+                  {t("dashboard.shortcuts.settings.title")}
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  Ative módulos e defina colunas visíveis para a empresa.
+                  {t("dashboard.shortcuts.settings.description")}
                 </p>
               </div>
             </Link>

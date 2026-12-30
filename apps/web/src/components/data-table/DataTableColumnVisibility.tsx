@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { Table } from "@tanstack/react-table";
 import { Columns3 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -21,9 +22,9 @@ function columnLabel(column: {
 export interface DataTableColumnVisibilityProps<TData> {
   /** Table instance created with `useReactTable`. */
   table: Table<TData>;
-  /** Text label for the button (default: `"Colunas"`). */
+  /** Text label for the button (defaults to the localized columns label). */
   label?: string;
-  /** Accessible button text (default: `"Colunas visíveis"`). */
+  /** Accessible menu text (defaults to the localized visible-columns label). */
   ariaLabel?: string;
   className?: string;
 }
@@ -37,10 +38,13 @@ export interface DataTableColumnVisibilityProps<TData> {
  */
 export function DataTableColumnVisibility<TData>({
   table,
-  label = "Colunas",
-  ariaLabel = "Colunas visíveis",
+  label,
+  ariaLabel,
   className,
 }: DataTableColumnVisibilityProps<TData>) {
+  const { t } = useTranslation();
+  const resolvedLabel = label ?? t("dataTable.columnVisibility.label");
+  const resolvedAriaLabel = ariaLabel ?? t("dataTable.columnVisibility.aria");
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -89,7 +93,7 @@ export function DataTableColumnVisibility<TData>({
         onClick={() => setOpen((current) => !current)}
       >
         <Columns3 aria-hidden="true" />
-        {label}
+        {resolvedLabel}
         {hiddenCount > 0 && (
           <span className="rounded-full bg-secondary px-1.5 text-[0.625rem] font-semibold text-secondary-foreground">
             {hiddenCount}
@@ -101,12 +105,12 @@ export function DataTableColumnVisibility<TData>({
         <div
           id={menuId}
           role="group"
-          aria-label={ariaLabel}
+          aria-label={resolvedAriaLabel}
           className="absolute right-0 z-40 mt-2 w-60 rounded-lg border bg-popover p-2 text-popover-foreground shadow-lg"
         >
           <div className="flex items-center justify-between gap-2 px-2 pb-1.5">
             <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              Colunas visíveis
+              {t("dataTable.columnVisibility.heading")}
             </span>
             {hiddenCount > 0 && (
               <button
@@ -120,7 +124,7 @@ export function DataTableColumnVisibility<TData>({
                   table.setColumnVisibility(nextVisibility);
                 }}
               >
-                Mostrar todas
+                {t("dataTable.columnVisibility.showAll")}
               </button>
             )}
           </div>

@@ -1,5 +1,6 @@
 import type { ModuleColumnDefinition, ModuleKey } from "@werp/shared-types";
 
+import { i18n } from "../i18n/config";
 import type { ModuleRecord } from "./module-endpoints";
 import { formatModuleDate } from "./module-format";
 import {
@@ -57,7 +58,9 @@ export function formatRecordFieldValue(
   }
 
   if (column.type === "boolean") {
-    return value === true || value === "true" || value === 1 ? "Sim" : "Não";
+    return value === true || value === "true" || value === 1
+      ? i18n.t("common.yes")
+      : i18n.t("common.no");
   }
 
   if (column.type === "select") {

@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { Trans, useTranslation } from "react-i18next";
 
 import { Input } from "@/components/ui/input";
 import { DELETE_CONFIRMATION_WORD, isDeleteConfirmationValid } from "@/lib/delete-confirmation";
@@ -15,7 +16,7 @@ export interface TypeToConfirmInputProps {
   disabled?: boolean;
   /** Optional field id; generated when omitted. */
   id?: string;
-  /** Visible label; defaults to "Confirmação de exclusão". */
+  /** Visible label; defaults to the localized delete confirmation label. */
   label?: string;
   /** Additional class for the wrapper. */
   className?: string;
@@ -34,9 +35,10 @@ export function TypeToConfirmInput({
   expectedWord = DELETE_CONFIRMATION_WORD,
   disabled = false,
   id,
-  label = "Confirmação de exclusão",
+  label,
   className,
 }: TypeToConfirmInputProps) {
+  const { t } = useTranslation();
   const generatedId = useId();
   const inputId = id ?? `${generatedId}-input`;
   const labelId = `${generatedId}-label`;
@@ -54,11 +56,14 @@ export function TypeToConfirmInput({
   return (
     <div className={cn("space-y-1.5", className)}>
       <label id={labelId} htmlFor={inputId} className="text-sm leading-none font-medium">
-        {label}
+        {label ?? t("modules.typeToConfirm.label")}
       </label>
       <p id={instructionId} className="text-xs text-muted-foreground">
-        Digite <strong className="font-semibold text-foreground">{expectedWord}</strong> para
-        habilitar a exclusão.
+        <Trans
+          i18nKey="modules.typeToConfirm.instruction"
+          values={{ word: expectedWord }}
+          components={{ strong: <strong className="font-semibold text-foreground" /> }}
+        />
       </p>
       <Input
         id={inputId}
@@ -79,7 +84,7 @@ export function TypeToConfirmInput({
         aria-live="polite"
         className={cn("min-h-4 text-xs", isInvalid ? "text-destructive" : "sr-only")}
       >
-        {isInvalid ? `Texto inválido. Digite exatamente ${expectedWord}, em maiúsculas.` : ""}
+        {isInvalid ? t("modules.typeToConfirm.invalid", { word: expectedWord }) : ""}
       </p>
     </div>
   );

@@ -1,5 +1,7 @@
 import type { ModuleDefinition } from "@werp/shared-types";
 
+import { i18n } from "@/i18n/config";
+
 /**
  * Generic module record (returned by the Laravel CRUD endpoints).
  *
@@ -54,7 +56,7 @@ export function moduleResourcePath(module: Pick<ModuleDefinition, "api_endpoint"
   const endpoint = module.api_endpoint.trim().replace(/^\/+|\/+$/g, "");
 
   if (!endpoint) {
-    throw new Error("Módulo sem api_endpoint no catálogo da API.");
+    throw new Error(i18n.t("modules.page.missingApiEndpoint"));
   }
 
   return `/${endpoint}`;

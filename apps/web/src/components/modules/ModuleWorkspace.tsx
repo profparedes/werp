@@ -7,6 +7,7 @@ import type {
 } from "@tanstack/react-table";
 import type { ModuleDefinition, ModuleKey } from "@werp/shared-types";
 import { CheckCircle2, CircleAlert, Loader2, Pencil, Trash2, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 
 import { DataTable } from "@/components/data-table";
@@ -39,6 +40,7 @@ import {
   selectedIdsFromRowSelection,
   type BulkDeleteResult,
 } from "@/lib/bulk-delete";
+import { formatInteger } from "@/i18n/format";
 import {
   FILE_ATTACHMENTS_DRAWER_TYPE,
   PDF_PREVIEW_DRAWER_TYPE,
@@ -105,6 +107,7 @@ function initialValuesFromRecord(
  * the table only.
  */
 export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
+  const { t, i18n } = useTranslation();
   const role = useAuthStore((state) => state.user?.role);
   const writable = canWrite && canWriteModule(role);
 
@@ -191,7 +194,9 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
         canNavigateToReference,
         onOpenReference: handleOpenReference,
       }),
-    [module, getReferenceLabel, canNavigateToReference, handleOpenReference],
+    // Language changes change column labels (e.g. computed validity column).
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- i18n.resolvedLanguage invalidates translated labels
+    [module, getReferenceLabel, canNavigateToReference, handleOpenReference, i18n.resolvedLanguage],
   );
   const total = list.data?.meta.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / pagination.pageSize));
@@ -230,7 +235,7 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
       setHighlightedRecordId(null);
       setFeedback({
         type: "error",
-        message: "Registro relacionado não encontrado ou sem acesso.",
+        message: t("modules.workspace.deepLinkNotFound"),
       });
       setSearchParams(
         (current) => {
@@ -279,6 +284,7 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
     create,
     update,
     setSearchParams,
+    t,
   ]);
 
   function resetToFirstPage() {
@@ -390,7 +396,9 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
 
     setFeedback({
       type: "success",
-      message: `Registro de ${module.singular_label.toLowerCase()} salvo com sucesso.`,
+      message: t("modules.workspace.savedSuccess", {
+        label: module.singular_label.toLowerCase(),
+      }),
     });
 
     return createdRecord;
@@ -421,7 +429,9 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
     );
     setFeedback({
       type: "success",
-      message: `Registro de ${module.singular_label.toLowerCase()} excluído com sucesso.`,
+      message: t("modules.workspace.deletedSuccess", {
+        label: module.singular_label.toLowerCase(),
+      }),
     });
 
     if (deletedLastRowOnPage) {
@@ -522,19 +532,19 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
   const singular = module.singular_label;
   const isProjectsModule = module.key === "projects";
   const emptyTitle = hasActiveSearch
-    ? "Nenhum resultado encontrado"
-    : `Nenhum ${singular.toLowerCase()} cadastrado`;
+    ? t("modules.workspace.emptyFilteredTitle")
+    : t("modules.workspace.emptyTitle", { label: singular.toLowerCase() });
   const emptyDescription = hasActiveSearch
-    ? "Ajuste a busca ou os filtros para encontrar os registros desejados."
+    ? t("modules.workspace.emptyFilteredDescription")
     : writable
-      ? `Use o botão “+ ${singular}” para cadastrar o primeiro registro.`
-      : "Ainda não há registros para exibir neste módulo.";
+      ? t("modules.workspace.emptyWritableDescription", { label: singular })
+      : t("modules.workspace.emptyReadOnlyDescription");
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
-          <Badge variant="secondary">Módulo</Badge>
+          <Badge variant="secondary">{t("modules.workspace.badge")}</Badge>
           <h1 className="flex items-center gap-2 text-3xl font-semibold tracking-tight">
             <Icon className="size-7 text-primary" aria-hidden="true" />
             {module.label}
@@ -546,13 +556,15 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
           {list.isFetching && !list.isPending && (
             <Badge variant="outline" className="gap-1.5">
               <Loader2 className="animate-spin" aria-hidden="true" />
-              Atualizando
+              {t("modules.workspace.updating")}
             </Badge>
           )}
           {list.data && (
-            <Badge variant="outline">{total === 1 ? "1 registro" : `${total} registros`}</Badge>
+            <Badge variant="outline">
+              {t("modules.workspace.recordCount", { count: total, value: formatInteger(total) })}
+            </Badge>
           )}
-          {!writable && <Badge variant="info">Somente leitura</Badge>}
+          {!writable && <Badge variant="info">{t("modules.workspace.readOnly")}</Badge>}
         </div>
       </div>
 
@@ -576,7 +588,7 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
             variant="ghost"
             size="icon-sm"
             onClick={() => setFeedback(null)}
-            aria-label="Fechar aviso"
+            aria-label={t("modules.workspace.dismissFeedback")}
           >
             <X aria-hidden="true" />
           </Button>
@@ -587,12 +599,17 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
         <div
           role="region"
           aria-live="polite"
-          aria-label="Ações de exclusão em lote"
+          aria-label={t("modules.workspace.bulkRegionAria")}
           className="flex flex-col gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
         >
           <div className="flex items-center gap-2 text-sm font-medium">
             <Trash2 className="size-4 shrink-0 text-destructive" aria-hidden="true" />
-            <span>{selectedRecords.length} selecionados</span>
+            <span>
+              {t("modules.workspace.selectedCount", {
+                count: selectedRecords.length,
+                value: formatInteger(selectedRecords.length),
+              })}
+            </span>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -603,7 +620,7 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
               disabled={removeMany.isPending}
             >
               <X aria-hidden="true" />
-              Limpar seleção
+              {t("modules.workspace.clearSelection")}
             </Button>
             <Button
               type="button"
@@ -613,7 +630,7 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
               disabled={removeMany.isPending}
             >
               <Trash2 aria-hidden="true" />
-              Excluir selecionados
+              {t("modules.workspace.deleteSelected")}
             </Button>
           </div>
         </div>
@@ -623,9 +640,13 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
         columns={columns}
         data={rows}
         getRowId={(row) => row.id}
-        caption={`${module.label} cadastrados`}
-        searchPlaceholder={`Buscar em ${module.label.toLowerCase()}...`}
-        searchAriaLabel={`Buscar em ${module.label.toLowerCase()}`}
+        caption={t("modules.workspace.caption", { label: module.label })}
+        searchPlaceholder={t("modules.workspace.searchPlaceholder", {
+          label: module.label.toLowerCase(),
+        })}
+        searchAriaLabel={t("modules.workspace.searchAria", {
+          label: module.label.toLowerCase(),
+        })}
         globalFilter={search}
         onGlobalFilterChange={handleSearchChange}
         manualFiltering
@@ -667,7 +688,7 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
             <Button
               type="button"
               onClick={openCreate}
-              title={`Adicionar ${singular.toLowerCase()}`}
+              title={t("modules.workspace.addTitle", { label: singular.toLowerCase() })}
             >
               + {singular}
             </Button>
@@ -686,7 +707,7 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
             />
           );
         }}
-        extraColumnLabel="Anexos"
+        extraColumnLabel={t("modules.workspace.attachmentsColumn")}
         renderRowActions={
           writable || isProjectsModule
             ? (row) => (
@@ -709,8 +730,8 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => openEdit(row.original)}
-                        aria-label={`Editar ${singular.toLowerCase()}`}
-                        title={`Editar ${singular.toLowerCase()}`}
+                        aria-label={t("modules.workspace.edit", { label: singular.toLowerCase() })}
+                        title={t("modules.workspace.edit", { label: singular.toLowerCase() })}
                       >
                         <Pencil aria-hidden="true" />
                       </Button>
@@ -720,8 +741,10 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
                         size="icon-sm"
                         className="text-destructive hover:text-destructive"
                         onClick={() => openDelete(row.original)}
-                        aria-label={`Excluir ${singular.toLowerCase()}`}
-                        title={`Excluir ${singular.toLowerCase()}`}
+                        aria-label={t("modules.workspace.delete", {
+                          label: singular.toLowerCase(),
+                        })}
+                        title={t("modules.workspace.delete", { label: singular.toLowerCase() })}
                       >
                         <Trash2 aria-hidden="true" />
                       </Button>
@@ -731,7 +754,7 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
               )
             : undefined
         }
-        rowActionsHeader="Ações"
+        rowActionsHeader={t("modules.workspace.actionsColumn")}
       />
 
       <ModuleFormDialog
@@ -748,15 +771,19 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
         error={formState?.mode === "edit" ? update.error : create.error}
         title={
           formState?.mode === "edit"
-            ? `Editar ${singular.toLowerCase()}`
-            : `Novo ${singular.toLowerCase()}`
+            ? t("modules.workspace.formTitleEdit", { label: singular.toLowerCase() })
+            : t("modules.workspace.formTitleCreate", { label: singular.toLowerCase() })
         }
         description={
           formState?.mode === "edit"
-            ? "Atualize os dados do registro. Campos com * são obrigatórios."
-            : "Preencha os dados do novo registro. Campos com * são obrigatórios."
+            ? t("modules.workspace.formDescriptionEdit")
+            : t("modules.workspace.formDescriptionCreate")
         }
-        submitLabel={formState?.mode === "edit" ? "Salvar alterações" : "Criar"}
+        submitLabel={
+          formState?.mode === "edit"
+            ? t("modules.workspace.submitEdit")
+            : t("modules.workspace.submitCreate")
+        }
       />
 
       <DeleteModuleRecordDialog

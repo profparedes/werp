@@ -64,11 +64,11 @@ Traduzir completamente para `pt-BR` e `en` as telas de Dashboard, Timeline e o f
 
 ## Critérios de aceite
 
-- [ ] Dashboard e Timeline exibem todos os seus textos em `pt-BR` e `en` conforme idioma ativo, com pluralização/interpolação corretas e formatação de datas/números coerente; nenhum texto fixo em português/inglês permanece hardcoded nessas telas/helpers.
-- [ ] Módulos/CRUD (ModulePage, ModuleWorkspace, filtros, DataTable/paginação/colunas, formulário/validação local/ReferenceSelect, RecordDetailsModal, exclusão individual/lote, Data Book) exibem textos traduzidos nos dois idiomas, mantendo labels de módulos/colunas/opções vindos do catálogo localizado e todos os fluxos/estados funcionando.
-- [ ] `DELETAR` continua sendo a palavra literal de confirmação; instruções/avisos e mensagens de erro/feedback estão traduzidos; `aria-label`/`title`/`sr-only` também traduzidos.
-- [ ] Recursos `pt-BR`/`en` mantêm paridade de chaves (teste de i18n passa) e os testes unitários existentes/ajustados (`timeline`, `record-details`, `reference-labels`, `delete-confirmation`, etc.) passam.
-- [ ] `npm run build`, `npm run lint` e Prettier passam; `CONTEXT.md` atualizado.
+- [x] Dashboard e Timeline exibem todos os seus textos em `pt-BR` e `en` conforme idioma ativo, com pluralização/interpolação corretas e formatação de datas/números coerente; nenhum texto fixo em português/inglês permanece hardcoded nessas telas/helpers.
+- [x] Módulos/CRUD (ModulePage, ModuleWorkspace, filtros, DataTable/paginação/colunas, formulário/validação local/ReferenceSelect, RecordDetailsModal, exclusão individual/lote, Data Book) exibem textos traduzidos nos dois idiomas, mantendo labels de módulos/colunas/opções vindos do catálogo localizado e todos os fluxos/estados funcionando.
+- [x] `DELETAR` continua sendo a palavra literal de confirmação; instruções/avisos e mensagens de erro/feedback estão traduzidos; `aria-label`/`title`/`sr-only` também traduzidos.
+- [x] Recursos `pt-BR`/`en` mantêm paridade de chaves (teste de i18n passa) e os testes unitários existentes/ajustados (`timeline`, `record-details`, `reference-labels`, `delete-confirmation`, etc.) passam.
+- [x] `npm run build`, `npm run lint` e Prettier passam; `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

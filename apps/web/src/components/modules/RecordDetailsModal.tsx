@@ -1,6 +1,7 @@
 import { useMemo, useRef, type ReactNode } from "react";
 import type { ModuleKey } from "@werp/shared-types";
 import { CircleAlert, Loader2, RefreshCw } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
 import { Button } from "@/components/ui/button";
@@ -43,12 +44,15 @@ export interface RecordDetailsModalProps {
 }
 
 function RecordDetailsLoading() {
+  const { t } = useTranslation();
+  const loadingText = t("modules.recordDetails.loading");
+
   return (
     <div role="status" aria-busy="true" aria-live="polite" className="space-y-3">
-      <span className="sr-only">Carregando registro...</span>
+      <span className="sr-only">{loadingText}</span>
       <div aria-hidden="true" className="flex items-center gap-2 text-sm text-muted-foreground">
         <Loader2 className="size-4 animate-spin text-primary" />
-        <span>Carregando registro...</span>
+        <span>{loadingText}</span>
       </div>
       <div aria-hidden="true" className="grid gap-3 sm:grid-cols-2">
         {[0, 1, 2, 3].map((item) => (
@@ -81,6 +85,7 @@ interface RecordDetailsFieldsProps {
 }
 
 function RecordDetailsFields({ module, record, getReferenceLabel }: RecordDetailsFieldsProps) {
+  const { t } = useTranslation();
   const rows = module.columns.map((column) => {
     const value = record[column.key];
     const text = formatRecordFieldValue(column, value, getReferenceLabel);
@@ -113,7 +118,7 @@ function RecordDetailsFields({ module, record, getReferenceLabel }: RecordDetail
   if (module.key === "rqs") {
     const validityRow = {
       key: "__rqs_validity",
-      label: "Vigência",
+      label: t("modules.recordDetails.validity"),
       wide: false,
       content: <RqsValidityBadge expirationDate={record.expiration_date} />,
     };
@@ -159,6 +164,7 @@ export function RecordDetailsModal({
   moduleKey,
   recordId,
 }: RecordDetailsModalProps) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { data: modules = [] } = useModuleSettings();
   // Keep the last open target while the dialog animates out so parents that
@@ -196,9 +202,7 @@ export function RecordDetailsModal({
   const isNotFoundError = queryError instanceof ApiError && queryError.status === 404;
   const recordUnavailable = missingRecordId || isNotFoundError;
   const errorMessage =
-    queryError instanceof ApiError
-      ? queryError.message
-      : "Não foi possível carregar os detalhes do registro.";
+    queryError instanceof ApiError ? queryError.message : t("modules.recordDetails.loadError");
 
   const friendlyLabel = module
     ? record
@@ -216,9 +220,9 @@ export function RecordDetailsModal({
   let body: ReactNode;
 
   if (!module) {
-    body = <RecordDetailsMessage>Módulo não encontrado</RecordDetailsMessage>;
+    body = <RecordDetailsMessage>{t("modules.recordDetails.moduleNotFound")}</RecordDetailsMessage>;
   } else if (recordUnavailable) {
-    body = <RecordDetailsMessage>Registro não encontrado ou excluído</RecordDetailsMessage>;
+    body = <RecordDetailsMessage>{t("modules.recordDetails.recordNotFound")}</RecordDetailsMessage>;
   } else if (recordQuery.isPending) {
     body = <RecordDetailsLoading />;
   } else if (recordQuery.isError) {
@@ -242,7 +246,7 @@ export function RecordDetailsModal({
             ) : (
               <RefreshCw aria-hidden="true" />
             )}
-            Tentar novamente
+            {t("common.retry")}
           </Button>
         </div>
       </div>
@@ -299,21 +303,23 @@ export function RecordDetailsModal({
                 <span className="block text-sm font-medium text-muted-foreground">
                   {module.label}
                 </span>
-                <span className="block">{friendlyLabel ?? "Detalhes do registro"}</span>
+                <span className="block">{friendlyLabel ?? t("modules.recordDetails.title")}</span>
               </>
             ) : (
-              "Detalhes do registro"
+              t("modules.recordDetails.title")
             )}
           </DialogTitle>
           <DialogDescription className="text-xs break-words text-muted-foreground">
             {module ? (
               targetId ? (
-                <span className="font-mono break-all">ID: {targetId}</span>
+                <span className="font-mono break-all">
+                  {t("modules.recordDetails.id", { id: targetId })}
+                </span>
               ) : (
                 module.description
               )
             ) : (
-              "Consulte os dados do registro selecionado."
+              t("modules.recordDetails.descriptionFallback")
             )}
           </DialogDescription>
         </DialogHeader>
@@ -325,10 +331,7 @@ export function RecordDetailsModal({
               className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning-foreground dark:text-warning"
             >
               <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              <p>
-                Módulo desativado. Os detalhes do registro continuam disponíveis para consulta, mas
-                a tabela deste módulo não está acessível.
-              </p>
+              <p>{t("modules.recordDetails.disabledNotice")}</p>
             </div>
           )}
 
@@ -337,11 +340,11 @@ export function RecordDetailsModal({
 
         <DialogFooter className="shrink-0 border-t pt-4">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Fechar
+            {t("common.close")}
           </Button>
           {showNavigation && module && (
             <Button type="button" onClick={handleGoToTable} disabled={!canNavigateToTable}>
-              Ir para a tabela {module.label}
+              {t("modules.recordDetails.goToTable", { label: module.label })}
             </Button>
           )}
         </DialogFooter>

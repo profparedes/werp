@@ -1,5 +1,6 @@
 import type { ModuleColumnDefinition, ModuleDefinition } from "@werp/shared-types";
 import { ListFilter, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { ReferenceSelect } from "@/components/forms";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ export interface ModuleFiltersProps {
  * project + joint).
  */
 export function ModuleFilters({ module, values, onChange, onClear }: ModuleFiltersProps) {
+  const { t } = useTranslation();
   const columns = module.filterable_columns
     .map((key) => module.columns.find((column) => column.key === key))
     .filter(
@@ -42,7 +44,7 @@ export function ModuleFilters({ module, values, onChange, onClear }: ModuleFilte
     <div className="flex flex-wrap items-center gap-2">
       <span className="hidden items-center gap-1 text-xs font-medium text-muted-foreground sm:flex">
         <ListFilter className="size-3.5" aria-hidden="true" />
-        Filtrar
+        {t("modules.filters.label")}
       </span>
 
       {columns.map((column) =>
@@ -52,8 +54,8 @@ export function ModuleFilters({ module, values, onChange, onClear }: ModuleFilte
             moduleKey={column.reference_module}
             value={values[column.key] ?? ""}
             onChange={(value) => onChange(column.key, value)}
-            aria-label={`Filtrar por ${column.label}`}
-            placeholder={`${column.label}: todos`}
+            aria-label={t("modules.filters.aria", { label: column.label })}
+            placeholder={t("modules.filters.allOption", { label: column.label })}
             className="w-56"
           />
         ) : (
@@ -61,10 +63,10 @@ export function ModuleFilters({ module, values, onChange, onClear }: ModuleFilte
             key={column.key}
             value={values[column.key] ?? ""}
             onChange={(event) => onChange(column.key, event.target.value)}
-            aria-label={`Filtrar por ${column.label}`}
+            aria-label={t("modules.filters.aria", { label: column.label })}
             className={cn(SELECT_CLASSNAME, values[column.key] && "border-primary/60")}
           >
-            <option value="">{column.label}: todos</option>
+            <option value="">{t("modules.filters.allOption", { label: column.label })}</option>
             {column.options.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -77,7 +79,7 @@ export function ModuleFilters({ module, values, onChange, onClear }: ModuleFilte
       {hasActiveFilter && (
         <Button type="button" variant="ghost" size="sm" onClick={onClear}>
           <X aria-hidden="true" />
-          Limpar filtros
+          {t("modules.filters.clear")}
         </Button>
       )}
     </div>

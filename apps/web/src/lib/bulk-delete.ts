@@ -1,5 +1,8 @@
 import type { RowSelectionState } from "@tanstack/react-table";
 
+import { formatInteger } from "../i18n/format";
+import { i18n } from "../i18n/config";
+
 export interface BulkDeleteFailure {
   id: string;
   error: unknown;
@@ -48,22 +51,30 @@ export function rowSelectionFromIds(ids: readonly string[]): RowSelectionState {
   return next;
 }
 
-/** Success feedback after all selected records are deleted. */
+/** Localized success feedback after all selected records are deleted. */
 export function bulkDeleteSuccessMessage(count: number, singularLabel: string): string {
-  const singular = singularLabel.toLowerCase();
-  return count === 1
-    ? `1 registro de ${singular} excluído com sucesso.`
-    : `${count} registros de ${singular} excluídos com sucesso.`;
+  return i18n.t("modules.bulkDelete.success", {
+    count,
+    value: formatInteger(count),
+    label: singularLabel.toLowerCase(),
+  });
 }
 
-/** Screen-reader/feedback summary for total/partial bulk-delete outcomes. */
+/** Localized screen-reader/feedback summary for total/partial bulk-delete outcomes. */
 export function bulkDeleteResultSummary(result: BulkDeleteResult): string {
   const deleted = result.deletedIds.length;
   const failed = result.failures.length;
 
-  return `${deleted} ${deleted === 1 ? "excluído" : "excluídos"}, ${failed} não ${
-    failed === 1 ? "pôde" : "puderam"
-  } ser ${failed === 1 ? "excluído" : "excluídos"}.`;
+  return i18n.t("modules.bulkDelete.resultSummary", {
+    deleted: i18n.t("modules.bulkDelete.resultDeleted", {
+      count: deleted,
+      value: formatInteger(deleted),
+    }),
+    failed: i18n.t("modules.bulkDelete.resultFailed", {
+      count: failed,
+      value: formatInteger(failed),
+    }),
+  });
 }
 
 /**

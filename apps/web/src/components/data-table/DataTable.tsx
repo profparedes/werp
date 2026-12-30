@@ -17,6 +17,7 @@ import {
   type VisibilityState,
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ChevronsUpDown, CircleAlert, Inbox, RefreshCw } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -210,7 +211,7 @@ function useControllableTableState<T>(
 export function DataTable<TData extends RowData>({
   columns,
   data,
-  caption = "Tabela de dados",
+  caption,
   getRowId,
   searchable = true,
   searchPlaceholder,
@@ -240,7 +241,7 @@ export function DataTable<TData extends RowData>({
   columnsButtonLabel,
   isLoading = false,
   loadingRowCount = 5,
-  loadingMessage = "Carregando dados...",
+  loadingMessage,
   error,
   onRetry,
   retryLabel,
@@ -252,9 +253,9 @@ export function DataTable<TData extends RowData>({
   onRowSelectionChange,
   rowSelectionLabel,
   renderRowExtra,
-  extraColumnLabel = "Conteúdo extra",
+  extraColumnLabel,
   renderRowActions,
-  rowActionsHeader = "Ações",
+  rowActionsHeader,
   toolbarActions,
   toolbarFilters,
   getRowClassName,
@@ -263,6 +264,12 @@ export function DataTable<TData extends RowData>({
   tableClassName,
   toolbarClassName,
 }: DataTableProps<TData>) {
+  const { t } = useTranslation();
+  const resolvedCaption = caption ?? t("dataTable.caption");
+  const resolvedLoadingMessage = loadingMessage ?? t("dataTable.loading");
+  const resolvedExtraColumnLabel = extraColumnLabel ?? t("dataTable.extraColumn");
+  const resolvedRowActionsHeader = rowActionsHeader ?? t("dataTable.actionsHeader");
+
   const [globalFilter, setGlobalFilter] = useControllableTableState<string>(
     globalFilterProp,
     onGlobalFilterChange,
@@ -330,9 +337,7 @@ export function DataTable<TData extends RowData>({
               indeterminate={!allSelected && someSelected}
               onCheckedChange={(checked) => tableInstance.toggleAllPageRowsSelected(checked)}
               aria-label={
-                allSelected
-                  ? "Desmarcar todos os registros da página"
-                  : "Selecionar todos os registros da página"
+                allSelected ? t("dataTable.unselectAllPage") : t("dataTable.selectAllPage")
               }
             />
           );
@@ -344,7 +349,7 @@ export function DataTable<TData extends RowData>({
             <Checkbox
               checked={row.getIsSelected()}
               onCheckedChange={(checked) => row.toggleSelected(checked)}
-              aria-label={`Selecionar ${label}`}
+              aria-label={t("dataTable.selectRow", { label })}
             />
           );
         },
@@ -360,7 +365,7 @@ export function DataTable<TData extends RowData>({
     if (renderRowExtra) {
       nextColumns.push({
         id: EXTRA_COLUMN_ID,
-        header: () => <span className="sr-only">{extraColumnLabel}</span>,
+        header: () => <span className="sr-only">{resolvedExtraColumnLabel}</span>,
         cell: ({ row }) => renderRowExtra(row),
         size: EXTRA_COLUMN_WIDTH,
         enableSorting: false,
@@ -385,7 +390,7 @@ export function DataTable<TData extends RowData>({
     if (renderRowActions) {
       nextColumns.push({
         id: ACTIONS_COLUMN_ID,
-        header: () => rowActionsHeader,
+        header: () => resolvedRowActionsHeader,
         cell: ({ row }) => renderRowActions(row),
         size: ACTIONS_COLUMN_WIDTH,
         enableSorting: false,
@@ -404,9 +409,10 @@ export function DataTable<TData extends RowData>({
     isLoading,
     renderRowExtra,
     renderRowActions,
-    extraColumnLabel,
-    rowActionsHeader,
+    resolvedExtraColumnLabel,
+    resolvedRowActionsHeader,
     rowSelectionLabel,
+    t,
   ]);
 
   const effectiveColumnVisibility = useMemo<VisibilityState>(() => {
@@ -471,12 +477,10 @@ export function DataTable<TData extends RowData>({
   const bodyCellPadding = density === "compact" ? "px-3 py-1.5" : "px-3 py-2.5 sm:px-4";
 
   const resolvedEmptyTitle =
-    emptyTitle ?? (hasActiveSearch ? "Nenhum resultado encontrado" : "Nenhum registro encontrado");
+    emptyTitle ?? t(hasActiveSearch ? "dataTable.searchEmptyTitle" : "dataTable.emptyTitle");
   const resolvedEmptyDescription =
     emptyDescription ??
-    (hasActiveSearch
-      ? "Tente ajustar os termos da busca ou limpar o filtro."
-      : "Ainda não há dados para exibir nesta tabela.");
+    t(hasActiveSearch ? "dataTable.searchEmptyDescription" : "dataTable.emptyDescription");
 
   return (
     <div
@@ -488,7 +492,7 @@ export function DataTable<TData extends RowData>({
     >
       {isLoading && (
         <span role="status" className="sr-only">
-          {loadingMessage}
+          {resolvedLoadingMessage}
         </span>
       )}
 
@@ -511,7 +515,7 @@ export function DataTable<TData extends RowData>({
           className={cn("w-full table-fixed border-collapse text-left text-sm", tableClassName)}
           style={{ minWidth: table.getTotalSize() }}
         >
-          <caption className="sr-only">{caption}</caption>
+          <caption className="sr-only">{resolvedCaption}</caption>
           <colgroup>
             {table.getVisibleLeafColumns().map((column) => (
               <col key={column.id} style={{ width: `${column.getSize()}px` }} />
@@ -561,7 +565,7 @@ export function DataTable<TData extends RowData>({
                         <button
                           type="button"
                           onClick={header.column.getToggleSortingHandler()}
-                          title="Clique para ordenar"
+                          title={t("dataTable.sortTitle")}
                           className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
                         >
                           {flexRender(header.column.columnDef.header, header.getContext())}
@@ -623,10 +627,10 @@ export function DataTable<TData extends RowData>({
                       <CircleAlert className="size-5" aria-hidden="true" />
                     </span>
                     <p className="text-sm font-medium text-foreground">
-                      Não foi possível carregar os dados
+                      {t("dataTable.errorTitle")}
                     </p>
                     <p className="max-w-md text-xs text-muted-foreground">
-                      {errorMessage || "Ocorreu um erro ao buscar os registros. Tente novamente."}
+                      {errorMessage || t("dataTable.errorDescription")}
                     </p>
                     {onRetry && (
                       <Button
@@ -637,7 +641,7 @@ export function DataTable<TData extends RowData>({
                         className="mt-1"
                       >
                         <RefreshCw aria-hidden="true" />
-                        {retryLabel ?? "Tentar novamente"}
+                        {retryLabel ?? t("dataTable.retry")}
                       </Button>
                     )}
                   </div>

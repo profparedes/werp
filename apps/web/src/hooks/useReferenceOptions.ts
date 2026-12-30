@@ -8,7 +8,9 @@ import {
 } from "@werp/shared-types";
 
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useActiveLocale } from "@/hooks/useLocale";
 import { useModuleSettings } from "@/hooks/useModuleSettings";
+import { i18n } from "@/i18n/config";
 import { api, ApiError } from "@/lib/api";
 import {
   moduleRecordPath,
@@ -114,6 +116,7 @@ function useModuleRecordsByIds(requests: Partial<Record<ModuleKey, readonly stri
 export function useReferenceLabelResolver(
   recordsByModule: ReferenceRecordsByModule,
 ): ReferenceLabelsResult {
+  const locale = useActiveLocale();
   const dependencyRequests = useMemo(
     () => collectDependencyIds(recordsByModule),
     [recordsByModule],
@@ -171,13 +174,13 @@ export function useReferenceLabelResolver(
         if (!dependencyId) return undefined;
         const dependencyRecord = recordsById[dependencyKey]?.get(dependencyId);
         return dependencyRecord
-          ? formatReferenceLabel(dependencyKey, dependencyRecord, resolve)
+          ? formatReferenceLabel(dependencyKey, dependencyRecord, resolve, locale)
           : undefined;
       };
 
-      return formatReferenceLabel(moduleKey, record, resolve);
+      return formatReferenceLabel(moduleKey, record, resolve, locale);
     },
-    [recordsById],
+    [recordsById, locale],
   );
 
   return { getLabel, isLoading: dependencies.isLoading };
@@ -240,7 +243,7 @@ export function useReferenceOptions(
     }),
     queryFn: async (): Promise<ModuleListResponse> => {
       if (!definition) {
-        throw new Error(`Módulo "${moduleKey}" não encontrado no catálogo.`);
+        throw new Error(i18n.t("modules.referenceSelect.moduleNotFound", { moduleKey }));
       }
 
       return api.get<ModuleListResponse>(moduleResourcePath(definition), {
@@ -313,7 +316,7 @@ export function useReferenceOption(
     queryKey: queryKeys.modules.detail(moduleKey, normalizedId),
     queryFn: async (): Promise<ModuleItemResponse> => {
       if (!definition) {
-        throw new Error(`Módulo "${moduleKey}" não encontrado no catálogo.`);
+        throw new Error(i18n.t("modules.referenceSelect.moduleNotFound", { moduleKey }));
       }
 
       return api.get<ModuleItemResponse>(moduleRecordPath(definition, normalizedId));

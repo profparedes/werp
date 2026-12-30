@@ -1,3 +1,6 @@
+import { i18n } from "../i18n/config";
+import { formatInteger } from "../i18n/format";
+
 /** Window (in days) in which an RQS is considered "expiring soon". */
 export const RQS_EXPIRING_SOON_DAYS = 30;
 
@@ -52,27 +55,50 @@ export function rqsValidity(
   const expiration = parseDateDayStart(expirationDate);
 
   if (expiration === null) {
-    return { status: "unknown", daysRemaining: null, label: "Sem validade", variant: "outline" };
+    return {
+      status: "unknown",
+      daysRemaining: null,
+      label: i18n.t("modules.validity.unknown"),
+      variant: "outline",
+    };
   }
 
   const daysRemaining = Math.round((expiration - utcDayStart(referenceDate)) / MS_PER_DAY);
 
   if (daysRemaining < 0) {
-    return { status: "expired", daysRemaining, label: "Vencida", variant: "destructive" };
+    return {
+      status: "expired",
+      daysRemaining,
+      label: i18n.t("modules.validity.expired"),
+      variant: "destructive",
+    };
   }
 
   if (daysRemaining === 0) {
-    return { status: "expiring", daysRemaining, label: "Vence hoje", variant: "warning" };
+    return {
+      status: "expiring",
+      daysRemaining,
+      label: i18n.t("modules.validity.today"),
+      variant: "warning",
+    };
   }
 
   if (daysRemaining <= RQS_EXPIRING_SOON_DAYS) {
     return {
       status: "expiring",
       daysRemaining,
-      label: `Vence em ${daysRemaining} ${daysRemaining === 1 ? "dia" : "dias"}`,
+      label: i18n.t("modules.validity.expiring", {
+        count: daysRemaining,
+        value: formatInteger(daysRemaining),
+      }),
       variant: "warning",
     };
   }
 
-  return { status: "valid", daysRemaining, label: "Vigente", variant: "success" };
+  return {
+    status: "valid",
+    daysRemaining,
+    label: i18n.t("modules.validity.valid"),
+    variant: "success",
+  };
 }

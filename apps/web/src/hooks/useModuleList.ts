@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { ModuleDefinition } from "@werp/shared-types";
 
+import { i18n } from "@/i18n/config";
 import { api } from "@/lib/api";
 import {
   moduleListQuery,
@@ -49,7 +50,7 @@ export function useModuleRecord(
     queryKey: queryKeys.modules.detail(module?.key ?? "", normalizedId),
     queryFn: async (): Promise<ModuleItemResponse> => {
       if (!module) {
-        throw new Error("Módulo não encontrado.");
+        throw new Error(i18n.t("modules.page.moduleNotFound"));
       }
 
       return api.get<ModuleItemResponse>(moduleRecordPath(module, normalizedId));

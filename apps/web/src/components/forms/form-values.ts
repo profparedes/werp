@@ -1,5 +1,7 @@
 import type { ModuleColumnDefinition, ModuleColumnOption } from "@werp/shared-types";
 
+import { i18n } from "../../i18n/config";
+
 /**
  * Values held by `react-hook-form` for a catalog field.
  *
@@ -54,7 +56,7 @@ export function isValidDateInput(value: string): boolean {
  *
  * @param options Known options for `select`/`reference` (default:
  * `column.options`). Dynamic references may provide their own options.
- * @returns Portuguese message or `undefined` when the value is valid.
+ * @returns Localized message or `undefined` when the value is valid.
  */
 export function validateModuleField(
   column: ModuleColumnDefinition,
@@ -62,24 +64,30 @@ export function validateModuleField(
   options: readonly ModuleColumnOption[] = column.options,
 ): string | undefined {
   if (column.type === "boolean") {
-    if (column.required && value !== true) return "Este campo deve ser marcado.";
+    if (column.required && value !== true) {
+      return i18n.t("modules.forms.validation.requiredBoolean");
+    }
     return undefined;
   }
 
   const text = typeof value === "string" ? value.trim() : "";
 
   if (!text) {
-    return column.required ? `O campo ${column.label} é obrigatório.` : undefined;
+    return column.required
+      ? i18n.t("modules.forms.validation.requiredField", { label: column.label })
+      : undefined;
   }
 
   switch (column.type) {
     case "date":
-      return isValidDateInput(text) ? undefined : "Informe uma data válida (AAAA-MM-DD).";
+      return isValidDateInput(text) ? undefined : i18n.t("modules.forms.validation.invalidDate");
     case "number":
-      return Number.isFinite(Number(text)) ? undefined : "Informe um número válido.";
+      return Number.isFinite(Number(text))
+        ? undefined
+        : i18n.t("modules.forms.validation.invalidNumber");
     case "select":
       if (options.length > 0 && !options.some((option) => option.value === text)) {
-        return "Selecione uma opção válida.";
+        return i18n.t("modules.forms.validation.invalidOption");
       }
       return undefined;
     case "reference":

@@ -1,3 +1,4 @@
+import { i18n } from "../i18n/config";
 import { ApiError, api } from "@/lib/api";
 
 /**
@@ -54,22 +55,25 @@ export function parseDataBookHeaders(headers: Headers): DataBookHeaderMetadata {
   };
 }
 
-export function describeDataBookError(error: unknown, fallback: string): string {
+export function describeDataBookError(
+  error: unknown,
+  fallback = i18n.t("modules.dataBook.errors.fallback"),
+): string {
   if (error instanceof ApiError) {
     if (error.isUnauthenticated) {
-      return "Sua sessão expirou ou é inválida. Entre novamente para exportar o Data Book.";
+      return i18n.t("modules.dataBook.errors.unauthenticated");
     }
 
     if (error.status === 403) {
-      return "Você não tem permissão para exportar o Data Book deste projeto.";
+      return i18n.t("modules.dataBook.errors.forbidden");
     }
 
     if (error.status === 404) {
-      return "Projeto não encontrado ou indisponível para exportação.";
+      return i18n.t("modules.dataBook.errors.notFound");
     }
 
     if (error.code === "TIMEOUT") {
-      return "A exportação do Data Book excedeu o tempo limite. Tente novamente; o pacote pode estar grande demais.";
+      return i18n.t("modules.dataBook.errors.timeout");
     }
 
     const fieldMessages = Object.values(error.fieldErrors).flat();

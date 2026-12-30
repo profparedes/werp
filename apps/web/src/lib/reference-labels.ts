@@ -2,6 +2,9 @@ import type { ModuleColumnOption, ModuleKey } from "@werp/shared-types";
 
 import type { ModuleRecord } from "@/lib/module-endpoints";
 
+import { i18n } from "../i18n/config";
+import type { SupportedLocale } from "../i18n/locale";
+
 /**
  * Column pointing to the dependent module (e.g., `joints.project_id` →
  * `projects`). Used to resolve composite labels (joint = project + joint).
@@ -60,6 +63,7 @@ export function formatReferenceLabel(
   moduleKey: ModuleKey,
   record: ModuleRecord,
   resolve?: ReferenceLabelResolver,
+  locale?: SupportedLocale,
 ): string {
   const id = textValue(record, "id");
 
@@ -77,7 +81,15 @@ export function formatReferenceLabel(
       const role = textValue(record, "function");
       const registration = textValue(record, "registration_code");
       const identity = name ? joinParts([name, role ? `(${role})` : ""], " ") : role;
-      const label = joinParts([identity, registration ? `matrícula ${registration}` : ""], " · ");
+      const label = joinParts(
+        [
+          identity,
+          registration
+            ? i18n.t("modules.referenceLabels.registration", { code: registration, lng: locale })
+            : "",
+        ],
+        " · ",
+      );
       return label || id;
     }
     case "rqs": {
@@ -102,7 +114,14 @@ export function formatReferenceLabel(
     case "consumables": {
       const name = textValue(record, "name");
       const batch = textValue(record, "batch_number");
-      return joinParts([name, batch ? `lote ${batch}` : ""], " — ") || name || id;
+      return (
+        joinParts(
+          [name, batch ? i18n.t("modules.referenceLabels.batch", { batch, lng: locale }) : ""],
+          " — ",
+        ) ||
+        name ||
+        id
+      );
     }
     case "rqps": {
       const code = textValue(record, "code");
@@ -112,12 +131,32 @@ export function formatReferenceLabel(
     case "eps": {
       const code = textValue(record, "code");
       const revision = textValue(record, "revision");
-      return joinParts([code, revision ? `rev. ${revision}` : ""], " ") || code || id;
+      return (
+        joinParts(
+          [
+            code,
+            revision ? i18n.t("modules.referenceLabels.revision", { revision, lng: locale }) : "",
+          ],
+          " ",
+        ) ||
+        code ||
+        id
+      );
     }
     case "ieis": {
       const code = textValue(record, "code");
       const revision = textValue(record, "revision");
-      return joinParts([code, revision ? `rev. ${revision}` : ""], " ") || code || id;
+      return (
+        joinParts(
+          [
+            code,
+            revision ? i18n.t("modules.referenceLabels.revision", { revision, lng: locale }) : "",
+          ],
+          " ",
+        ) ||
+        code ||
+        id
+      );
     }
     case "joints": {
       const projectId = textValue(record, "project_id");

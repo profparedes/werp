@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { CircleAlert, Loader2, Trash2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import type { ModuleDefinition } from "@werp/shared-types";
 
 import { TypeToConfirmInput } from "@/components/forms/TypeToConfirmInput";
@@ -42,6 +43,7 @@ export function DeleteModuleRecordDialog({
   error,
   onConfirm,
 }: DeleteModuleRecordDialogProps) {
+  const { t } = useTranslation();
   const [confirmationValue, setConfirmationValue] = useState("");
   const recordId = record?.id ?? null;
   const isConfirmationValid = isDeleteConfirmationValid(confirmationValue);
@@ -58,16 +60,15 @@ export function DeleteModuleRecordDialog({
     <Dialog open={open} onOpenChange={(next) => !isPending && onOpenChange(next)}>
       <DialogContent className="sm:max-w-md" closeDisabled={isPending}>
         <DialogHeader>
-          <DialogTitle>Excluir {module.singular_label.toLowerCase()}?</DialogTitle>
-          <DialogDescription>
-            O registro será removido da listagem (soft delete) e poderá deixar de aparecer em
-            relatórios e vínculos. Esta ação não pode ser desfeita pela interface.
-          </DialogDescription>
+          <DialogTitle>
+            {t("modules.deleteDialog.title", { label: module.singular_label.toLowerCase() })}
+          </DialogTitle>
+          <DialogDescription>{t("modules.deleteDialog.description")}</DialogDescription>
         </DialogHeader>
 
         {shortId && (
           <p className="rounded-md border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-            Registro: <span className="font-mono">{shortId}…</span>
+            {t("modules.deleteDialog.record")} <span className="font-mono">{shortId}…</span>
           </p>
         )}
 
@@ -80,7 +81,9 @@ export function DeleteModuleRecordDialog({
             <div className="space-y-1">
               <p>{message}</p>
               {dependents.length > 0 && (
-                <p className="text-xs">Dependentes vinculados: {dependents.join(", ")}.</p>
+                <p className="text-xs">
+                  {t("modules.deleteDialog.dependents", { list: dependents.join(", ") })}
+                </p>
               )}
             </div>
           </div>
@@ -99,7 +102,7 @@ export function DeleteModuleRecordDialog({
             onClick={() => onOpenChange(false)}
             disabled={isPending}
           >
-            Cancelar
+            {t("common.cancel")}
           </Button>
           <Button
             type="button"
@@ -112,7 +115,7 @@ export function DeleteModuleRecordDialog({
             ) : (
               <Trash2 aria-hidden="true" />
             )}
-            {isPending ? "Excluindo..." : "Excluir"}
+            {isPending ? t("modules.deleteDialog.deleting") : t("modules.deleteDialog.delete")}
           </Button>
         </DialogFooter>
       </DialogContent>
