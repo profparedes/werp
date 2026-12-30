@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { Loader2, Paperclip, Upload } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { hasWerpFileDragData, readWerpFileDrop, type WerpFileDragPayload } from "@/lib/file-drag";
@@ -33,6 +34,7 @@ export function FileDropZone({
   busy = false,
   className,
 }: FileDropZoneProps) {
+  const { t } = useTranslation();
   const inputId = useId();
   const helperId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -93,7 +95,7 @@ export function FileDropZone({
   return (
     <div
       role="group"
-      aria-label="Anexar arquivos"
+      aria-label={t("files.dropZone.ariaLabel")}
       aria-describedby={helperId}
       aria-busy={busy || undefined}
       className={cn(
@@ -135,13 +137,10 @@ export function FileDropZone({
           </span>
           <div className="space-y-1">
             <p className="text-sm font-medium">
-              {dragActive
-                ? "Solte para anexar"
-                : "Arraste arquivos aqui ou selecione do computador"}
+              {dragActive ? t("files.dropZone.dropToAttach") : t("files.dropZone.prompt")}
             </p>
             <p id={helperId} className="text-xs text-muted-foreground">
-              PDF, PNG ou JPG até {formatBytes(MAX_UPLOAD_BYTES)}. Você também pode arrastar
-              arquivos da Central de Arquivos.
+              {t("files.dropZone.helper", { max: formatBytes(MAX_UPLOAD_BYTES) })}
             </p>
           </div>
         </div>
@@ -160,14 +159,12 @@ export function FileDropZone({
           ) : (
             <Upload aria-hidden="true" />
           )}
-          Escolher arquivos
+          {t("files.dropZone.chooseFiles")}
         </Button>
       </div>
 
       <span className="sr-only" aria-live="polite">
-        {dragActive
-          ? "Solte os arquivos para anexar."
-          : "Área de anexos. Aceita arquivos do computador ou arquivos arrastados da Central de Arquivos."}
+        {dragActive ? t("files.dropZone.liveDrop") : t("files.dropZone.liveIdle")}
       </span>
     </div>
   );

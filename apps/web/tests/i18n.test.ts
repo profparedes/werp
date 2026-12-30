@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { i18n, resources } from "../src/i18n/config";
-import { formatInteger, formatModuleDate } from "../src/i18n/format";
+import {
+  formatByteSize,
+  formatDateTime,
+  formatInteger,
+  formatModuleDate,
+} from "../src/i18n/format";
 import {
   getIntlLocale,
   isSupportedLocale,
@@ -78,11 +83,45 @@ test("initializes i18next with pt-BR fallback and no HTML escaping interpolation
   assert.equal(i18n.t("settings.modules.summary.hidden", { count: 2 }), "2 colunas ocultas");
 });
 
-test("formats dates and numbers according to the requested locale", () => {
+test("formats dates, numbers and byte sizes according to the requested locale", () => {
   assert.equal(formatModuleDate("2026-12-27", "pt-BR"), "27/12/2026");
   assert.equal(formatModuleDate("2026-12-27", "en"), "12/27/2026");
   assert.equal(formatInteger(1234, "pt-BR"), "1.234");
   assert.equal(formatInteger(1234, "en"), "1,234");
+  assert.equal(formatByteSize(1536, "pt-BR"), "1,5 KB");
+  assert.equal(formatByteSize(1536, "en"), "1.5 KB");
+  assert.equal(formatByteSize(20 * 1024 * 1024, "pt-BR"), "20 MB");
+  assert.equal(formatByteSize(Number.NaN, "en"), "—");
+  assert.equal(formatDateTime(null, "pt-BR"), "—");
+  assert.equal(formatDateTime("invalid-date", "en"), "—");
+  assert.match(formatDateTime("2026-12-27T12:00:00.000Z", "pt-BR"), /2026/);
+});
+
+test("translates File Center resources with interpolation and plurals in both locales", async () => {
+  await i18n.changeLanguage("pt-BR");
+  assert.equal(i18n.t("files.title"), "Central de Arquivos");
+  assert.equal(i18n.t("files.root"), "Raiz");
+  assert.equal(i18n.t("files.counts.files", { count: 0, value: "0" }), "0 arquivos");
+  assert.equal(i18n.t("files.counts.files", { count: 1, value: "1" }), "1 arquivo");
+  assert.equal(i18n.t("files.counts.files", { count: 3, value: "3" }), "3 arquivos");
+  assert.equal(i18n.t("files.upload.submit", { count: 2, value: "2" }), "Enviar 2 arquivos");
+  assert.equal(
+    i18n.t("files.validation.tooLarge", { max: formatByteSize(20 * 1024 * 1024, "pt-BR") }),
+    "O arquivo excede o limite de 20 MB.",
+  );
+
+  await i18n.changeLanguage("en");
+  assert.equal(i18n.t("files.title"), "File Center");
+  assert.equal(i18n.t("files.root"), "Root");
+  assert.equal(i18n.t("files.counts.files", { count: 0, value: "0" }), "0 files");
+  assert.equal(i18n.t("files.counts.files", { count: 1, value: "1" }), "1 file");
+  assert.equal(i18n.t("files.counts.files", { count: 3, value: "3" }), "3 files");
+  assert.equal(i18n.t("files.upload.submit", { count: 2, value: "2" }), "Upload 2 files");
+  assert.equal(
+    i18n.t("files.validation.tooLarge", { max: formatByteSize(20 * 1024 * 1024, "en") }),
+    "The file exceeds the 20 MB limit.",
+  );
+  await i18n.changeLanguage("pt-BR");
 });
 
 test("keeps exact key parity between pt-BR and en resources", () => {

@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { getActiveLocale } from "@/i18n/format";
 import { ApiError } from "@/lib/api";
 import { useAuthStore } from "@/store/auth-store";
 
@@ -70,7 +71,7 @@ export function LoginPage() {
 
   function getLoginErrorMessage(error: ApiError): string {
     if (error.status === 403) {
-      const lowered = error.message.toLocaleLowerCase("pt-BR");
+      const lowered = error.message.toLocaleLowerCase(getActiveLocale());
       if (lowered.includes("inativo") || lowered.includes("inactive")) {
         return t("errors.auth.inactiveUser");
       }

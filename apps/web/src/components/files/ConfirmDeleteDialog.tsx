@@ -1,4 +1,5 @@
 import { Loader2, Trash2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { FileErrorAlert } from "@/components/files/FileErrorAlert";
 import { Button } from "@/components/ui/button";
@@ -28,12 +29,14 @@ export interface ConfirmDeleteDialogProps {
 export function ConfirmDeleteDialog({
   title,
   description,
-  confirmLabel = "Excluir",
+  confirmLabel,
   isPending,
   error,
   onClose,
   onConfirm,
 }: ConfirmDeleteDialogProps) {
+  const { t } = useTranslation();
+
   return (
     <Dialog
       open
@@ -47,11 +50,11 @@ export function ConfirmDeleteDialog({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
-        <FileErrorAlert error={error} fallback="Não foi possível excluir o item." />
+        <FileErrorAlert error={error} fallback={t("files.errors.deleteItem")} />
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
-            Cancelar
+            {t("common.cancel")}
           </Button>
           <Button type="button" variant="destructive" onClick={onConfirm} disabled={isPending}>
             {isPending ? (
@@ -59,7 +62,7 @@ export function ConfirmDeleteDialog({
             ) : (
               <Trash2 aria-hidden="true" />
             )}
-            {isPending ? "Excluindo..." : confirmLabel}
+            {isPending ? t("files.actions.deleting") : (confirmLabel ?? t("common.delete"))}
           </Button>
         </DialogFooter>
       </DialogContent>

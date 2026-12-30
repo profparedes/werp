@@ -50,11 +50,11 @@ Concluir a tradução pt-BR/en do restante do front-end: página Central de Arqu
 
 ## Critérios de aceite
 
-- [ ] Central de Arquivos, todos os componentes de arquivos/anexos, drawers/modais, hooks/libs relacionados e mensagens/erros restantes exibem textos traduzidos em `pt-BR` e `en`, sem textos visíveis hardcoded remanescentes no front (exceto siglas/identificadores/conteúdo do usuário).
-- [ ] Upload, download/preview de PDF, pastas, renomear/mover, exclusão individual, vínculos, drag-and-drop, cota/armazenamento, anexos no modal de módulo e estados de loading/erro/vazio/`viewer` continuam funcionando nos dois idiomas e em mobile.
-- [ ] Datas, números e bytes são formatados conforme o locale ativo; `DELETAR`/confirmações e labels acessíveis (`aria-label`, `title`, `sr-only`) estão traduzidos corretamente.
-- [ ] Recursos `pt-BR`/`en` com paridade de chaves; testes unitários aplicáveis (`i18n`, `file-drag`, `file-links`, etc.) e varredura de strings passam.
-- [ ] `npm run build`, `npm run lint` e Prettier passam; `CONTEXT.md` atualizado com cobertura/limitações.
+- [x] Central de Arquivos, todos os componentes de arquivos/anexos, drawers/modais, hooks/libs relacionados e mensagens/erros restantes exibem textos traduzidos em `pt-BR` e `en`, sem textos visíveis hardcoded remanescentes no front (exceto siglas/identificadores/conteúdo do usuário).
+- [x] Upload, download/preview de PDF, pastas, renomear/mover, exclusão individual, vínculos, drag-and-drop, cota/armazenamento, anexos no modal de módulo e estados de loading/erro/vazio/`viewer` continuam funcionando nos dois idiomas e em mobile.
+- [x] Datas, números e bytes são formatados conforme o locale ativo; `DELETAR`/confirmações e labels acessíveis (`aria-label`, `title`, `sr-only`) estão traduzidos corretamente.
+- [x] Recursos `pt-BR`/`en` com paridade de chaves; testes unitários aplicáveis (`i18n`, `file-drag`, `file-links`, etc.) e varredura de strings passam.
+- [x] `npm run build`, `npm run lint` e Prettier passam; `CONTEXT.md` atualizado com cobertura/limitações.
 
 ## Arquivos/áreas esperadas
 

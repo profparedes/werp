@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Eye, ExternalLink, Loader2, Pencil, Trash2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { FileErrorAlert } from "@/components/files/FileErrorAlert";
 import { FileLinkedRecordsSection } from "@/components/files/FileLinkedRecordsSection";
@@ -49,6 +50,7 @@ export function FileDetailsSheet({
   onRename,
   onDelete,
 }: FileDetailsSheetProps) {
+  const { t } = useTranslation();
   const [opening, setOpening] = useState(false);
   const [openError, setOpenError] = useState<unknown>(null);
 
@@ -59,11 +61,7 @@ export function FileDetailsSheet({
     const popup = window.open("", "_blank");
 
     if (!popup) {
-      setOpenError(
-        new Error(
-          "Não foi possível abrir uma nova aba. Permita pop-ups para este site e tente novamente.",
-        ),
-      );
+      setOpenError(new Error(t("files.details.popupBlocked")));
       return;
     }
 
@@ -90,10 +88,8 @@ export function FileDetailsSheet({
     >
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-lg">
         <SheetHeader>
-          <SheetTitle>Detalhes do arquivo</SheetTitle>
-          <SheetDescription>
-            Metadados, pré-visualização e registros vinculados ao arquivo armazenado.
-          </SheetDescription>
+          <SheetTitle>{t("files.details.title")}</SheetTitle>
+          <SheetDescription>{t("files.details.description")}</SheetDescription>
         </SheetHeader>
 
         <div className="space-y-5 px-4">
@@ -108,29 +104,29 @@ export function FileDetailsSheet({
           </div>
 
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
-            <dt className="text-muted-foreground">Tipo</dt>
+            <dt className="text-muted-foreground">{t("files.details.type")}</dt>
             <dd>{fileTypeLabel(file.mime_type)}</dd>
 
-            <dt className="text-muted-foreground">Tamanho</dt>
+            <dt className="text-muted-foreground">{t("files.details.size")}</dt>
             <dd>{formatBytes(file.size_bytes)}</dd>
 
-            <dt className="text-muted-foreground">Pasta</dt>
+            <dt className="text-muted-foreground">{t("files.details.folder")}</dt>
             <dd className="break-words">{getFolderLabel(folders, file.folder_id)}</dd>
 
-            <dt className="text-muted-foreground">Enviado em</dt>
+            <dt className="text-muted-foreground">{t("files.details.uploadedAt")}</dt>
             <dd>{formatFileDateTime(file.created_at)}</dd>
 
-            <dt className="text-muted-foreground">Atualizado em</dt>
+            <dt className="text-muted-foreground">{t("files.details.updatedAt")}</dt>
             <dd>{formatFileDateTime(file.updated_at)}</dd>
 
-            <dt className="text-muted-foreground">ID</dt>
+            <dt className="text-muted-foreground">{t("files.details.id")}</dt>
             <dd className="font-mono text-xs break-all text-muted-foreground">{file.id}</dd>
           </dl>
 
           <div className="space-y-2">
             <Button type="button" onClick={() => openPdfPreviewDrawer(file)} className="w-full">
               <Eye aria-hidden="true" />
-              Pré-visualizar
+              {t("files.actions.preview")}
             </Button>
             <Button
               type="button"
@@ -144,18 +140,12 @@ export function FileDetailsSheet({
               ) : (
                 <ExternalLink aria-hidden="true" />
               )}
-              {opening ? "Gerando link..." : "Abrir em nova aba"}
+              {opening ? t("files.actions.generatingLink") : t("files.actions.openNewTab")}
             </Button>
-            <p className="text-xs text-muted-foreground">
-              Pré-visualize PDFs e imagens na própria tela ou abra o arquivo em uma nova aba com
-              link assinado que expira em 15 minutos.
-            </p>
+            <p className="text-xs text-muted-foreground">{t("files.details.hint")}</p>
           </div>
 
-          <FileErrorAlert
-            error={openError}
-            fallback="Não foi possível gerar o link de visualização."
-          />
+          <FileErrorAlert error={openError} fallback={t("files.errors.generatePreviewLink")} />
 
           <FileLinkedRecordsSection file={file} canWrite={canWrite} />
         </div>
@@ -169,7 +159,7 @@ export function FileDetailsSheet({
               onClick={() => onRename(file)}
             >
               <Pencil aria-hidden="true" />
-              Renomear ou mover
+              {t("files.actions.renameOrMove")}
             </Button>
             <Button
               type="button"
@@ -178,7 +168,7 @@ export function FileDetailsSheet({
               onClick={() => onDelete(file)}
             >
               <Trash2 aria-hidden="true" />
-              Excluir arquivo
+              {t("files.actions.deleteFile")}
             </Button>
           </SheetFooter>
         )}

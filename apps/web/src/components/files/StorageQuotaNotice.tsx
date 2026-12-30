@@ -1,4 +1,5 @@
 import { CircleAlert } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { formatBytes, getStorageQuotaStatus } from "@/lib/files";
 import { cn } from "@/lib/utils";
@@ -14,6 +15,7 @@ export interface StorageQuotaNoticeProps {
  * near the limit, using updated data from `GET /api/auth/me`.
  */
 export function StorageQuotaNotice({ className }: StorageQuotaNoticeProps) {
+  const { t } = useTranslation();
   const tenant = useAuthStore((state) => state.tenant);
   const quota = getStorageQuotaStatus(tenant);
 
@@ -31,12 +33,12 @@ export function StorageQuotaNotice({ className }: StorageQuotaNoticeProps) {
         <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <div className="space-y-0.5">
           <p className="font-medium">
-            Cota de armazenamento atingida ({formatBytes(quota.usedBytes)} de{" "}
-            {formatBytes(quota.limitBytes)}).
+            {t("files.quota.fullTitle", {
+              used: formatBytes(quota.usedBytes),
+              limit: formatBytes(quota.limitBytes),
+            })}
           </p>
-          <p className="text-xs">
-            Exclua arquivos para liberar espaço antes de enviar novos arquivos.
-          </p>
+          <p className="text-xs">{t("files.quota.fullDescription")}</p>
         </div>
       </div>
     );
@@ -52,8 +54,10 @@ export function StorageQuotaNotice({ className }: StorageQuotaNoticeProps) {
     >
       <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <p className="text-xs">
-        Uso próximo do limite de armazenamento: {formatBytes(quota.availableBytes)} disponíveis de{" "}
-        {formatBytes(quota.limitBytes)}.
+        {t("files.quota.nearLimit", {
+          available: formatBytes(quota.availableBytes),
+          limit: formatBytes(quota.limitBytes),
+        })}
       </p>
     </div>
   );

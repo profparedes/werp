@@ -1,4 +1,5 @@
 import { ArrowLeft, ExternalLink, FileQuestion, Loader2, RefreshCw } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { FileErrorAlert } from "@/components/files/FileErrorAlert";
 import { Badge } from "@/components/ui/badge";
@@ -33,6 +34,7 @@ export interface PdfPreviewDrawerProps {
  * record context open when going back.
  */
 export function PdfPreviewDrawer({ file, onClose }: PdfPreviewDrawerProps) {
+  const { t } = useTranslation();
   const signedUrlQuery = useFileSignedUrl(file.id);
   const url = signedUrlQuery.data?.url ?? null;
   const kind = fileKind(file.mime_type);
@@ -56,7 +58,7 @@ export function PdfPreviewDrawer({ file, onClose }: PdfPreviewDrawerProps) {
             {typeof file.size_bytes === "number" && file.size_bytes > 0 && (
               <span>{formatBytes(file.size_bytes)}</span>
             )}
-            <span>Pré-visualização com URL assinada temporária.</span>
+            <span>{t("files.preview.temporaryUrlNote")}</span>
           </SheetDescription>
         </SheetHeader>
 
@@ -64,13 +66,13 @@ export function PdfPreviewDrawer({ file, onClose }: PdfPreviewDrawerProps) {
           {signedUrlQuery.isPending ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-sm text-muted-foreground">
               <Loader2 className="size-6 animate-spin text-primary" aria-hidden="true" />
-              <p role="status">Gerando link seguro do arquivo...</p>
+              <p role="status">{t("files.preview.generatingLink")}</p>
             </div>
           ) : signedUrlQuery.isError ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 p-6">
               <FileErrorAlert
                 error={signedUrlQuery.error}
-                fallback="Não foi possível gerar o link de visualização."
+                fallback={t("files.errors.generatePreviewLink")}
               />
               <Button
                 type="button"
@@ -83,17 +85,17 @@ export function PdfPreviewDrawer({ file, onClose }: PdfPreviewDrawerProps) {
                   className={signedUrlQuery.isFetching ? "animate-spin" : undefined}
                   aria-hidden="true"
                 />
-                Tentar novamente
+                {t("common.retry")}
               </Button>
             </div>
           ) : !url ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-muted-foreground">
               <FileQuestion className="size-8" aria-hidden="true" />
-              <p>Não foi possível obter a URL assinada deste arquivo.</p>
+              <p>{t("files.preview.noUrl")}</p>
             </div>
           ) : kind === "pdf" ? (
             <iframe
-              title={`Pré-visualização de ${file.name}`}
+              title={t("files.preview.frameTitle", { name: file.name })}
               src={`${url}#view=FitH`}
               className="absolute inset-0 h-full w-full border-0 bg-white"
             />
@@ -111,10 +113,9 @@ export function PdfPreviewDrawer({ file, onClose }: PdfPreviewDrawerProps) {
                 <FileQuestion className="size-6" aria-hidden="true" />
               </span>
               <div className="space-y-1">
-                <p className="text-sm font-medium">Pré-visualização não suportada</p>
+                <p className="text-sm font-medium">{t("files.preview.unsupportedTitle")}</p>
                 <p className="max-w-sm text-xs text-muted-foreground">
-                  Este tipo de arquivo não pode ser exibido embutido. Use o link externo para
-                  abri-lo em uma nova aba.
+                  {t("files.preview.unsupportedDescription")}
                 </p>
               </div>
             </div>
@@ -122,26 +123,24 @@ export function PdfPreviewDrawer({ file, onClose }: PdfPreviewDrawerProps) {
         </div>
 
         <SheetFooter className="flex-row flex-wrap items-center justify-between gap-2 border-t p-4">
-          <p className="text-xs text-muted-foreground">
-            O link assinado é temporário (expira em 15 minutos).
-          </p>
+          <p className="text-xs text-muted-foreground">{t("files.preview.footerNote")}</p>
           <div className="flex flex-wrap items-center gap-2">
             {url ? (
               <Button type="button" variant="outline" size="sm" asChild>
                 <a href={url} target="_blank" rel="noopener noreferrer">
                   <ExternalLink aria-hidden="true" />
-                  Abrir em nova aba
+                  {t("files.actions.openNewTab")}
                 </a>
               </Button>
             ) : (
               <Button type="button" variant="outline" size="sm" disabled>
                 <ExternalLink aria-hidden="true" />
-                Abrir em nova aba
+                {t("files.actions.openNewTab")}
               </Button>
             )}
             <Button type="button" variant="secondary" size="sm" onClick={onClose}>
               <ArrowLeft aria-hidden="true" />
-              Voltar aos anexos
+              {t("files.preview.backToAttachments")}
             </Button>
           </div>
         </SheetFooter>

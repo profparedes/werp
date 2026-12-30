@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Loader2, Save } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { FileErrorAlert } from "@/components/files/FileErrorAlert";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { formatInteger } from "@/i18n/format";
 import { FOLDER_NAME_MAX_LENGTH } from "@/lib/files";
 
 export interface FolderFormDialogProps {
@@ -38,6 +40,7 @@ export function FolderFormDialog({
   onSubmit,
   onClose,
 }: FolderFormDialogProps) {
+  const { t } = useTranslation();
   const [name, setName] = useState(initialName);
   const [localError, setLocalError] = useState<string | null>(null);
   const isCreate = mode === "create";
@@ -47,12 +50,16 @@ export function FolderFormDialog({
     const trimmed = name.trim();
 
     if (!trimmed) {
-      setLocalError("Informe o nome da pasta.");
+      setLocalError(t("files.folders.nameRequired"));
       return;
     }
 
     if (trimmed.length > FOLDER_NAME_MAX_LENGTH) {
-      setLocalError(`O nome deve ter no máximo ${FOLDER_NAME_MAX_LENGTH} caracteres.`);
+      setLocalError(
+        t("files.validation.maxLength", {
+          max: formatInteger(FOLDER_NAME_MAX_LENGTH),
+        }),
+      );
       return;
     }
 
@@ -70,17 +77,21 @@ export function FolderFormDialog({
       <DialogContent className="sm:max-w-md">
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <DialogHeader>
-            <DialogTitle>{isCreate ? "Nova pasta" : "Renomear pasta"}</DialogTitle>
+            <DialogTitle>
+              {isCreate ? t("files.folders.createTitle") : t("files.folders.renameTitle")}
+            </DialogTitle>
             <DialogDescription>
               {isCreate
-                ? `A pasta será criada em ${locationLabel ?? "Raiz"}.`
-                : "Informe o novo nome da pasta. Subpastas e arquivos são preservados."}
+                ? t("files.folders.createDescription", {
+                    location: locationLabel ?? t("files.root"),
+                  })
+                : t("files.folders.renameDescription")}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-2">
             <label htmlFor="folder-name" className="text-sm font-medium">
-              Nome da pasta
+              {t("files.folders.nameLabel")}
             </label>
             <Input
               id="folder-name"
@@ -89,7 +100,7 @@ export function FolderFormDialog({
                 setName(event.target.value);
                 if (localError) setLocalError(null);
               }}
-              placeholder="Ex.: Laudos e certificados"
+              placeholder={t("files.folders.namePlaceholder")}
               maxLength={FOLDER_NAME_MAX_LENGTH}
               autoFocus
               autoComplete="off"
@@ -104,11 +115,11 @@ export function FolderFormDialog({
             )}
           </div>
 
-          <FileErrorAlert error={error} fallback="Não foi possível salvar a pasta." />
+          <FileErrorAlert error={error} fallback={t("files.errors.saveFolder")} />
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
-              Cancelar
+              {t("common.cancel")}
             </Button>
             <Button type="submit" disabled={isPending}>
               {isPending ? (
@@ -116,7 +127,11 @@ export function FolderFormDialog({
               ) : (
                 <Save aria-hidden="true" />
               )}
-              {isPending ? "Salvando..." : isCreate ? "Criar pasta" : "Salvar"}
+              {isPending
+                ? t("files.actions.saving")
+                : isCreate
+                  ? t("files.folders.createSubmit")
+                  : t("common.save")}
             </Button>
           </DialogFooter>
         </form>

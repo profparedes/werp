@@ -1,6 +1,7 @@
 import { useId, useState, type ChangeEvent } from "react";
 import type { ModuleKey } from "@werp/shared-types";
 import { CircleAlert, Link2, Loader2, RefreshCw } from "lucide-react";
+import { Trans, useTranslation } from "react-i18next";
 
 import { ReferenceSelect } from "@/components/forms/ReferenceSelect";
 import { FileErrorAlert } from "@/components/files/FileErrorAlert";
@@ -44,6 +45,7 @@ export function RecordPickerModal({
   onClose,
   onLinked,
 }: RecordPickerModalProps) {
+  const { t } = useTranslation();
   const moduleSelectId = useId();
   const recordInputId = useId();
 
@@ -103,10 +105,13 @@ export function RecordPickerModal({
     >
       <DialogContent className="z-[70] sm:max-w-lg" overlayClassName="z-[70]">
         <DialogHeader>
-          <DialogTitle>Vincular a outro registro</DialogTitle>
+          <DialogTitle>{t("files.recordPicker.title")}</DialogTitle>
           <DialogDescription>
-            Escolha o módulo e o registro existente que deve receber o arquivo{" "}
-            <span className="font-medium text-foreground">{file.name}</span>.
+            <Trans
+              i18nKey="files.recordPicker.description"
+              values={{ fileName: file.name }}
+              components={{ strong: <span className="font-medium text-foreground" /> }}
+            />
           </DialogDescription>
         </DialogHeader>
 
@@ -114,7 +119,7 @@ export function RecordPickerModal({
           <div className="space-y-3">
             <FileErrorAlert
               error={modulesErrorValue}
-              fallback="Não foi possível carregar os módulos disponíveis."
+              fallback={t("files.recordPicker.modulesError")}
             />
             <Button
               type="button"
@@ -127,28 +132,25 @@ export function RecordPickerModal({
                 className={modulesFetching ? "animate-spin" : undefined}
                 aria-hidden="true"
               />
-              Tentar novamente
+              {t("common.retry")}
             </Button>
           </div>
         ) : modulesPending ? (
           <div className="space-y-2" role="status">
             <div className="h-9 animate-pulse rounded-md bg-muted" aria-hidden="true" />
             <div className="h-9 animate-pulse rounded-md bg-muted" aria-hidden="true" />
-            <span className="sr-only">Carregando módulos...</span>
+            <span className="sr-only">{t("files.recordPicker.loadingModules")}</span>
           </div>
         ) : modules.length === 0 ? (
           <div className="flex items-start gap-2 rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
             <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <p>
-              Nenhum módulo está ativo para a sua empresa. Peça a um administrador para ativar um
-              módulo em Configurações antes de vincular arquivos.
-            </p>
+            <p>{t("files.recordPicker.noModules")}</p>
           </div>
         ) : (
           <div className="space-y-4">
             <div className="space-y-1.5">
               <label htmlFor={moduleSelectId} className="text-sm font-medium">
-                Módulo
+                {t("files.recordPicker.moduleLabel")}
               </label>
               <select
                 id={moduleSelectId}
@@ -157,7 +159,7 @@ export function RecordPickerModal({
                 disabled={pending}
                 className={SELECT_CLASSNAME}
               >
-                <option value="">Selecione um módulo...</option>
+                <option value="">{t("files.recordPicker.modulePlaceholder")}</option>
                 {modules.map((module) => (
                   <option key={module.key} value={module.key}>
                     {module.label}
@@ -168,7 +170,7 @@ export function RecordPickerModal({
 
             <div className="space-y-1.5">
               <label htmlFor={recordInputId} className="text-sm font-medium">
-                Registro
+                {t("files.recordPicker.recordLabel")}
               </label>
               {moduleKey !== "" ? (
                 <ReferenceSelect
@@ -178,8 +180,8 @@ export function RecordPickerModal({
                   value={recordId}
                   onChange={handleRecordChange}
                   disabled={pending}
-                  placeholder="Buscar registro por nome ou código..."
-                  aria-label="Buscar registro existente"
+                  placeholder={t("files.recordPicker.recordSearchPlaceholder")}
+                  aria-label={t("files.recordPicker.recordSearchAria")}
                 />
               ) : (
                 <Input
@@ -187,13 +189,10 @@ export function RecordPickerModal({
                   value=""
                   disabled
                   readOnly
-                  placeholder="Selecione um módulo primeiro"
+                  placeholder={t("files.recordPicker.selectModuleFirst")}
                 />
               )}
-              <p className="text-xs text-muted-foreground">
-                A busca considera apenas registros ativos da empresa (excluídos não podem receber
-                novos vínculos).
-              </p>
+              <p className="text-xs text-muted-foreground">{t("files.recordPicker.searchHint")}</p>
             </div>
 
             {alreadyLinked && (
@@ -202,20 +201,17 @@ export function RecordPickerModal({
                 className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning-foreground dark:text-warning"
               >
                 <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                Este registro já está vinculado ao arquivo. Escolha outro registro ou feche o modal.
+                {t("files.recordPicker.alreadyLinked")}
               </p>
             )}
           </div>
         )}
 
-        <FileErrorAlert
-          error={createLink.error}
-          fallback="Não foi possível vincular o arquivo ao registro."
-        />
+        <FileErrorAlert error={createLink.error} fallback={t("files.errors.linkToRecord")} />
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
-            Cancelar
+            {t("common.cancel")}
           </Button>
           <Button
             type="button"
@@ -233,7 +229,7 @@ export function RecordPickerModal({
             ) : (
               <Link2 aria-hidden="true" />
             )}
-            {pending ? "Vinculando..." : "Vincular"}
+            {pending ? t("files.actions.linking") : t("files.recordPicker.submit")}
           </Button>
         </DialogFooter>
       </DialogContent>

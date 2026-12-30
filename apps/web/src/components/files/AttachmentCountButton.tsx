@@ -1,6 +1,8 @@
 import { CircleAlert, Loader2, Paperclip } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
+import { formatInteger } from "@/i18n/format";
 import { cn } from "@/lib/utils";
 
 export interface AttachmentCountButtonProps {
@@ -24,11 +26,17 @@ export function AttachmentCountButton({
   recordLabel,
   onClick,
 }: AttachmentCountButtonProps) {
+  const { t } = useTranslation();
+
   const accessibleLabel = isPending
-    ? `Carregando anexos de ${recordLabel}`
+    ? t("files.attachments.loadingAria", { record: recordLabel })
     : isError
-      ? `Anexos de ${recordLabel}: contagem indisponível`
-      : `Anexos de ${recordLabel}: ${count} ${count === 1 ? "arquivo" : "arquivos"}`;
+      ? t("files.attachments.errorAria", { record: recordLabel })
+      : t("files.attachments.countAria", {
+          record: recordLabel,
+          count,
+          value: formatInteger(count),
+        });
 
   return (
     <Button
@@ -37,7 +45,7 @@ export function AttachmentCountButton({
       size="sm"
       onClick={onClick}
       aria-label={accessibleLabel}
-      title={isError ? "Abrir anexos (falha ao carregar contagem)" : "Abrir anexos"}
+      title={isError ? t("files.attachments.openErrorTitle") : t("files.attachments.openAria")}
       className={cn(
         "h-8 gap-1.5 px-2 text-muted-foreground hover:text-foreground",
         count > 0 && "text-primary",
@@ -50,7 +58,9 @@ export function AttachmentCountButton({
       ) : (
         <Paperclip aria-hidden="true" />
       )}
-      {!isPending && !isError && <span className="text-xs tabular-nums">{count}</span>}
+      {!isPending && !isError && (
+        <span className="text-xs tabular-nums">{formatInteger(count)}</span>
+      )}
     </Button>
   );
 }

@@ -1,6 +1,8 @@
 import { HardDrive } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatInteger } from "@/i18n/format";
 import { formatBytes } from "@/lib/files";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
@@ -12,6 +14,7 @@ import { useAuthStore } from "@/store/auth-store";
  * `refreshSession`, keeping the indicator in sync with `tenants.storage_*`.
  */
 export function StorageUsageCard() {
+  const { t } = useTranslation();
   const tenant = useAuthStore((state) => state.tenant);
 
   if (!tenant) return null;
@@ -30,7 +33,7 @@ export function StorageUsageCard() {
       <CardHeader className="px-4">
         <CardTitle className="flex items-center gap-2 text-sm">
           <HardDrive className="size-4 text-primary" aria-hidden="true" />
-          Armazenamento
+          {t("files.storage.title")}
           {displayPercent !== null && (
             <span
               className={cn(
@@ -42,7 +45,7 @@ export function StorageUsageCard() {
                     : "text-muted-foreground",
               )}
             >
-              {displayPercent}%
+              {t("files.storage.percent", { value: formatInteger(displayPercent) })}
             </span>
           )}
         </CardTitle>
@@ -51,12 +54,12 @@ export function StorageUsageCard() {
         {hasLimit ? (
           <>
             <p className="text-xs text-muted-foreground">
-              <span className="font-medium text-foreground">{formatBytes(used)}</span> de{" "}
-              {formatBytes(limit)}
+              <span className="font-medium text-foreground">{formatBytes(used)}</span>{" "}
+              {t("files.storage.ofLimit", { limit: formatBytes(limit) })}
             </p>
             <div
               role="progressbar"
-              aria-label="Uso de armazenamento da empresa"
+              aria-label={t("files.storage.usageAria")}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(barPercent)}
@@ -72,17 +75,17 @@ export function StorageUsageCard() {
             </div>
             {isFull ? (
               <p className="text-xs font-medium text-destructive">
-                Cota atingida — novos uploads serão bloqueados. Exclua arquivos para liberar espaço.
+                {t("files.storage.fullNotice")}
               </p>
             ) : isNearLimit ? (
               <p className="text-xs text-warning-foreground dark:text-warning">
-                Uso próximo do limite de armazenamento.
+                {t("files.storage.nearNotice")}
               </p>
             ) : null}
           </>
         ) : (
           <p className="text-xs text-muted-foreground">
-            {formatBytes(used)} utilizados. Limite de armazenamento não informado.
+            {t("files.storage.noLimit", { used: formatBytes(used) })}
           </p>
         )}
       </CardContent>

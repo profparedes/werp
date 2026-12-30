@@ -13,6 +13,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { ConfirmDeleteDialog } from "@/components/files/ConfirmDeleteDialog";
 import { FileDetailsSheet } from "@/components/files/FileDetailsSheet";
@@ -29,6 +30,7 @@ import { Input } from "@/components/ui/input";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useFileList, useFileMutations, useFolderMutations, useFolders } from "@/hooks/useFiles";
+import { formatInteger } from "@/i18n/format";
 import { serializeWerpFileDragPayload, WERP_FILE_DRAG_MIME } from "@/lib/file-drag";
 import {
   describeFileError,
@@ -66,9 +68,10 @@ interface Feedback {
  * quota indicator. `viewer` roles are read-only (same rule as Laravel Policies).
  */
 export function FilesPage() {
+  const { t } = useTranslation();
   const role = useAuthStore((state) => state.user?.role);
   const canWrite = canWriteModule(role);
-  useDocumentTitle("Central de Arquivos");
+  useDocumentTitle(t("files.documentTitle"));
 
   const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -101,9 +104,16 @@ export function FilesPage() {
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const folderPath = getFolderPath(folders, currentFolderId);
   const currentFolder = folderPath.length > 0 ? folderPath[folderPath.length - 1] : null;
-  const currentFolderName = currentFolder?.name ?? "Raiz";
+  const currentFolderName = currentFolder?.name ?? t("files.root");
   const currentFolderLabel = getFolderLabel(folders, currentFolderId);
   const isSearching = debouncedSearch.trim().length > 0;
+
+  function filesCountLabel(count: number): string {
+    return t("files.counts.files", {
+      count,
+      value: formatInteger(count),
+    });
+  }
 
   function selectFolder(folderId: string | null) {
     setCurrentFolderId(folderId);
@@ -146,7 +156,7 @@ export function FilesPage() {
         {
           onSuccess: () => {
             setFolderDialog(null);
-            setFeedback({ type: "success", message: "Pasta criada." });
+            setFeedback({ type: "success", message: t("files.feedback.folderCreated") });
           },
         },
       );
@@ -158,7 +168,7 @@ export function FilesPage() {
       {
         onSuccess: () => {
           setFolderDialog(null);
-          setFeedback({ type: "success", message: "Pasta renomeada." });
+          setFeedback({ type: "success", message: t("files.feedback.folderRenamed") });
         },
       },
     );
@@ -176,7 +186,10 @@ export function FilesPage() {
           setSearch("");
         }
         setDeleteFolderTarget(null);
-        setFeedback({ type: "success", message: `Pasta "${target.name}" excluída.` });
+        setFeedback({
+          type: "success",
+          message: t("files.feedback.folderDeleted", { name: target.name }),
+        });
       },
     });
   }
@@ -190,7 +203,7 @@ export function FilesPage() {
       {
         onSuccess: () => {
           setRenameFileTarget(null);
-          setFeedback({ type: "success", message: "Arquivo atualizado." });
+          setFeedback({ type: "success", message: t("files.feedback.fileUpdated") });
         },
       },
     );
@@ -205,7 +218,10 @@ export function FilesPage() {
         if (detailsFile?.id === target.id) setDetailsFile(null);
         if (files.length === 1 && page > 1) setPage(page - 1);
         setDeleteFileTarget(null);
-        setFeedback({ type: "success", message: `Arquivo "${target.name}" excluído.` });
+        setFeedback({
+          type: "success",
+          message: t("files.feedback.fileDeleted", { name: target.name }),
+        });
       },
     });
   }
@@ -243,26 +259,23 @@ export function FilesPage() {
     <div className="space-y-6">
       <section className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="secondary">Central de Arquivos</Badge>
-          {!canWrite && <Badge variant="outline">Somente leitura</Badge>}
+          <Badge variant="secondary">{t("files.title")}</Badge>
+          {!canWrite && <Badge variant="outline">{t("files.readOnlyBadge")}</Badge>}
         </div>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-2">
-            <h1 className="text-3xl font-semibold tracking-tight">Central de Arquivos</h1>
-            <p className="max-w-2xl text-muted-foreground">
-              Organize pastas, envie certificados e documentos técnicos e acesse arquivos por links
-              assinados temporários.
-            </p>
+            <h1 className="text-3xl font-semibold tracking-tight">{t("files.title")}</h1>
+            <p className="max-w-2xl text-muted-foreground">{t("files.page.description")}</p>
           </div>
           <StorageUsageCard />
         </div>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <aside aria-label="Pastas">
+        <aside aria-label={t("files.folders.title")}>
           <Card className="gap-3 py-4">
             <div className="flex items-center justify-between gap-2 px-4">
-              <h2 className="text-sm font-semibold">Pastas</h2>
+              <h2 className="text-sm font-semibold">{t("files.folders.title")}</h2>
               {canWrite && (
                 <Button
                   type="button"
@@ -272,7 +285,7 @@ export function FilesPage() {
                   onClick={() => openCreateFolder(null)}
                 >
                   <FolderPlus className="size-3.5" aria-hidden="true" />
-                  Nova
+                  {t("files.folders.newShort")}
                 </Button>
               )}
             </div>
@@ -293,7 +306,7 @@ export function FilesPage() {
           </Card>
         </aside>
 
-        <section className="min-w-0 space-y-4" aria-label="Arquivos da pasta">
+        <section className="min-w-0 space-y-4" aria-label={t("files.filesListAria")}>
           {feedback && (
             <div
               role={feedback.type === "error" ? "alert" : "status"}
@@ -318,7 +331,7 @@ export function FilesPage() {
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 space-y-1.5">
                   <nav
-                    aria-label="Caminho da pasta"
+                    aria-label={t("files.breadcrumbAria")}
                     className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground"
                   >
                     <button
@@ -326,7 +339,7 @@ export function FilesPage() {
                       onClick={() => selectFolder(null)}
                       className="rounded px-1 py-0.5 transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
-                      Raiz
+                      {t("files.root")}
                     </button>
                     {folderPath.map((folder, index) => {
                       const isLast = index === folderPath.length - 1;
@@ -353,9 +366,7 @@ export function FilesPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-lg font-semibold tracking-tight">{currentFolderName}</h2>
                     {!filesQuery.isPending && !filesQuery.isError && (
-                      <Badge variant="outline">
-                        {total === 1 ? "1 arquivo" : `${total} arquivos`}
-                      </Badge>
+                      <Badge variant="outline">{filesCountLabel(total)}</Badge>
                     )}
                   </div>
                 </div>
@@ -369,8 +380,10 @@ export function FilesPage() {
                           variant="ghost"
                           size="icon-sm"
                           onClick={() => openRenameFolder(currentFolder)}
-                          aria-label={`Renomear pasta ${currentFolder.name}`}
-                          title="Renomear pasta"
+                          aria-label={t("files.folders.renameAria", {
+                            name: currentFolder.name,
+                          })}
+                          title={t("files.folders.renameTitle")}
                         >
                           <Pencil aria-hidden="true" />
                         </Button>
@@ -380,8 +393,10 @@ export function FilesPage() {
                           size="icon-sm"
                           className="text-muted-foreground hover:text-destructive"
                           onClick={() => openDeleteFolder(currentFolder)}
-                          aria-label={`Excluir pasta ${currentFolder.name}`}
-                          title="Excluir pasta"
+                          aria-label={t("files.folders.deleteAria", {
+                            name: currentFolder.name,
+                          })}
+                          title={t("files.folders.deleteTitle")}
                         >
                           <Trash2 aria-hidden="true" />
                         </Button>
@@ -394,11 +409,11 @@ export function FilesPage() {
                       onClick={() => openCreateFolder(currentFolder?.id ?? null)}
                     >
                       <FolderPlus aria-hidden="true" />
-                      Nova pasta
+                      {t("files.folders.new")}
                     </Button>
                     <Button type="button" size="sm" onClick={() => setUploadOpen(true)}>
                       <Upload aria-hidden="true" />
-                      Enviar arquivos
+                      {t("files.actions.uploadFiles")}
                     </Button>
                   </div>
                 )}
@@ -415,8 +430,8 @@ export function FilesPage() {
                     setSearch(event.target.value);
                     setPage(1);
                   }}
-                  placeholder="Buscar arquivos por nome..."
-                  aria-label="Buscar arquivos por nome"
+                  placeholder={t("files.search.placeholder")}
+                  aria-label={t("files.search.aria")}
                   className="pl-9"
                 />
               </div>
@@ -434,12 +449,9 @@ export function FilesPage() {
                   <div className="flex items-start gap-2 text-sm text-destructive">
                     <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                     <div className="space-y-0.5">
-                      <p className="font-medium">Não foi possível carregar os arquivos</p>
+                      <p className="font-medium">{t("files.errors.loadFilesTitle")}</p>
                       <p className="text-xs">
-                        {describeFileError(
-                          filesQuery.error,
-                          "Verifique a conexão e tente novamente.",
-                        )}
+                        {describeFileError(filesQuery.error, t("files.errors.checkConnection"))}
                       </p>
                     </div>
                   </div>
@@ -454,7 +466,7 @@ export function FilesPage() {
                       className={cn(filesQuery.isFetching && "animate-spin")}
                       aria-hidden="true"
                     />
-                    Tentar novamente
+                    {t("common.retry")}
                   </Button>
                 </div>
               ) : files.length === 0 ? (
@@ -464,20 +476,20 @@ export function FilesPage() {
                   </span>
                   <div className="space-y-1">
                     <p className="text-sm font-medium">
-                      {isSearching ? "Nenhum arquivo encontrado" : "Nenhum arquivo nesta pasta"}
+                      {isSearching ? t("files.empty.searchTitle") : t("files.empty.folderTitle")}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {isSearching
-                        ? `Não encontramos arquivos para "${debouncedSearch.trim()}".`
+                        ? t("files.empty.searchDescription", { term: debouncedSearch.trim() })
                         : canWrite
-                          ? "Envie arquivos para começar a organizar esta pasta."
-                          : "Ainda não há arquivos enviados nesta pasta."}
+                          ? t("files.empty.folderDescriptionWrite")
+                          : t("files.empty.folderDescriptionReadOnly")}
                     </p>
                   </div>
                   {canWrite && !isSearching && (
                     <Button type="button" size="sm" onClick={() => setUploadOpen(true)}>
                       <Upload aria-hidden="true" />
-                      Enviar arquivos
+                      {t("files.actions.uploadFiles")}
                     </Button>
                   )}
                 </div>
@@ -487,19 +499,19 @@ export function FilesPage() {
                     <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
                       <tr>
                         <th scope="col" className="px-4 py-2.5 font-medium sm:px-5">
-                          Nome
+                          {t("files.table.name")}
                         </th>
                         <th scope="col" className="px-4 py-2.5 font-medium">
-                          Tipo
+                          {t("files.table.type")}
                         </th>
                         <th scope="col" className="px-4 py-2.5 font-medium">
-                          Tamanho
+                          {t("files.table.size")}
                         </th>
                         <th scope="col" className="px-4 py-2.5 font-medium">
-                          Enviado em
+                          {t("files.table.uploadedAt")}
                         </th>
                         <th scope="col" className="px-4 py-2.5 text-right font-medium sm:px-5">
-                          Ações
+                          {t("files.table.actions")}
                         </th>
                       </tr>
                     </thead>
@@ -543,8 +555,8 @@ export function FilesPage() {
                                 size="icon-sm"
                                 className="size-7 text-muted-foreground hover:text-foreground"
                                 onClick={() => setDetailsFile(file)}
-                                aria-label={`Visualizar ${file.name}`}
-                                title="Visualizar detalhes"
+                                aria-label={t("files.actions.viewAria", { name: file.name })}
+                                title={t("files.actions.viewDetailsTitle")}
                               >
                                 <Eye className="size-3.5" aria-hidden="true" />
                               </Button>
@@ -556,8 +568,10 @@ export function FilesPage() {
                                     size="icon-sm"
                                     className="size-7 text-muted-foreground hover:text-foreground"
                                     onClick={() => openRenameFile(file)}
-                                    aria-label={`Renomear ou mover ${file.name}`}
-                                    title="Renomear ou mover"
+                                    aria-label={t("files.actions.renameOrMoveAria", {
+                                      name: file.name,
+                                    })}
+                                    title={t("files.actions.renameOrMove")}
                                   >
                                     <Pencil className="size-3.5" aria-hidden="true" />
                                   </Button>
@@ -567,8 +581,8 @@ export function FilesPage() {
                                     size="icon-sm"
                                     className="size-7 text-muted-foreground hover:text-destructive"
                                     onClick={() => openDeleteFile(file)}
-                                    aria-label={`Excluir ${file.name}`}
-                                    title="Excluir arquivo"
+                                    aria-label={t("files.actions.deleteAria", { name: file.name })}
+                                    title={t("files.actions.deleteFile")}
                                   >
                                     <Trash2 className="size-3.5" aria-hidden="true" />
                                   </Button>
@@ -587,7 +601,11 @@ export function FilesPage() {
             {!filesQuery.isPending && !filesQuery.isError && total > 0 && (
               <div className="flex flex-col gap-2 border-t p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                 <p className="text-xs text-muted-foreground">
-                  Página {page} de {pageCount} · {total} {total === 1 ? "arquivo" : "arquivos"}
+                  {t("files.pagination.pageSummary", {
+                    page: formatInteger(page),
+                    total: formatInteger(pageCount),
+                    count: filesCountLabel(total),
+                  })}
                 </p>
                 {pageCount > 1 && (
                   <div className="flex items-center gap-2">
@@ -599,7 +617,7 @@ export function FilesPage() {
                       disabled={page <= 1 || filesQuery.isFetching}
                     >
                       <ChevronLeft aria-hidden="true" />
-                      Anterior
+                      {t("files.pagination.previous")}
                     </Button>
                     <Button
                       type="button"
@@ -608,7 +626,7 @@ export function FilesPage() {
                       onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
                       disabled={page >= pageCount || filesQuery.isFetching}
                     >
-                      Próxima
+                      {t("files.pagination.next")}
                       <ChevronRight aria-hidden="true" />
                     </Button>
                   </div>
@@ -642,9 +660,11 @@ export function FilesPage() {
 
       {deleteFolderTarget && (
         <ConfirmDeleteDialog
-          title="Excluir pasta?"
-          description={`A pasta "${deleteFolderTarget.name}" será removida permanentemente. Pastas com subpastas ou arquivos ativos não podem ser excluídas.`}
-          confirmLabel="Excluir pasta"
+          title={t("files.folders.deleteDialogTitle")}
+          description={t("files.folders.deleteDialogDescription", {
+            name: deleteFolderTarget.name,
+          })}
+          confirmLabel={t("files.folders.deleteTitle")}
           isPending={removeFolder.isPending}
           error={removeFolder.error}
           onClose={() => {
@@ -665,10 +685,10 @@ export function FilesPage() {
             setPage(1);
             setFeedback({
               type: "success",
-              message:
-                result.succeeded === 1
-                  ? "1 arquivo enviado."
-                  : `${result.succeeded} arquivos enviados.`,
+              message: t("files.feedback.uploaded", {
+                count: result.succeeded,
+                value: formatInteger(result.succeeded),
+              }),
             });
           }}
         />
@@ -703,9 +723,9 @@ export function FilesPage() {
 
       {deleteFileTarget && (
         <ConfirmDeleteDialog
-          title="Excluir arquivo?"
-          description={`O arquivo "${deleteFileTarget.name}" será removido da listagem (soft delete), terá o objeto apagado do Storage e liberará espaço na cota. Arquivos com vínculos ativos não podem ser excluídos: remova os vínculos na seção "Vinculado a" antes de excluir.`}
-          confirmLabel="Excluir arquivo"
+          title={t("files.fileDelete.title")}
+          description={t("files.fileDelete.description", { name: deleteFileTarget.name })}
+          confirmLabel={t("files.actions.deleteFile")}
           isPending={removeFile.isPending}
           error={removeFile.error}
           onClose={() => {

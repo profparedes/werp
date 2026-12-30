@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Trash2,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { buildFolderTree, type Folder as FolderItem, type FolderTreeNode } from "@/lib/files";
@@ -49,6 +50,7 @@ function FolderTreeItem({
   onRename,
   onDelete,
 }: FolderTreeItemProps) {
+  const { t } = useTranslation();
   const { folder, children } = node;
   const hasChildren = children.length > 0;
   const isCollapsed = collapsed.has(folder.id);
@@ -66,7 +68,9 @@ function FolderTreeItem({
             type="button"
             onClick={() => onToggle(folder.id)}
             aria-label={
-              isCollapsed ? `Expandir pasta ${folder.name}` : `Recolher pasta ${folder.name}`
+              isCollapsed
+                ? t("files.folders.expandAria", { name: folder.name })
+                : t("files.folders.collapseAria", { name: folder.name })
             }
             aria-expanded={!isCollapsed}
             className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -104,8 +108,8 @@ function FolderTreeItem({
               size="icon-sm"
               className="size-7 text-muted-foreground hover:text-foreground"
               onClick={() => onRename(folder)}
-              aria-label={`Renomear pasta ${folder.name}`}
-              title="Renomear pasta"
+              aria-label={t("files.folders.renameAria", { name: folder.name })}
+              title={t("files.folders.renameTitle")}
             >
               <Pencil className="size-3.5" aria-hidden="true" />
             </Button>
@@ -115,8 +119,8 @@ function FolderTreeItem({
               size="icon-sm"
               className="size-7 text-muted-foreground hover:text-destructive"
               onClick={() => onDelete(folder)}
-              aria-label={`Excluir pasta ${folder.name}`}
-              title="Excluir pasta"
+              aria-label={t("files.folders.deleteAria", { name: folder.name })}
+              title={t("files.folders.deleteTitle")}
             >
               <Trash2 className="size-3.5" aria-hidden="true" />
             </Button>
@@ -164,6 +168,7 @@ export function FolderTree({
   retrying = false,
   onRetry,
 }: FolderTreeProps) {
+  const { t } = useTranslation();
   const tree = useMemo(() => buildFolderTree(folders), [folders]);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
 
@@ -194,7 +199,7 @@ export function FolderTree({
       <div className="space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
         <p className="flex items-center gap-1.5 text-xs font-medium text-destructive">
           <CircleAlert className="size-3.5" aria-hidden="true" />
-          Não foi possível carregar as pastas.
+          {t("files.folders.loadError")}
         </p>
         {onRetry && (
           <Button
@@ -206,7 +211,7 @@ export function FolderTree({
             disabled={retrying}
           >
             <RefreshCw className={cn(retrying && "animate-spin")} aria-hidden="true" />
-            Tentar novamente
+            {t("common.retry")}
           </Button>
         )}
       </div>
@@ -233,7 +238,7 @@ export function FolderTree({
             ) : (
               <Folder className="size-4 shrink-0" aria-hidden="true" />
             )}
-            <span className="truncate">Raiz</span>
+            <span className="truncate">{t("files.root")}</span>
           </button>
         </li>
 
@@ -254,7 +259,7 @@ export function FolderTree({
       </ul>
 
       {folders.length === 0 && (
-        <p className="px-2 pt-1 text-xs text-muted-foreground">Nenhuma subpasta criada.</p>
+        <p className="px-2 pt-1 text-xs text-muted-foreground">{t("files.folders.empty")}</p>
       )}
     </div>
   );

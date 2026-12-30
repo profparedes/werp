@@ -14,6 +14,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { Trans, useTranslation } from "react-i18next";
 
 import { FileErrorAlert } from "@/components/files/FileErrorAlert";
 import { FileTypeIcon } from "@/components/files/FileTypeIcon";
@@ -39,6 +40,7 @@ import {
   type UploadItemStatus,
   type UploadProgressPatch,
 } from "@/hooks/useFiles";
+import { formatInteger } from "@/i18n/format";
 import {
   ALLOWED_FILE_MIME_TYPES,
   buildFolderSelectOptions,
@@ -68,23 +70,6 @@ interface PickerUploadItem {
   status: UploadItemStatus;
   progress: number;
   error: string | null;
-}
-
-function uploadStatusLabel(item: PickerUploadItem): string {
-  switch (item.status) {
-    case "queued":
-      return "Aguardando envio";
-    case "requesting":
-      return "Solicitando URL assinada...";
-    case "uploading":
-      return `Enviando... ${item.progress}%`;
-    case "confirming":
-      return "Confirmando metadados...";
-    case "success":
-      return "Enviado";
-    case "error":
-      return "Falha no envio";
-  }
 }
 
 const SELECT_CLASSNAME =
@@ -117,6 +102,7 @@ export function FilePickerModal({
   onClose,
   onLinked,
 }: FilePickerModalProps) {
+  const { t } = useTranslation();
   const folderSelectId = useId();
   const fileInputId = useId();
   const uploadIdCounter = useRef(0);
@@ -160,6 +146,25 @@ export function FilePickerModal({
   const pending = upload.isPending || linking || creatingFileId !== null;
   const quotaStatus = getStorageQuotaStatus(tenant);
   const quotaFull = quotaStatus.hasLimit && quotaStatus.isFull;
+
+  function uploadStatusLabel(item: PickerUploadItem): string {
+    switch (item.status) {
+      case "queued":
+        return t("files.upload.status.queued");
+      case "requesting":
+        return t("files.upload.status.requesting");
+      case "uploading":
+        return t("files.upload.status.uploading", {
+          progress: formatInteger(item.progress),
+        });
+      case "confirming":
+        return t("files.upload.status.confirmingMetadata");
+      case "success":
+        return t("files.upload.status.success");
+      case "error":
+        return t("files.upload.status.error");
+    }
+  }
 
   function handleEntryChange(id: string, patch: UploadProgressPatch) {
     setUploadItems((current) =>
@@ -268,7 +273,9 @@ export function FilePickerModal({
                 await createLink.mutateAsync({ file_id: file.id });
                 linkedCount += 1;
               } catch (error) {
-                failures.push(`${file.name}: ${describeFileError(error, "falha ao vincular.")}`);
+                failures.push(
+                  `${file.name}: ${describeFileError(error, t("files.picker.linkFailureFallback"))}`,
+                );
               }
             }
 
@@ -284,7 +291,11 @@ export function FilePickerModal({
           if (failures.length > 0) {
             setLinkError(
               new Error(
-                `Falha ao vincular ${failures.length} de ${result.uploadedFiles.length} arquivo(s): ${failures.join(" ")} Os arquivos enviados permanecem na Central de Arquivos.`,
+                t("files.picker.linkPartialFailure", {
+                  failed: formatInteger(failures.length),
+                  total: formatInteger(result.uploadedFiles.length),
+                  details: failures.join(" "),
+                }),
               ),
             );
           }
@@ -308,16 +319,19 @@ export function FilePickerModal({
         overlayClassName="z-[70]"
       >
         <DialogHeader>
-          <DialogTitle>Anexar arquivo</DialogTitle>
+          <DialogTitle>{t("files.picker.title")}</DialogTitle>
           <DialogDescription>
-            Escolha um arquivo da Central de Arquivos ou envie um novo para vincular ao registro{" "}
-            <span className="font-medium text-foreground">{recordLabel}</span>.
+            <Trans
+              i18nKey="files.picker.description"
+              values={{ record: recordLabel }}
+              components={{ strong: <span className="font-medium text-foreground" /> }}
+            />
           </DialogDescription>
         </DialogHeader>
 
         <div
           role="tablist"
-          aria-label="Origem do arquivo"
+          aria-label={t("files.picker.sourceAria")}
           className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1"
         >
           <button
@@ -334,7 +348,7 @@ export function FilePickerModal({
                 : "rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             }
           >
-            Escolher da Central
+            {t("files.picker.tabExisting")}
           </button>
           <button
             type="button"
@@ -350,14 +364,11 @@ export function FilePickerModal({
                 : "rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             }
           >
-            Enviar novo arquivo
+            {t("files.picker.tabUpload")}
           </button>
         </div>
 
-        <FileErrorAlert
-          error={actionError}
-          fallback="Não foi possível vincular o arquivo ao registro."
-        />
+        <FileErrorAlert error={actionError} fallback={t("files.errors.linkToRecord")} />
 
         {tab === "existing" ? (
           <div
@@ -368,7 +379,7 @@ export function FilePickerModal({
           >
             <div className="space-y-2">
               <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                Pastas
+                {t("files.folders.title")}
               </p>
               <div className="max-h-72 overflow-y-auto rounded-lg border p-1">
                 <FolderTree
@@ -395,7 +406,12 @@ export function FilePickerModal({
                   </span>
                 </p>
                 {!filesQuery.isPending && !filesQuery.isError && (
-                  <Badge variant="outline">{total === 1 ? "1 arquivo" : `${total} arquivos`}</Badge>
+                  <Badge variant="outline">
+                    {t("files.counts.files", {
+                      count: total,
+                      value: formatInteger(total),
+                    })}
+                  </Badge>
                 )}
               </div>
 
@@ -410,8 +426,10 @@ export function FilePickerModal({
                     setSearch(event.target.value);
                     setPage(1);
                   }}
-                  placeholder={`Buscar em ${currentFolderLabel}...`}
-                  aria-label="Buscar arquivos por nome"
+                  placeholder={t("files.picker.searchPlaceholder", {
+                    folder: currentFolderLabel,
+                  })}
+                  aria-label={t("files.search.aria")}
                   className="pl-9"
                   disabled={pending}
                 />
@@ -428,12 +446,9 @@ export function FilePickerModal({
                   <div className="flex items-start gap-2 text-sm text-destructive">
                     <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                     <div className="space-y-0.5">
-                      <p className="font-medium">Não foi possível carregar os arquivos</p>
+                      <p className="font-medium">{t("files.errors.loadFilesTitle")}</p>
                       <p className="text-xs">
-                        {describeFileError(
-                          filesQuery.error,
-                          "Verifique a conexão e tente novamente.",
-                        )}
+                        {describeFileError(filesQuery.error, t("files.errors.checkConnection"))}
                       </p>
                     </div>
                   </div>
@@ -448,27 +463,27 @@ export function FilePickerModal({
                       className={filesQuery.isFetching ? "animate-spin" : undefined}
                       aria-hidden="true"
                     />
-                    Tentar novamente
+                    {t("common.retry")}
                   </Button>
                 </div>
               ) : files.length === 0 ? (
                 <div className="flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed px-4 py-8 text-center">
                   <p className="text-sm font-medium">
                     {debouncedSearch.trim()
-                      ? "Nenhum arquivo encontrado"
-                      : "Nenhum arquivo nesta pasta"}
+                      ? t("files.empty.searchTitle")
+                      : t("files.empty.folderTitle")}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {debouncedSearch.trim()
-                      ? "Ajuste a busca ou selecione outra pasta."
-                      : "Envie um novo arquivo na aba “Enviar novo arquivo”."}
+                      ? t("files.picker.emptySearchDescription")
+                      : t("files.picker.emptyUploadHint")}
                   </p>
                 </div>
               ) : (
                 <>
                   <ul
                     className="max-h-72 divide-y overflow-y-auto rounded-lg border"
-                    aria-label="Arquivos da pasta"
+                    aria-label={t("files.filesListAria")}
                   >
                     {files.map((file) => {
                       const alreadyLinked = linkedSet.has(file.id);
@@ -490,7 +505,7 @@ export function FilePickerModal({
                             </p>
                           </div>
                           {alreadyLinked ? (
-                            <Badge variant="success">Já vinculado</Badge>
+                            <Badge variant="success">{t("files.picker.alreadyLinked")}</Badge>
                           ) : (
                             <Button
                               type="button"
@@ -498,14 +513,14 @@ export function FilePickerModal({
                               size="sm"
                               onClick={() => handleSelectExisting(file)}
                               disabled={pending}
-                              aria-label={`Anexar ${file.name} ao registro`}
+                              aria-label={t("files.picker.attachAria", { name: file.name })}
                             >
                               {creating ? (
                                 <Loader2 className="animate-spin" aria-hidden="true" />
                               ) : (
                                 <Paperclip aria-hidden="true" />
                               )}
-                              {creating ? "Anexando..." : "Anexar"}
+                              {creating ? t("files.picker.attaching") : t("files.picker.attach")}
                             </Button>
                           )}
                         </li>
@@ -516,8 +531,14 @@ export function FilePickerModal({
                   {pageCount > 1 && (
                     <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                       <span>
-                        Página {page} de {pageCount} · {total}{" "}
-                        {total === 1 ? "arquivo" : "arquivos"}
+                        {t("files.pagination.pageSummary", {
+                          page: formatInteger(page),
+                          total: formatInteger(pageCount),
+                          count: t("files.counts.files", {
+                            count: total,
+                            value: formatInteger(total),
+                          }),
+                        })}
                       </span>
                       <div className="flex items-center gap-1">
                         <Button
@@ -528,7 +549,7 @@ export function FilePickerModal({
                           disabled={page <= 1 || filesQuery.isFetching || pending}
                         >
                           <ChevronLeft aria-hidden="true" />
-                          Anterior
+                          {t("files.pagination.previous")}
                         </Button>
                         <Button
                           type="button"
@@ -537,7 +558,7 @@ export function FilePickerModal({
                           onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
                           disabled={page >= pageCount || filesQuery.isFetching || pending}
                         >
-                          Próxima
+                          {t("files.pagination.next")}
                           <ChevronRight aria-hidden="true" />
                         </Button>
                       </div>
@@ -558,7 +579,7 @@ export function FilePickerModal({
 
             <div className="space-y-1.5">
               <label htmlFor={folderSelectId} className="text-sm font-medium">
-                Pasta de destino
+                {t("files.upload.destinationLabel")}
               </label>
               <select
                 id={folderSelectId}
@@ -567,7 +588,7 @@ export function FilePickerModal({
                 disabled={pending}
                 className={SELECT_CLASSNAME}
               >
-                <option value="">Raiz</option>
+                <option value="">{t("files.root")}</option>
                 {folderOptions.map((option) => (
                   <option key={option.id} value={option.id}>
                     {option.label}
@@ -578,7 +599,7 @@ export function FilePickerModal({
 
             <div className="space-y-1.5">
               <label htmlFor={fileInputId} className="text-sm font-medium">
-                Selecionar arquivos
+                {t("files.upload.selectFilesLabel")}
               </label>
               <Input
                 id={fileInputId}
@@ -589,15 +610,14 @@ export function FilePickerModal({
                 disabled={pending}
               />
               <p className="text-xs text-muted-foreground">
-                Tipos permitidos: PDF, PNG e JPG, até {formatBytes(MAX_UPLOAD_BYTES)} por arquivo.
-                Os arquivos enviados serão vinculados automaticamente ao registro.
+                {t("files.picker.uploadHelper", { max: formatBytes(MAX_UPLOAD_BYTES) })}
               </p>
             </div>
 
             {uploadItems.length > 0 && (
               <ul
                 className="max-h-64 space-y-2 overflow-y-auto pr-1"
-                aria-label="Arquivos selecionados para envio"
+                aria-label={t("files.picker.selectedUploadAria")}
               >
                 {uploadItems.map((item) => {
                   const isInProgress =
@@ -617,8 +637,10 @@ export function FilePickerModal({
                             {item.file.name}
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            {item.mimeType ? fileTypeLabel(item.mimeType) : "Tipo inválido"} ·{" "}
-                            {formatBytes(item.file.size)}
+                            {item.mimeType
+                              ? fileTypeLabel(item.mimeType)
+                              : t("files.upload.invalidType")}{" "}
+                            · {formatBytes(item.file.size)}
                           </p>
                         </div>
 
@@ -626,13 +648,13 @@ export function FilePickerModal({
                           {item.status === "success" && (
                             <span className="flex items-center gap-1 text-xs font-medium text-success">
                               <CheckCircle2 className="size-4" aria-hidden="true" />
-                              Enviado
+                              {t("files.upload.status.success")}
                             </span>
                           )}
                           {item.status === "error" && (
                             <span className="flex items-center gap-1 text-xs font-medium text-destructive">
                               <CircleAlert className="size-4" aria-hidden="true" />
-                              Falha
+                              {t("files.status.failed")}
                             </span>
                           )}
                           {isInProgress && (
@@ -654,7 +676,7 @@ export function FilePickerModal({
                               size="icon-sm"
                               className="size-7 text-muted-foreground hover:text-foreground"
                               onClick={() => removeUploadItem(item.id)}
-                              aria-label={`Remover ${item.file.name} da lista`}
+                              aria-label={t("files.upload.removeAria", { name: item.file.name })}
                             >
                               <X className="size-3.5" aria-hidden="true" />
                             </Button>
@@ -665,7 +687,7 @@ export function FilePickerModal({
                       {(item.status === "uploading" || item.status === "confirming") && (
                         <div
                           role="progressbar"
-                          aria-label={`Progresso do envio de ${item.file.name}`}
+                          aria-label={t("files.upload.progressAria", { name: item.file.name })}
                           aria-valuemin={0}
                           aria-valuemax={100}
                           aria-valuenow={item.progress}
@@ -690,7 +712,7 @@ export function FilePickerModal({
             {linking && (
               <p role="status" className="flex items-center gap-2 text-sm text-info">
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                Vinculando arquivos ao registro...
+                {t("files.picker.linkingFiles")}
               </p>
             )}
 
@@ -704,24 +726,25 @@ export function FilePickerModal({
                 }
               >
                 {summary.succeeded > 0 &&
-                  (summary.succeeded === 1
-                    ? "1 arquivo enviado com sucesso."
-                    : `${summary.succeeded} arquivos enviados com sucesso.`)}
+                  t("files.upload.summary.succeeded", {
+                    count: summary.succeeded,
+                    value: formatInteger(summary.succeeded),
+                  })}
                 {summary.failed > 0 &&
-                  ` ${summary.failed} ${summary.failed === 1 ? "arquivo falhou" : "arquivos falharam"}.`}
+                  ` ${t("files.upload.summary.failed", {
+                    count: summary.failed,
+                    value: formatInteger(summary.failed),
+                  })}`}
               </p>
             )}
 
-            <FileErrorAlert
-              error={upload.error}
-              fallback="Não foi possível concluir o envio dos arquivos."
-            />
+            <FileErrorAlert error={upload.error} fallback={t("files.errors.uploadFilesFinish")} />
           </div>
         )}
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
-            Cancelar
+            {t("common.cancel")}
           </Button>
           {tab === "upload" && (
             <Button
@@ -735,10 +758,14 @@ export function FilePickerModal({
                 <Upload aria-hidden="true" />
               )}
               {linking
-                ? "Vinculando..."
+                ? t("files.actions.linking")
                 : pending
-                  ? "Enviando..."
-                  : `Enviar e anexar${uploadable.length > 0 ? ` (${uploadable.length})` : ""}`}
+                  ? t("files.upload.submitting")
+                  : uploadable.length > 0
+                    ? t("files.picker.submitWithCount", {
+                        value: formatInteger(uploadable.length),
+                      })
+                    : t("files.picker.submit")}
             </Button>
           )}
         </DialogFooter>

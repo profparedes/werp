@@ -1,6 +1,7 @@
 import type { ModuleKey } from "@werp/shared-types";
 
-import { formatByteSize, formatDateTime, getActiveLocale } from "../i18n/format";
+import { i18n } from "../i18n/config";
+import { formatByteSize, formatDateTime, formatInteger, getActiveLocale } from "../i18n/format";
 import { getIntlLocale, type SupportedLocale } from "../i18n/locale";
 import { ApiError, api } from "@/lib/api";
 
@@ -19,7 +20,10 @@ export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 export const FOLDER_NAME_MAX_LENGTH = 150;
 export const FILE_NAME_MAX_LENGTH = 255;
 export const STORAGE_QUOTA_EXCEEDED_CODE = "STORAGE_QUOTA_EXCEEDED";
-export const STORAGE_QUOTA_EXCEEDED_MESSAGE = "Cota de armazenamento excedida.";
+
+export function storageQuotaExceededMessage(): string {
+  return i18n.t("files.errors.quotaExceeded");
+}
 
 export interface StorageQuotaSnapshot {
   storage_used_bytes: number;
@@ -101,7 +105,12 @@ export function checkStorageQuota(
       limit_bytes: status.limitBytes,
       available_bytes: available,
     },
-    message: `Cota de armazenamento insuficiente: uso atual ${formatBytes(status.usedBytes)}, solicitado ${formatBytes(requested)}, disponível ${formatBytes(available)}, limite ${formatBytes(status.limitBytes)}.`,
+    message: i18n.t("files.quota.insufficient", {
+      used: formatBytes(status.usedBytes),
+      requested: formatBytes(requested),
+      available: formatBytes(available),
+      limit: formatBytes(status.limitBytes),
+    }),
   };
 }
 
@@ -112,7 +121,10 @@ export function storageQuotaFullMessage(
 
   if (!status.hasLimit || !status.isFull) return null;
 
-  return `Cota de armazenamento atingida (${formatBytes(status.usedBytes)} de ${formatBytes(status.limitBytes)}). Exclua arquivos para liberar espaço antes de enviar novos arquivos.`;
+  return i18n.t("files.quota.full", {
+    used: formatBytes(status.usedBytes),
+    limit: formatBytes(status.limitBytes),
+  });
 }
 
 const EXTENSION_MIME_TYPES: Record<string, AllowedFileMimeType> = {
@@ -306,7 +318,7 @@ export function storedFileFromLink(link: FileLinkItem): StoredFileItem {
     id: link.file_id,
     tenant_id: link.tenant_id,
     folder_id: null,
-    name: "Arquivo",
+    name: i18n.t("files.fallback.fileName"),
     mime_type: "",
     size_bytes: 0,
     uploaded_by: null,
@@ -356,31 +368,35 @@ export function validateUploadFile(file: File): UploadFileValidation {
   const mimeType = resolveUploadMimeType(file);
 
   if (!name) {
-    return { mimeType: null, error: "Arquivo sem nome." };
+    return { mimeType: null, error: i18n.t("files.validation.nameRequired") };
   }
 
   if (name.length > FILE_NAME_MAX_LENGTH) {
     return {
       mimeType: null,
-      error: `O nome deve ter no máximo ${FILE_NAME_MAX_LENGTH} caracteres.`,
+      error: i18n.t("files.validation.maxLength", {
+        max: formatInteger(FILE_NAME_MAX_LENGTH),
+      }),
     };
   }
 
   if (!mimeType) {
     return {
       mimeType: null,
-      error: "Tipo de arquivo não permitido. Envie PDF, PNG ou JPG.",
+      error: i18n.t("files.validation.typeNotAllowed"),
     };
   }
 
   if (file.size <= 0) {
-    return { mimeType: null, error: "O arquivo está vazio." };
+    return { mimeType: null, error: i18n.t("files.validation.emptyFile") };
   }
 
   if (file.size > MAX_UPLOAD_BYTES) {
     return {
       mimeType: null,
-      error: `O arquivo excede o limite de ${formatBytes(MAX_UPLOAD_BYTES)}.`,
+      error: i18n.t("files.validation.tooLarge", {
+        max: formatBytes(MAX_UPLOAD_BYTES),
+      }),
     };
   }
 
@@ -405,7 +421,7 @@ export function fileTypeLabel(mimeType: string): string {
   if (normalized === "image/png") return "PNG";
   if (normalized === "image/jpeg") return "JPEG";
 
-  return normalized || "Arquivo";
+  return normalized || i18n.t("files.fallback.fileName");
 }
 
 export function fileKind(mimeType: string): "pdf" | "image" | "other" {
@@ -468,10 +484,10 @@ export function getFolderPath(folders: readonly Folder[], folderId: string | nul
 }
 
 export function getFolderLabel(folders: readonly Folder[], folderId: string | null): string {
-  if (!folderId) return "Raiz";
+  if (!folderId) return i18n.t("files.root");
 
   const path = getFolderPath(folders, folderId);
-  if (path.length === 0) return "Raiz";
+  if (path.length === 0) return i18n.t("files.root");
 
   return path.map((folder) => folder.name).join(" / ");
 }
@@ -522,7 +538,12 @@ function quotaErrorSummary(error: ApiError): string | null {
     return null;
   }
 
-  return `Uso atual: ${formatBytes(used)}; solicitado: ${formatBytes(requested)}; disponível: ${formatBytes(available)}; limite: ${formatBytes(limit)}.`;
+  return i18n.t("files.quota.usageSummary", {
+    used: formatBytes(used),
+    requested: formatBytes(requested),
+    available: formatBytes(available),
+    limit: formatBytes(limit),
+  });
 }
 
 /**
@@ -589,27 +610,18 @@ export function uploadBinaryToSignedUrl({
       }
 
       const snippet = xhr.responseText?.trim().slice(0, 200);
+      const baseMessage = i18n.t("files.errors.uploadStorageHttp", { status: xhr.status });
       reject(
-        new ApiError(
-          xhr.status,
-          "UPLOAD_FAILED",
-          `Falha ao enviar o arquivo para o armazenamento (HTTP ${xhr.status}).${snippet ? ` ${snippet}` : ""}`,
-        ),
+        new ApiError(xhr.status, "UPLOAD_FAILED", `${baseMessage}${snippet ? ` ${snippet}` : ""}`),
       );
     };
 
     xhr.onerror = () => {
-      reject(
-        new ApiError(
-          0,
-          "UPLOAD_NETWORK_ERROR",
-          "Não foi possível enviar o arquivo ao armazenamento. Verifique a conexão e a configuração de CORS do bucket.",
-        ),
-      );
+      reject(new ApiError(0, "UPLOAD_NETWORK_ERROR", i18n.t("files.errors.uploadNetwork")));
     };
 
     xhr.onabort = () => {
-      reject(new ApiError(0, "UPLOAD_ABORTED", "Envio do arquivo cancelado."));
+      reject(new ApiError(0, "UPLOAD_ABORTED", i18n.t("files.errors.uploadAborted")));
     };
 
     xhr.send(file);

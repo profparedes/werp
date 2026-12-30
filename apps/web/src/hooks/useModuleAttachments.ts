@@ -4,6 +4,7 @@ import type { ModuleKey } from "@werp/shared-types";
 
 import { useUploadFiles, type UploadItemStatus } from "@/hooks/useFiles";
 import { useFileLinks } from "@/hooks/useFileLinks";
+import { i18n } from "@/i18n/config";
 import { ApiError } from "@/lib/api";
 import type { WerpFileDragPayload } from "@/lib/file-drag";
 import {
@@ -238,10 +239,7 @@ export function useModuleAttachments({
           folder = (await foldersApi.ensureModuleFolder(moduleKey)).data;
           void queryClient.invalidateQueries({ queryKey: queryKeys.files.folders() });
         } catch (error) {
-          const message = describeFileError(
-            error,
-            "Não foi possível preparar a pasta do módulo para os anexos.",
-          );
+          const message = describeFileError(error, i18n.t("files.errors.prepareModuleFolder"));
           updateItems((current) =>
             current.map((item) =>
               targetIds.has(item.id) && item.status !== "success"
@@ -263,7 +261,7 @@ export function useModuleAttachments({
                 patchItem(id, {
                   status: "error",
                   progress: 0,
-                  error: currentItem.error ?? "Arquivo inválido. Remova-o da lista.",
+                  error: currentItem.error ?? i18n.t("files.attachments.invalidFile"),
                 });
                 continue;
               }
@@ -295,7 +293,7 @@ export function useModuleAttachments({
                   patchItem(id, {
                     status: "error",
                     progress: 0,
-                    error: failed?.error ?? "Não foi possível enviar o arquivo.",
+                    error: failed?.error ?? i18n.t("files.errors.uploadFailed"),
                   });
                   continue;
                 }
@@ -309,20 +307,21 @@ export function useModuleAttachments({
               try {
                 await createRecordLink(entityId, fileId);
               } catch (error) {
-                const base = describeFileError(
-                  error,
-                  "Não foi possível vincular o arquivo ao registro.",
-                );
+                const base = describeFileError(error, i18n.t("files.errors.linkToRecord"));
                 patchItem(id, {
                   status: "error",
-                  error: `${base} O arquivo permanece na Central de Arquivos.`,
+                  error: `${base} ${i18n.t("files.errors.fileRemainsInCenter")}`,
                 });
                 continue;
               }
 
               if (options.removeOnSuccess) {
                 updateItems((current) => current.filter((item) => item.id !== id));
-                setFeedback(`Arquivo "${currentItem.name}" enviado e vinculado ao registro.`);
+                setFeedback(
+                  i18n.t("files.attachments.feedback.uploadedAndLinked", {
+                    name: currentItem.name,
+                  }),
+                );
               } else {
                 patchItem(id, { status: "success", progress: 100, error: null });
               }
@@ -338,10 +337,7 @@ export function useModuleAttachments({
               } catch (error) {
                 patchItem(id, {
                   status: "error",
-                  error: describeFileError(
-                    error,
-                    "Não foi possível mover o arquivo para a pasta do módulo.",
-                  ),
+                  error: describeFileError(error, i18n.t("files.errors.moveToModuleFolder")),
                 });
                 continue;
               }
@@ -353,21 +349,25 @@ export function useModuleAttachments({
             } catch (error) {
               patchItem(id, {
                 status: "error",
-                error: describeFileError(error, "Não foi possível vincular o arquivo ao registro."),
+                error: describeFileError(error, i18n.t("files.errors.linkToRecord")),
               });
               continue;
             }
 
             if (options.removeOnSuccess) {
               updateItems((current) => current.filter((item) => item.id !== id));
-              setFeedback(`Arquivo "${currentItem.payload.name}" vinculado ao registro.`);
+              setFeedback(
+                i18n.t("files.attachments.feedback.linked", {
+                  name: currentItem.payload.name,
+                }),
+              );
             } else {
               patchItem(id, { status: "success", progress: 100, error: null });
             }
           } catch (error) {
             patchItem(id, {
               status: "error",
-              error: describeFileError(error, "Não foi possível processar o anexo."),
+              error: describeFileError(error, i18n.t("files.errors.processAttachment")),
             });
           }
         }
@@ -465,7 +465,11 @@ export function useModuleAttachments({
       setFeedback(null);
       const links = linksQuery.data ?? EMPTY_LINKS;
       if (links.some((link) => link.file_id === payload.fileId)) {
-        setFeedback(`O arquivo "${payload.name}" já está vinculado a este registro.`);
+        setFeedback(
+          i18n.t("files.attachments.feedback.alreadyLinkedToRecord", {
+            name: payload.name,
+          }),
+        );
         return;
       }
 
@@ -473,7 +477,11 @@ export function useModuleAttachments({
         (item) => item.kind === "existing" && item.fileId === payload.fileId,
       );
       if (alreadyListed) {
-        setFeedback(`O arquivo "${payload.name}" já está na lista de anexos.`);
+        setFeedback(
+          i18n.t("files.attachments.feedback.alreadyInList", {
+            name: payload.name,
+          }),
+        );
         return;
       }
 
@@ -519,7 +527,7 @@ export function useModuleAttachments({
         await fileLinksApi.remove(link.id);
         const name = storedFileFromLink(link).name;
         invalidateAttachmentCaches(recordId);
-        setFeedback(`Vínculo de "${name}" removido. O arquivo permanece na Central de Arquivos.`);
+        setFeedback(i18n.t("files.attachments.feedback.unlinked", { name }));
       } catch (error) {
         setRemoveLinkError(error);
       } finally {

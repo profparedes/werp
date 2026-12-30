@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { i18n } from "@/i18n/config";
 import { ApiError } from "@/lib/api";
 import { queryKeys } from "@/lib/query-client";
 import {
@@ -8,7 +9,7 @@ import {
   filesApi,
   foldersApi,
   STORAGE_QUOTA_EXCEEDED_CODE,
-  STORAGE_QUOTA_EXCEEDED_MESSAGE,
+  storageQuotaExceededMessage,
   uploadBinaryToSignedUrl,
   type AllowedFileMimeType,
   type FileListResponse,
@@ -198,7 +199,7 @@ export function useUploadFiles() {
             });
 
             if (!quotaCheck.allowed && quotaCheck.details) {
-              throw new ApiError(413, STORAGE_QUOTA_EXCEEDED_CODE, STORAGE_QUOTA_EXCEEDED_MESSAGE, {
+              throw new ApiError(413, STORAGE_QUOTA_EXCEEDED_CODE, storageQuotaExceededMessage(), {
                 ...quotaCheck.details,
               });
             }
@@ -239,7 +240,7 @@ export function useUploadFiles() {
         } catch (error) {
           onEntryChange(entry.id, {
             status: "error",
-            error: describeFileError(error, "Não foi possível enviar o arquivo."),
+            error: describeFileError(error, i18n.t("files.errors.uploadFailed")),
           });
           failed += 1;
         }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ModuleKey } from "@werp/shared-types";
 import { CheckCircle2, CircleAlert, Eye, Paperclip, Plus, RefreshCw, Unlink } from "lucide-react";
+import { Trans, useTranslation } from "react-i18next";
 
 import { ConfirmDeleteDialog } from "@/components/files/ConfirmDeleteDialog";
 import { FileErrorAlert } from "@/components/files/FileErrorAlert";
@@ -17,6 +18,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useFileLinkMutations, useFileLinks } from "@/hooks/useFileLinks";
+import { formatInteger } from "@/i18n/format";
 import {
   describeFileError,
   fileTypeLabel,
@@ -58,6 +60,7 @@ export function FileAttachmentsDrawer({
   onClose,
   onPreview,
 }: FileAttachmentsDrawerProps) {
+  const { t } = useTranslation();
   const linksQuery = useFileLinks(moduleKey, recordId);
   const { remove: removeLink } = useFileLinkMutations(moduleKey, recordId);
 
@@ -95,9 +98,7 @@ export function FileAttachmentsDrawer({
     removeLink.mutate(target.id, {
       onSuccess: () => {
         setRemoveTarget(null);
-        setFeedback(
-          `Vínculo de "${fileName}" removido. O arquivo permanece na Central de Arquivos.`,
-        );
+        setFeedback(t("files.attachments.feedback.unlinked", { name: fileName }));
       },
     });
   }
@@ -120,14 +121,14 @@ export function FileAttachmentsDrawer({
           <SheetHeader className="border-b pr-12">
             <SheetTitle className="flex items-center gap-2">
               <Paperclip className="size-4 text-primary" aria-hidden="true" />
-              Anexos
+              {t("files.attachments.title")}
             </SheetTitle>
             <SheetDescription>
-              Arquivos vinculados a{" "}
-              <span className="font-medium text-foreground">
-                {moduleSingularLabel} {recordLabel}
-              </span>
-              .
+              <Trans
+                i18nKey="files.attachments.description"
+                values={{ target: `${moduleSingularLabel} ${recordLabel}` }}
+                components={{ strong: <span className="font-medium text-foreground" /> }}
+              />
             </SheetDescription>
           </SheetHeader>
 
@@ -136,7 +137,10 @@ export function FileAttachmentsDrawer({
               <Badge variant="secondary">{moduleLabel}</Badge>
               {!linksQuery.isPending && !linksQuery.isError && (
                 <span className="text-xs text-muted-foreground">
-                  {links.length === 1 ? "1 arquivo anexado" : `${links.length} arquivos anexados`}
+                  {t("files.counts.attached", {
+                    count: links.length,
+                    value: formatInteger(links.length),
+                  })}
                 </span>
               )}
             </div>
@@ -152,10 +156,7 @@ export function FileAttachmentsDrawer({
             )}
 
             {removeLink.error && !removeTarget && (
-              <FileErrorAlert
-                error={removeLink.error}
-                fallback="Não foi possível remover o vínculo do arquivo."
-              />
+              <FileErrorAlert error={removeLink.error} fallback={t("files.errors.removeLink")} />
             )}
 
             {linksQuery.isPending ? (
@@ -164,7 +165,7 @@ export function FileAttachmentsDrawer({
                   <div key={item} className="h-20 animate-pulse rounded-lg bg-muted" />
                 ))}
                 <span role="status" className="sr-only">
-                  Carregando anexos...
+                  {t("files.attachments.loading")}
                 </span>
               </div>
             ) : linksQuery.isError ? (
@@ -172,12 +173,9 @@ export function FileAttachmentsDrawer({
                 <div className="flex items-start gap-2 text-sm text-destructive">
                   <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                   <div className="space-y-0.5">
-                    <p className="font-medium">Não foi possível carregar os anexos</p>
+                    <p className="font-medium">{t("files.attachments.loadErrorTitle")}</p>
                     <p className="text-xs">
-                      {describeFileError(
-                        linksQuery.error,
-                        "Verifique a conexão e tente novamente.",
-                      )}
+                      {describeFileError(linksQuery.error, t("files.errors.checkConnection"))}
                     </p>
                   </div>
                 </div>
@@ -192,7 +190,7 @@ export function FileAttachmentsDrawer({
                     className={linksQuery.isFetching ? "animate-spin" : undefined}
                     aria-hidden="true"
                   />
-                  Tentar novamente
+                  {t("common.retry")}
                 </Button>
               </div>
             ) : links.length === 0 ? (
@@ -200,15 +198,15 @@ export function FileAttachmentsDrawer({
                 <span className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
                   <Paperclip className="size-5" aria-hidden="true" />
                 </span>
-                <p className="text-sm font-medium">Nenhum arquivo anexado</p>
+                <p className="text-sm font-medium">{t("files.attachments.emptyTitle")}</p>
                 <p className="max-w-xs text-xs text-muted-foreground">
                   {canWrite
-                    ? "Use “Anexar arquivo” para vincular um arquivo já existente na Central de Arquivos ou enviar um novo."
-                    : "Este registro ainda não possui arquivos vinculados."}
+                    ? t("files.attachments.emptyDescriptionWrite")
+                    : t("files.attachments.emptyDescriptionReadOnly")}
                 </p>
               </div>
             ) : (
-              <ul className="space-y-2" aria-label="Arquivos vinculados ao registro">
+              <ul className="space-y-2" aria-label={t("files.attachments.listAria")}>
                 {links.map((link) => {
                   const file = storedFileFromLink(link);
 
@@ -226,7 +224,9 @@ export function FileAttachmentsDrawer({
                             {fileTypeLabel(file.mime_type)}
                             {file.size_bytes > 0 && ` · ${formatBytes(file.size_bytes)}`}
                             {link.created_at &&
-                              ` · Anexado em ${formatFileDateTime(link.created_at)}`}
+                              ` · ${t("files.attachments.attachedAt", {
+                                date: formatFileDateTime(link.created_at),
+                              })}`}
                           </p>
                         </div>
                       </div>
@@ -237,10 +237,10 @@ export function FileAttachmentsDrawer({
                           variant="outline"
                           size="sm"
                           onClick={() => handlePreview(file)}
-                          aria-label={`Visualizar ${file.name}`}
+                          aria-label={t("files.actions.viewAria", { name: file.name })}
                         >
                           <Eye aria-hidden="true" />
-                          Visualizar
+                          {t("files.actions.view")}
                         </Button>
                         {canWrite && (
                           <Button
@@ -249,10 +249,10 @@ export function FileAttachmentsDrawer({
                             size="sm"
                             className="text-destructive hover:text-destructive"
                             onClick={() => openRemove(link)}
-                            aria-label={`Remover vínculo de ${file.name}`}
+                            aria-label={t("files.attachments.removeLinkAria", { name: file.name })}
                           >
                             <Unlink aria-hidden="true" />
-                            Remover vínculo
+                            {t("files.linked.removeLink")}
                           </Button>
                         )}
                       </div>
@@ -267,13 +267,10 @@ export function FileAttachmentsDrawer({
             {canWrite ? (
               <Button type="button" onClick={openPicker} className="w-full">
                 <Plus aria-hidden="true" />
-                Anexar arquivo
+                {t("files.attachments.attachFile")}
               </Button>
             ) : (
-              <p className="text-xs text-muted-foreground">
-                Perfil somente leitura: é possível visualizar e baixar os arquivos, mas não anexar
-                nem remover vínculos.
-              </p>
+              <p className="text-xs text-muted-foreground">{t("files.attachments.readOnlyNote")}</p>
             )}
           </SheetFooter>
         </SheetContent>
@@ -288,9 +285,10 @@ export function FileAttachmentsDrawer({
           onClose={() => setPickerOpen(false)}
           onLinked={(count) => {
             setFeedback(
-              count === 1
-                ? "1 arquivo anexado ao registro."
-                : `${count} arquivos anexados ao registro.`,
+              t("files.attachments.feedback.attachedToRecord", {
+                count,
+                value: formatInteger(count),
+              }),
             );
           }}
         />
@@ -298,9 +296,13 @@ export function FileAttachmentsDrawer({
 
       {removeTarget && (
         <ConfirmDeleteDialog
-          title="Remover vínculo?"
-          description={`O arquivo "${storedFileFromLink(removeTarget).name}" deixará de estar vinculado a ${moduleSingularLabel.toLowerCase()} ${recordLabel}, mas continuará disponível na Central de Arquivos.`}
-          confirmLabel="Remover vínculo"
+          title={t("files.linked.removeTitle")}
+          description={t("files.linked.removeDescription.normal", {
+            fileName: storedFileFromLink(removeTarget).name,
+            module: moduleSingularLabel.toLowerCase(),
+            record: recordLabel,
+          })}
+          confirmLabel={t("files.linked.removeLink")}
           isPending={pendingRemoval}
           error={removeLink.error}
           onClose={closeRemove}

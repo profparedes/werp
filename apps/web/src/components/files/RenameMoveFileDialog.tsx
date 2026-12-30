@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Loader2, Save } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { FileErrorAlert } from "@/components/files/FileErrorAlert";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { formatInteger } from "@/i18n/format";
 import {
   buildFolderSelectOptions,
   FILE_NAME_MAX_LENGTH,
@@ -44,6 +46,7 @@ export function RenameMoveFileDialog({
   onSubmit,
   onClose,
 }: RenameMoveFileDialogProps) {
+  const { t } = useTranslation();
   const [name, setName] = useState(file.name);
   const [folderId, setFolderId] = useState(file.folder_id ?? "");
   const [localError, setLocalError] = useState<string | null>(null);
@@ -54,12 +57,16 @@ export function RenameMoveFileDialog({
     const trimmed = name.trim();
 
     if (!trimmed) {
-      setLocalError("Informe o nome do arquivo.");
+      setLocalError(t("files.renameMove.nameRequired"));
       return;
     }
 
     if (trimmed.length > FILE_NAME_MAX_LENGTH) {
-      setLocalError(`O nome deve ter no máximo ${FILE_NAME_MAX_LENGTH} caracteres.`);
+      setLocalError(
+        t("files.validation.maxLength", {
+          max: formatInteger(FILE_NAME_MAX_LENGTH),
+        }),
+      );
       return;
     }
 
@@ -80,15 +87,13 @@ export function RenameMoveFileDialog({
       <DialogContent className="sm:max-w-md">
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <DialogHeader>
-            <DialogTitle>Renomear ou mover arquivo</DialogTitle>
-            <DialogDescription>
-              Atualize o nome e escolha a pasta de destino do arquivo.
-            </DialogDescription>
+            <DialogTitle>{t("files.renameMove.title")}</DialogTitle>
+            <DialogDescription>{t("files.renameMove.description")}</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-2">
             <label htmlFor="file-rename-name" className="text-sm font-medium">
-              Nome do arquivo
+              {t("files.renameMove.nameLabel")}
             </label>
             <Input
               id="file-rename-name"
@@ -113,7 +118,7 @@ export function RenameMoveFileDialog({
 
           <div className="space-y-2">
             <label htmlFor="file-move-folder" className="text-sm font-medium">
-              Pasta de destino
+              {t("files.upload.destinationLabel")}
             </label>
             <select
               id="file-move-folder"
@@ -122,7 +127,7 @@ export function RenameMoveFileDialog({
               disabled={isPending}
               className={selectClassName}
             >
-              <option value="">Raiz (sem pasta)</option>
+              <option value="">{t("files.renameMove.rootOption")}</option>
               {options.map((option) => (
                 <option key={option.id} value={option.id}>
                   {option.label}
@@ -131,11 +136,11 @@ export function RenameMoveFileDialog({
             </select>
           </div>
 
-          <FileErrorAlert error={error} fallback="Não foi possível atualizar o arquivo." />
+          <FileErrorAlert error={error} fallback={t("files.errors.updateFile")} />
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
-              Cancelar
+              {t("common.cancel")}
             </Button>
             <Button type="submit" disabled={isPending}>
               {isPending ? (
@@ -143,7 +148,7 @@ export function RenameMoveFileDialog({
               ) : (
                 <Save aria-hidden="true" />
               )}
-              {isPending ? "Salvando..." : "Salvar"}
+              {isPending ? t("files.actions.saving") : t("common.save")}
             </Button>
           </DialogFooter>
         </form>

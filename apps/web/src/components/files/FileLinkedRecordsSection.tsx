@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Unlink,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { ConfirmDeleteDialog } from "@/components/files/ConfirmDeleteDialog";
 import { FileErrorAlert } from "@/components/files/FileErrorAlert";
@@ -17,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useFileLinkMutationsForFile, useFileLinksForFile } from "@/hooks/useFileLinks";
 import { useModuleSettings } from "@/hooks/useModuleSettings";
+import { formatInteger } from "@/i18n/format";
 import { resolveFileLinkOpenTarget, type FileLinkOpenTarget } from "@/lib/file-link-target";
 import {
   describeFileError,
@@ -42,12 +44,6 @@ function linkModuleLabel(link: FileLinkItem): string {
   return link.module_label ?? link.module_singular_label ?? link.entity_type;
 }
 
-function linkRecordLabel(link: FileLinkItem): string {
-  return link.entity_label && link.entity_label.trim().length > 0
-    ? link.entity_label
-    : "Registro excluído";
-}
-
 /**
  * "Vinculado a" section in the File Center details panel (WERP-032).
  *
@@ -60,6 +56,7 @@ function linkRecordLabel(link: FileLinkItem): string {
  * unknown entity types likewise have no trigger and keep the link removable.
  */
 export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSectionProps) {
+  const { t } = useTranslation();
   const linksQuery = useFileLinksForFile(file.id);
   const { remove: removeLink } = useFileLinkMutationsForFile(file.id);
   const { data: modules = [], isPending: modulesPending } = useModuleSettings();
@@ -75,6 +72,12 @@ export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSe
 
   const links = linksQuery.data ?? EMPTY_LINKS;
   const pendingRemoval = removeLink.isPending;
+
+  function linkRecordLabel(link: FileLinkItem): string {
+    return link.entity_label && link.entity_label.trim().length > 0
+      ? link.entity_label
+      : t("files.deletedRecord");
+  }
 
   function openPicker() {
     setFeedback(null);
@@ -98,22 +101,27 @@ export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSe
 
     const target = removeTarget;
     const recordDescription = isDeletedLink(target)
-      ? "o registro excluído"
+      ? t("files.linked.deletedRecordPhrase")
       : `"${target.entity_label}"`;
 
     removeLink.mutate(target, {
       onSuccess: () => {
         setRemoveTarget(null);
-        setFeedback(
-          `Vínculo com ${recordDescription} removido. O arquivo permanece na Central de Arquivos.`,
-        );
+        setFeedback(t("files.linked.feedback.removed", { record: recordDescription }));
       },
     });
   }
 
   function handleLinked(link: FileLinkItem) {
-    const moduleLabel = (link.module_singular_label ?? "registro").toLowerCase();
-    setFeedback(`Vínculo criado com ${moduleLabel} "${link.entity_label ?? link.entity_id}".`);
+    const moduleLabel = (
+      link.module_singular_label ?? t("files.linked.fallbackSingular")
+    ).toLowerCase();
+    setFeedback(
+      t("files.linked.feedback.created", {
+        module: moduleLabel,
+        record: link.entity_label ?? link.entity_id,
+      }),
+    );
   }
 
   function handleDetailsOpenChange(open: boolean) {
@@ -124,16 +132,26 @@ export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSe
 
   const removeTargetDeleted = removeTarget ? isDeletedLink(removeTarget) : false;
   const removeTargetModule = removeTarget
-    ? (removeTarget.module_singular_label ?? removeTarget.module_label ?? "registro").toLowerCase()
+    ? (
+        removeTarget.module_singular_label ??
+        removeTarget.module_label ??
+        t("files.linked.fallbackSingular")
+      ).toLowerCase()
     : "";
   const removeTargetRecord = removeTarget
     ? removeTargetDeleted
-      ? "o registro excluído"
+      ? t("files.linked.deletedRecordPhrase")
       : `"${removeTarget.entity_label}"`
     : "";
-  const removeDescription = removeTargetDeleted
-    ? `O registro vinculado foi excluído. Remover o vínculo de "${file.name}" com este registro? O arquivo continuará disponível na Central de Arquivos.`
-    : `O arquivo "${file.name}" deixará de estar vinculado a ${removeTargetModule} ${removeTargetRecord}, mas continuará disponível na Central de Arquivos.`;
+  const removeDescription = removeTarget
+    ? removeTargetDeleted
+      ? t("files.linked.removeDescription.deleted", { fileName: file.name })
+      : t("files.linked.removeDescription.normal", {
+          fileName: file.name,
+          module: removeTargetModule,
+          record: removeTargetRecord,
+        })
+    : "";
 
   return (
     <section aria-labelledby="file-linked-records-heading" className="space-y-3 border-t pt-4">
@@ -144,22 +162,23 @@ export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSe
             className="flex items-center gap-2 text-sm font-semibold"
           >
             <Link2 className="size-4 text-primary" aria-hidden="true" />
-            Vinculado a
+            {t("files.linked.title")}
           </h3>
-          <p className="text-xs text-muted-foreground">
-            Registros de módulos que possuem este arquivo anexado.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("files.linked.description")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {!linksQuery.isPending && !linksQuery.isError && (
             <Badge variant="secondary">
-              {links.length === 1 ? "1 registro" : `${links.length} registros`}
+              {t("files.counts.records", {
+                count: links.length,
+                value: formatInteger(links.length),
+              })}
             </Badge>
           )}
           {canWrite && (
             <Button type="button" variant="outline" size="sm" onClick={openPicker}>
               <Plus aria-hidden="true" />
-              Vincular registro
+              {t("files.linked.linkRecord")}
             </Button>
           )}
         </div>
@@ -176,10 +195,7 @@ export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSe
       )}
 
       {removeLink.error && !removeTarget && (
-        <FileErrorAlert
-          error={removeLink.error}
-          fallback="Não foi possível remover o vínculo do arquivo."
-        />
+        <FileErrorAlert error={removeLink.error} fallback={t("files.errors.removeLink")} />
       )}
 
       {linksQuery.isPending ? (
@@ -188,7 +204,7 @@ export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSe
             <div key={item} className="h-24 animate-pulse rounded-lg bg-muted" />
           ))}
           <span role="status" className="sr-only">
-            Carregando registros vinculados...
+            {t("files.linked.loading")}
           </span>
         </div>
       ) : linksQuery.isError ? (
@@ -196,9 +212,9 @@ export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSe
           <div className="flex items-start gap-2 text-sm text-destructive">
             <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <div className="space-y-0.5">
-              <p className="font-medium">Não foi possível carregar os vínculos</p>
+              <p className="font-medium">{t("files.linked.loadErrorTitle")}</p>
               <p className="text-xs">
-                {describeFileError(linksQuery.error, "Verifique a conexão e tente novamente.")}
+                {describeFileError(linksQuery.error, t("files.errors.checkConnection"))}
               </p>
             </div>
           </div>
@@ -213,7 +229,7 @@ export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSe
               className={linksQuery.isFetching ? "animate-spin" : undefined}
               aria-hidden="true"
             />
-            Tentar novamente
+            {t("common.retry")}
           </Button>
         </div>
       ) : links.length === 0 ? (
@@ -221,15 +237,15 @@ export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSe
           <span className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
             <Link2 className="size-5" aria-hidden="true" />
           </span>
-          <p className="text-sm font-medium">Nenhum registro vinculado</p>
+          <p className="text-sm font-medium">{t("files.linked.emptyTitle")}</p>
           <p className="max-w-xs text-xs text-muted-foreground">
             {canWrite
-              ? "Use “Vincular registro” para anexar este arquivo a uma empresa, projeto, registro operacional ou outro registro dos módulos."
-              : "Este arquivo ainda não está vinculado a nenhum registro dos módulos."}
+              ? t("files.linked.emptyDescriptionWrite")
+              : t("files.linked.emptyDescriptionReadOnly")}
           </p>
         </div>
       ) : (
-        <ul className="space-y-2" aria-label="Registros vinculados ao arquivo">
+        <ul className="space-y-2" aria-label={t("files.linked.listAria")}>
           {links.map((link) => {
             const deleted = isDeletedLink(link);
             const openTarget = deleted ? null : resolveFileLinkOpenTarget(link);
@@ -246,7 +262,7 @@ export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSe
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline">{moduleLabel}</Badge>
-                  {deleted && <Badge variant="destructive">Registro excluído</Badge>}
+                  {deleted && <Badge variant="destructive">{t("files.deletedRecord")}</Badge>}
                 </div>
 
                 <p
@@ -257,25 +273,28 @@ export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSe
                   title={deleted ? link.entity_id : recordLabel}
                 >
                   {deleted
-                    ? `Registro excluído (${referenceFallbackLabel(link.entity_id)})`
+                    ? t("files.linked.deletedRecordWithId", {
+                        id: referenceFallbackLabel(link.entity_id),
+                      })
                     : recordLabel}
                 </p>
 
                 {deleted ? (
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    O registro vinculado foi excluído ou não está mais disponível. O vínculo ainda
-                    pode ser removido.
+                    {t("files.linked.deletedNote")}
                   </p>
                 ) : (
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    {link.entity_id} · Vinculado em {formatFileDateTime(link.created_at)}
+                    {t("files.linked.linkedAt", {
+                      id: link.entity_id,
+                      date: formatFileDateTime(link.created_at),
+                    })}
                   </p>
                 )}
 
                 {moduleUnavailable && (
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    Módulo do vínculo indisponível para abertura dos detalhes. O vínculo ainda pode
-                    ser removido.
+                    {t("files.linked.moduleUnavailable")}
                   </p>
                 )}
 
@@ -286,10 +305,13 @@ export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSe
                       variant="outline"
                       size="sm"
                       onClick={() => setDetailsTarget(openTarget)}
-                      aria-label={`Abrir ${recordLabel} em ${moduleLabel}`}
+                      aria-label={t("files.linked.openRecordAria", {
+                        record: recordLabel,
+                        module: moduleLabel,
+                      })}
                     >
                       <ExternalLink aria-hidden="true" />
-                      Abrir registro
+                      {t("files.linked.openRecord")}
                     </Button>
                   )}
                   {canWrite && (
@@ -299,10 +321,10 @@ export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSe
                       size="sm"
                       className="text-destructive hover:text-destructive"
                       onClick={() => openRemove(link)}
-                      aria-label={`Remover vínculo com ${recordLabel}`}
+                      aria-label={t("files.linked.removeLinkAria", { record: recordLabel })}
                     >
                       <Unlink aria-hidden="true" />
-                      Remover vínculo
+                      {t("files.linked.removeLink")}
                     </Button>
                   )}
                 </div>
@@ -313,10 +335,7 @@ export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSe
       )}
 
       {!canWrite && (
-        <p className="text-xs text-muted-foreground">
-          Perfil somente leitura: é possível abrir os registros vinculados, mas não criar nem
-          remover vínculos.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("files.linked.readOnlyNote")}</p>
       )}
 
       {pickerOpen && (
@@ -330,9 +349,9 @@ export function FileLinkedRecordsSection({ file, canWrite }: FileLinkedRecordsSe
 
       {removeTarget && (
         <ConfirmDeleteDialog
-          title="Remover vínculo?"
+          title={t("files.linked.removeTitle")}
           description={removeDescription}
-          confirmLabel="Remover vínculo"
+          confirmLabel={t("files.linked.removeLink")}
           isPending={pendingRemoval}
           error={removeLink.error}
           onClose={closeRemove}
