@@ -143,7 +143,7 @@ function isConflictError(error: unknown): boolean {
  *   runs after the record exists; cancelling never uploads anything.
  * - Edit mode loads `file_links` and processes new drops immediately.
  * - Local files upload to the module root folder (`ensure-module`) and are
- *   linked; internal drags from `/arquivos` are linked and moved to the module
+ *   linked; internal drags from `/files` are linked and moved to the module
  *   folder without re-uploading. Per-item statuses survive partial failures for
  *   retry/removal, and all file/link/quota caches are invalidated.
  */

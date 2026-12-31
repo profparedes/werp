@@ -60,7 +60,7 @@ interface Feedback {
 }
 
 /**
- * File Center (`/arquivos`) — WERP-030.
+ * File Center (`/files`) — WERP-030.
  *
  * Recursive folder navigation (tree + breadcrumb), folder CRUD, paginated and
  * searchable listing of the current folder's files, batch upload via signed URL

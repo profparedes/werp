@@ -218,7 +218,7 @@ export function ModuleWorkspace({ module, canWrite }: ModuleWorkspaceProps) {
     setBulkDeleteResult(null);
   }, [module.key, writable]);
 
-  // Compatible deep link (`/modulos/<module>?record=<id>`): cross-module
+  // Compatible deep link (`/modules/<module>?record=<id>`): cross-module
   // references and the "Vinculado a" section open the details modal (WERP-044);
   // when the deep link is used directly, it opens the record in the edit form
   // for writable users or filters/highlights the row for read-only users.

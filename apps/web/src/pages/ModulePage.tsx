@@ -11,6 +11,7 @@ import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useModuleSettings } from "@/hooks/useModuleSettings";
 import { ApiError } from "@/lib/api";
 import { canWriteModule } from "@/lib/permissions";
+import { routes } from "@/lib/routes";
 import { useAuthStore } from "@/store/auth-store";
 
 interface ModulePageStateProps {
@@ -66,7 +67,7 @@ function ModulePageSkeleton() {
 }
 
 /**
- * Generic route `/modulos/:moduleKey` (WERP-024).
+ * Generic route `/modules/:moduleKey` (WERP-024, canonical URL since WERP-060).
  *
  * Resolves the module from `GET /api/settings/modules` (catalog + tenant
  * settings). A missing or disabled module renders no data, even via direct URL;
@@ -129,7 +130,7 @@ export function ModulePage() {
         tone="destructive"
       >
         <Button asChild>
-          <Link to="/">
+          <Link to={routes.dashboard}>
             <ArrowLeft aria-hidden="true" />
             {t("modules.page.backToDashboard")}
           </Link>
@@ -146,14 +147,14 @@ export function ModulePage() {
         description={t("modules.page.disabledDescription")}
       >
         <Button asChild variant="outline">
-          <Link to="/">
+          <Link to={routes.dashboard}>
             <ArrowLeft aria-hidden="true" />
             {t("modules.page.backToDashboard")}
           </Link>
         </Button>
         {isAdmin && (
           <Button asChild>
-            <Link to="/configuracoes">
+            <Link to={routes.settings}>
               <Settings2 aria-hidden="true" />
               {t("modules.page.openSettings")}
             </Link>

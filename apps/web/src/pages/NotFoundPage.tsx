@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { routes } from "@/lib/routes";
 
 export function NotFoundPage() {
   const { t } = useTranslation();
@@ -22,7 +23,7 @@ export function NotFoundPage() {
         </CardHeader>
         <CardContent>
           <Button asChild>
-            <Link to="/">{t("common.backToDashboard")}</Link>
+            <Link to={routes.dashboard}>{t("common.backToDashboard")}</Link>
           </Button>
         </CardContent>
       </Card>

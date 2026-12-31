@@ -36,6 +36,7 @@ import { ApiError } from "@/lib/api";
 import { features } from "@/lib/features";
 import { formatModuleDate } from "@/lib/module-format";
 import { moduleIcon } from "@/lib/module-icons";
+import { modulePath, routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
 
@@ -278,7 +279,7 @@ function ExpirationCard({
             {title}
           </CardTitle>
           <Button variant="link" className="h-auto px-0" asChild>
-            <Link to={`/modulos/${moduleKey}`}>
+            <Link to={modulePath(moduleKey)}>
               {linkLabel}
               <ArrowRight />
             </Link>
@@ -493,7 +494,7 @@ export function DashboardPage() {
                 {isAdmin && (
                   <CardContent>
                     <Button asChild>
-                      <Link to="/configuracoes">
+                      <Link to={routes.settings}>
                         {t("dashboard.indicators.openSettings")}
                         <ArrowRight />
                       </Link>
@@ -508,7 +509,7 @@ export function DashboardPage() {
                   return (
                     <Link
                       key={module.key}
-                      to={`/modulos/${module.key}`}
+                      to={modulePath(module.key)}
                       className={cn(clickableCardClassName, "gap-2 p-4")}
                     >
                       <div className="flex items-start justify-between gap-3">
@@ -622,7 +623,7 @@ export function DashboardPage() {
                         </CardDescription>
                       </div>
                       <Button variant="link" className="h-auto px-0" asChild>
-                        <Link to="/modulos/joints">
+                        <Link to={modulePath("joints")}>
                           {t("dashboard.totals.joints.open")}
                           <ArrowRight />
                         </Link>
@@ -662,7 +663,7 @@ export function DashboardPage() {
                         </CardDescription>
                       </div>
                       <Button variant="link" className="h-auto px-0" asChild>
-                        <Link to="/modulos/inspections">
+                        <Link to={modulePath("inspections")}>
                           {t("dashboard.totals.inspections.open")}
                           <ArrowRight />
                         </Link>
@@ -698,7 +699,7 @@ export function DashboardPage() {
         </h2>
         <div className="grid gap-4 sm:grid-cols-2">
           {features.files && (
-            <Link to="/arquivos" className={cn(clickableCardClassName, "gap-2 p-4")}>
+            <Link to={routes.files} className={cn(clickableCardClassName, "gap-2 p-4")}>
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2 text-base leading-none font-semibold tracking-tight">
                   <FileText className="size-5 text-primary" aria-hidden="true" />
@@ -712,7 +713,7 @@ export function DashboardPage() {
           )}
 
           {isAdmin && (
-            <Link to="/configuracoes" className={cn(clickableCardClassName, "gap-2 p-4")}>
+            <Link to={routes.settings} className={cn(clickableCardClassName, "gap-2 p-4")}>
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2 text-base leading-none font-semibold tracking-tight">
                   <Settings2 className="size-5 text-primary" aria-hidden="true" />

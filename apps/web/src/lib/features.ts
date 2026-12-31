@@ -1,7 +1,7 @@
 /**
  * Front-end feature flags for screens without an API toggle yet.
  *
- * The File Center (`/arquivos`) is enabled via `VITE_FEATURE_FILES`
+ * The File Center (`/files`) is enabled via `VITE_FEATURE_FILES`
  * (default `true`). Once WERP-029/030 expose tenant settings, this module
  * should read the real state instead of the environment variable.
  */

@@ -1,5 +1,5 @@
 /**
- * Internal drag-and-drop contract from the File Center (`/arquivos`) to a
+ * Internal drag-and-drop contract from the File Center (`/files`) to a
  * module form. External OS files arrive in `DataTransfer.files` (no internal
  * MIME), while internal files carry a typed JSON payload under this MIME.
  */

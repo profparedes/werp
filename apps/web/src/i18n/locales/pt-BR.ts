@@ -451,7 +451,7 @@ const ptBR = {
       loadErrorFallback: "Não foi possível carregar a configuração dos módulos.",
       notFoundTitle: "Módulo não encontrado",
       notFoundDescription:
-        "A rota “/modulos/{{moduleKey}}” não corresponde a um módulo do catálogo.",
+        "A rota “/modules/{{moduleKey}}” não corresponde a um módulo do catálogo.",
       backToDashboard: "Voltar ao dashboard",
       disabledTitle: "{{label}} está desativado",
       disabledDescription:

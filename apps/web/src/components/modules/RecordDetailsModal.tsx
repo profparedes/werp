@@ -28,6 +28,7 @@ import {
   referenceFallbackLabel,
   type ReferenceLabelResolver,
 } from "@/lib/reference-labels";
+import { modulePath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { RqsValidityBadge } from "./RqsValidityBadge";
@@ -286,7 +287,7 @@ export function RecordDetailsModal({
     if (!module || !module.is_enabled || !record || !recordQuery.isSuccess) return;
 
     onOpenChange(false);
-    navigate(`/modulos/${module.key}`);
+    navigate(modulePath(module.key));
   }
 
   return (

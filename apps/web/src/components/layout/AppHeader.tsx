@@ -17,6 +17,7 @@ import {
 import { formatBytes } from "@/lib/files";
 import { formatCnpj, formatMemberSince, formatPlan, formatUserStatus } from "@/lib/header-info";
 import { getInitials, roleLabel } from "@/lib/labels";
+import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
 
@@ -86,7 +87,7 @@ export function AppHeader({ onOpenMobileSidebar }: AppHeaderProps) {
     } finally {
       setSigningOut(false);
       setLogoutDialogOpen(false);
-      navigate("/entrar", { replace: true });
+      navigate(routes.login, { replace: true });
     }
   }
 

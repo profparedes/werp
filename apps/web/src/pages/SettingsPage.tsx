@@ -34,6 +34,7 @@ import type { SupportedLocale } from "@/i18n/locale";
 import { ApiError } from "@/lib/api";
 import { columnTypeLabel } from "@/lib/labels";
 import { moduleIcon } from "@/lib/module-icons";
+import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
 
@@ -236,7 +237,7 @@ export function SettingsPage() {
           </CardHeader>
           <CardContent>
             <Button asChild>
-              <Link to="/">{t("common.backToDashboard")}</Link>
+              <Link to={routes.dashboard}>{t("common.backToDashboard")}</Link>
             </Button>
           </CardContent>
         </Card>

@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Navigate, Outlet, useLocation } from "react-router";
 
 import { AuthLoading } from "@/components/auth/AuthLoading";
+import { routes } from "@/lib/routes";
 import { useAuthStore } from "@/store/auth-store";
 
 export function ProtectedRoute() {
@@ -16,7 +17,7 @@ export function ProtectedRoute() {
   if (status !== "authenticated") {
     return (
       <Navigate
-        to="/entrar"
+        to={routes.login}
         replace
         state={{ from: `${location.pathname}${location.search}${location.hash}` }}
       />

@@ -448,7 +448,7 @@ const en = {
       loadErrorTitle: "Could not load modules",
       loadErrorFallback: "Could not load the module settings.",
       notFoundTitle: "Module not found",
-      notFoundDescription: "The route “/modulos/{{moduleKey}}” does not match a catalog module.",
+      notFoundDescription: "The route “/modules/{{moduleKey}}” does not match a catalog module.",
       backToDashboard: "Back to dashboard",
       disabledTitle: "{{label}} is disabled",
       disabledDescription:

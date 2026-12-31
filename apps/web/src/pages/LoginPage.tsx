@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { getActiveLocale } from "@/i18n/format";
 import { ApiError } from "@/lib/api";
+import { routes } from "@/lib/routes";
 import { useAuthStore } from "@/store/auth-store";
 
 interface FieldErrors {
@@ -65,9 +66,9 @@ export function LoginPage() {
     typeof stateFrom === "string" &&
     stateFrom.startsWith("/") &&
     !stateFrom.startsWith("//") &&
-    stateFrom !== "/entrar"
+    stateFrom !== routes.login
       ? stateFrom
-      : "/";
+      : routes.dashboard;
 
   function getLoginErrorMessage(error: ApiError): string {
     if (error.status === 403) {

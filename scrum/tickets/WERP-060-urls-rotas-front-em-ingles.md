@@ -47,11 +47,11 @@ Padronizar todas as URLs (rotas do React Router) do front-end para nomes em **in
 
 ## Critérios de aceite
 
-- [ ] As rotas canônicas do app são `/`, `/timeline`, `/login`, `/settings`, `/files`, `/modules/:moduleKey` e `*`; nenhuma rota ativa usa caminho em português.
-- [ ] URLs antigas (`/entrar`, `/configuracoes`, `/arquivos`, `/modulos/:moduleKey`) redirecionam com `replace` para as equivalentes em inglês preservando query/hash; links internos, deep links `?record=` e redirects de autenticação continuam funcionando.
-- [ ] Nenhuma referência restante às rotas antigas em `apps/web/src` (exceto a definição dos redirects legados e documentação).
-- [ ] Rota `/permissions` está reservada/documentada para o ticket de Permissões; convenção “novas rotas sempre em inglês” registrada.
-- [ ] Suíte web, `npm run build`, `npm run lint` e Prettier passam; `CONTEXT.md` atualizado com o mapa de rotas e redirecionamentos.
+- [x] As rotas canônicas do app são `/`, `/timeline`, `/login`, `/settings`, `/files`, `/modules/:moduleKey` e `*`; nenhuma rota ativa usa caminho em português.
+- [x] URLs antigas (`/entrar`, `/configuracoes`, `/arquivos`, `/modulos/:moduleKey`) redirecionam com `replace` para as equivalentes em inglês preservando query/hash; links internos, deep links `?record=` e redirects de autenticação continuam funcionando.
+- [x] Nenhuma referência restante às rotas antigas em `apps/web/src` (exceto a definição dos redirects legados e documentação).
+- [x] Rota `/permissions` está reservada/documentada para o ticket de Permissões; convenção “novas rotas sempre em inglês” registrada.
+- [x] Suíte web, `npm run build`, `npm run lint` e Prettier passam; `CONTEXT.md` atualizado com o mapa de rotas e redirecionamentos.
 
 ## Arquivos/áreas esperadas
 

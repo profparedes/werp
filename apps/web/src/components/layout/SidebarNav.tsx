@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { useEnabledModules } from "@/hooks/useModuleSettings";
 import { features } from "@/lib/features";
 import { moduleIcon } from "@/lib/module-icons";
+import { modulePath, routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 interface SidebarNavProps {
@@ -187,7 +188,7 @@ export function SidebarNav({
         )}
       >
         <Link
-          to="/"
+          to={routes.dashboard}
           onClick={onNavigate}
           aria-label={t("nav.brandAria")}
           className="flex min-w-0 items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none"
@@ -220,7 +221,7 @@ export function SidebarNav({
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4" aria-label={t("nav.mainAria")}>
         <SidebarSection title={t("nav.sections.overview")} collapsed={collapsed}>
           <SidebarLink
-            to="/"
+            to={routes.dashboard}
             end
             icon={LayoutDashboard}
             label={t("nav.items.dashboard")}
@@ -228,7 +229,7 @@ export function SidebarNav({
             onNavigate={onNavigate}
           />
           <SidebarLink
-            to="/timeline"
+            to={routes.timeline}
             icon={CalendarClock}
             label={t("nav.items.timeline")}
             collapsed={collapsed}
@@ -253,7 +254,7 @@ export function SidebarNav({
             modules.map((module) => (
               <SidebarLink
                 key={module.key}
-                to={`/modulos/${module.key}`}
+                to={modulePath(module.key)}
                 icon={moduleIcon(module.icon)}
                 label={module.label}
                 collapsed={collapsed}
@@ -266,7 +267,7 @@ export function SidebarNav({
         <SidebarSection title={t("nav.sections.system")} collapsed={collapsed}>
           {features.files && (
             <SidebarLink
-              to="/arquivos"
+              to={routes.files}
               icon={FolderOpen}
               label={t("nav.items.files")}
               collapsed={collapsed}
@@ -274,7 +275,7 @@ export function SidebarNav({
             />
           )}
           <SidebarLink
-            to="/configuracoes"
+            to={routes.settings}
             icon={Settings2}
             label={t("nav.items.settings")}
             collapsed={collapsed}
