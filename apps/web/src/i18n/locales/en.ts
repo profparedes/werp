@@ -124,12 +124,19 @@ const en = {
     language: {
       title: "Language",
       description:
-        "Your choice applies to your user and is saved in this browser. Without a manual choice, the language is detected automatically from the access country.",
+        "Your choice applies to your user and is saved in this browser when you click Save. Without a manual choice, the language is detected automatically from the access country.",
       legend: "Interface language",
       options: {
         ptBR: "Português (Brasil)",
         en: "English",
       },
+      pending: "Unsaved changes",
+      save: "Save",
+      saving: "Saving...",
+      saved: "Language saved.",
+      saveError:
+        "Could not save the language. Check whether local storage is available and try again.",
+      discard: "Discard",
     },
     restricted: {
       title: "Restricted access",

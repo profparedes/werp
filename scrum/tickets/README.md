@@ -126,9 +126,41 @@ Tickets pequenos e sequenciais, pensados para serem executados em solicitações
 
 > A Fase 10 é **estritamente sequencial**: `WERP-054 → WERP-055 → WERP-056 → WERP-057`. Regras globais: apenas `pt-BR` e `en`; detecção automática por país do IP (`BR` → `pt-BR`; qualquer outro país/erro → `en`); preferência salva em `localStorage` por usuário (`werp.locale.<userId>`); escolha em Configurações acessível a todos os usuários autenticados (módulos/colunas continuam restritos a `admin`).
 
+### Fase 11 — Pós-MVP: Ajustes de i18n, URLs e anexos
+
+| Ticket | Título | Depende de |
+| --- | --- | --- |
+| [WERP-058](./WERP-058-idioma-salvar-atualizar-dados-traduzidos.md) | Idioma: salvar preferência com botão e atualizar dados traduzidos (sidebar/módulos) sem reload manual | 054, 055, 056, 057 |
+| [WERP-059](./WERP-059-confirmacao-exclusao-delete-em-ingles.md) | Confirmação de exclusão: exigir “DELETE” quando o sistema estiver em inglês | 052, 053, 054, 056, 057 |
+| [WERP-060](./WERP-060-urls-rotas-front-em-ingles.md) | URLs do front-end sempre em inglês por padrão (rotas canônicas, redirects legados e `/permissions`) | 009, 054, 057 |
+
+> **058, 059 e 060** são independentes entre si e podem ser executados em qualquer ordem. **060** bloqueia a rota `/permissions` do menu Permissões (WERP-065).
+
+### Fase 12 — Pós-MVP: Permissões e controle de acesso (EPIC)
+
+| Ticket | Título | Depende de |
+| --- | --- | --- |
+| [WERP-061](./WERP-061-epic-sistema-permissoes-menu-permissoes.md) | **EPIC** — Sistema de permissões por usuário e menu “Permissões” acima de Configurações | 004, 005, 019, 054, 057, 060 |
+| [WERP-062](./WERP-062-permissoes-schema-dominio.md) | Permissões: schema `user_permissions`, model e `PermissionService` (resolução/normalização/backfill) | 061 |
+| [WERP-063](./WERP-063-permissoes-api-usuarios.md) | Permissões: API admin de perfis/permissões de usuários e permissões efetivas em login/`/auth/me` | 062 |
+| [WERP-064](./WERP-064-permissoes-enforcement-backend.md) | Permissões: enforcement backend em Policies, arquivos/vínculos, Dashboard, Timeline, referências e Data Book | 063 |
+| [WERP-065](./WERP-065-permissoes-front-contrato-menu-rota.md) | Permissões: contrato TS/helpers, estado de sessão, rota `/permissions` e item de menu acima de Configurações | 060, 063 |
+| [WERP-066](./WERP-066-permissoes-pagina-admin.md) | Permissões: página admin com lista de perfis e matriz visualizar/criar/editar/deletar | 064, 065 |
+| [WERP-067](./WERP-067-permissoes-enforcement-front.md) | Permissões: enforcement no front (menus, telas, CRUD, anexos, arquivos e tratamento de 403) | 064, 065, 066 |
+
+> A Fase 12 é **estritamente sequencial**: `WERP-062 → WERP-063 → WERP-064 → WERP-065 → WERP-066 → WERP-067`, precedida pelo ticket guarda-chuva **061 (EPIC)**. O admin da empresa (`role = admin`) é o único que acessa o menu/rota `/permissions` e gerencia permissões dos demais usuários do mesmo tenant; a matriz cobre os 12 módulos + recurso `files` com ações `view`/`create`/`update`/`delete`; o servidor é a autoridade final e o backfill preserva o comportamento atual dos usuários existentes.
+
+### Fase 13 — Pós-MVP: Anexos no formulário (picker e pasta existente)
+
+| Ticket | Título | Depende de |
+| --- | --- | --- |
+| [WERP-068](./WERP-068-anexos-formulario-picker-pasta-existente.md) | Anexos no formulário de módulo: escolher da Central de Arquivos ou enviar do computador para pasta existente (remover drag-and-drop) | 029, 030, 031, 033, 038, 051, 057, 060 |
+
+> **WERP-068** é front-end e não altera backend; recomenda-se executá-lo após **WERP-067** para reaproveitar os helpers de permissão de anexos (e após **WERP-060** para as rotas em inglês).
+
 ## Sequência pós-MVP
 
-As fases 5–7 são **estritamente sequenciais**: cada ticket depende do anterior e deve ser executado em uma solicitação separada, na ordem `WERP-039 → WERP-040 → WERP-041 → WERP-042 → WERP-043 → WERP-044 → WERP-045 → WERP-046`. Nenhum ticket antecipa o escopo do seguinte. A Fase 10 (i18n) também é sequencial: `WERP-054 → WERP-055 → WERP-056 → WERP-057`.
+As fases 5–7 são **estritamente sequenciais**: cada ticket depende do anterior e deve ser executado em uma solicitação separada, na ordem `WERP-039 → WERP-040 → WERP-041 → WERP-042 → WERP-043 → WERP-044 → WERP-045 → WERP-046`. Nenhum ticket antecipa o escopo do seguinte. A Fase 10 (i18n) também é sequencial: `WERP-054 → WERP-055 → WERP-056 → WERP-057`. Na Fase 11, **058/059/060** são independentes; na Fase 12, seguir **061 (EPIC) → 062 → 063 → 064 → 065 → 066 → 067**; **068** (Fase 13) vem depois de 060/067.
 
 ## Sugestão de execução paralela (MVP)
 

@@ -124,12 +124,19 @@ const ptBR = {
     language: {
       title: "Idioma",
       description:
-        "A escolha vale para o seu usuário e é salva neste navegador. Sem escolha manual, o idioma é detectado automaticamente pelo país de acesso.",
+        "A escolha vale para o seu usuário e é salva neste navegador ao clicar em Salvar. Sem escolha manual, o idioma é detectado automaticamente pelo país de acesso.",
       legend: "Idioma da interface",
       options: {
         ptBR: "Português (Brasil)",
         en: "English",
       },
+      pending: "Alterações pendentes",
+      save: "Salvar",
+      saving: "Salvando...",
+      saved: "Idioma salvo.",
+      saveError:
+        "Não foi possível salvar o idioma. Verifique se o armazenamento local está disponível e tente novamente.",
+      discard: "Descartar",
     },
     restricted: {
       title: "Acesso restrito",

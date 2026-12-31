@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 
-import { ApiError } from "@/lib/api";
+import { ApiError } from "./api";
 
 const MAX_QUERY_RETRIES = 2;
 
@@ -101,3 +101,18 @@ export const queryKeys = {
   dashboard: dashboardKeys,
   timeline: timelineKeys,
 } as const;
+
+/**
+ * Invalidates and refetches every cached query whose data may be localized by
+ * the API (`Accept-Language`), such as `settings/modules`, `catalog`, module
+ * lists/options and timeline/dashboard payloads. Authentication/session queries
+ * (`auth`) are deliberately excluded so saving the language never logs the user
+ * out or clears the session. Active queries refetch immediately; inactive ones
+ * are marked stale without dropping page state.
+ */
+export async function invalidateLocalizedQueries(client: QueryClient = queryClient): Promise<void> {
+  await client.invalidateQueries(
+    { predicate: (query) => query.queryKey[0] !== authKeys.all[0] },
+    { cancelRefetch: true },
+  );
+}

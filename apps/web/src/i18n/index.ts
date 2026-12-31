@@ -22,6 +22,8 @@ export {
   applySessionLocale,
   changeAppLocale,
   changeUserLocale,
+  hasPendingLocaleChange,
   initializeAutoLocale,
+  LocalePersistenceError,
   resolveLocaleForUser,
 } from "./resolve-locale";

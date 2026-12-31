@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ModuleColumnDefinition } from "@werp/shared-types";
 import {
   CheckCircle2,
@@ -29,7 +29,7 @@ import {
 } from "@/hooks/useModuleSettings";
 import { useActiveLocale } from "@/hooks/useLocale";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
-import { changeUserLocale } from "@/i18n/resolve-locale";
+import { changeUserLocale, hasPendingLocaleChange } from "@/i18n/resolve-locale";
 import type { SupportedLocale } from "@/i18n/locale";
 import { ApiError } from "@/lib/api";
 import { columnTypeLabel } from "@/lib/labels";
@@ -54,11 +54,50 @@ function LanguageSettingsCard() {
   const { t } = useTranslation();
   const locale = useActiveLocale();
   const userId = useAuthStore((state) => state.user?.id);
+  const [draftLocale, setDraftLocale] = useState<SupportedLocale>(locale);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const descriptionId = "settings-language-description";
+  const pendingChange = hasPendingLocaleChange(userId, locale, draftLocale);
+  const controlsDisabled = !userId || isSaving;
 
-  async function handleLocaleChange(next: SupportedLocale) {
-    if (!userId || next === locale) return;
-    await changeUserLocale(userId, next);
+  // Keep the draft aligned with the active locale after saves or session changes.
+  useEffect(() => {
+    setDraftLocale(locale);
+  }, [locale]);
+
+  function handleDraftChange(next: SupportedLocale) {
+    if (isSaving) return;
+    setDraftLocale(next);
+    setSaved(false);
+    setSaveError(false);
+  }
+
+  function handleDiscard() {
+    if (isSaving) return;
+    setDraftLocale(locale);
+    setSaved(false);
+    setSaveError(false);
+  }
+
+  async function handleSave() {
+    if (!userId || isSaving || !hasPendingLocaleChange(userId, locale, draftLocale)) return;
+
+    setIsSaving(true);
+    setSaved(false);
+    setSaveError(false);
+
+    try {
+      const applied = await changeUserLocale(userId, draftLocale);
+      setDraftLocale(applied);
+      setSaved(true);
+    } catch {
+      // Persistence failure keeps the active language and leaves the draft pending.
+      setSaveError(true);
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return (
@@ -68,11 +107,11 @@ function LanguageSettingsCard() {
         <CardDescription id={descriptionId}>{t("settings.language.description")}</CardDescription>
       </CardHeader>
       <CardContent>
-        <fieldset aria-describedby={descriptionId} disabled={!userId}>
+        <fieldset aria-describedby={descriptionId} disabled={controlsDisabled}>
           <legend className="sr-only">{t("settings.language.legend")}</legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {LANGUAGE_OPTIONS.map((option) => {
-              const checked = locale === option.value;
+              const checked = draftLocale === option.value;
               return (
                 <label
                   key={option.value}
@@ -81,7 +120,7 @@ function LanguageSettingsCard() {
                     checked
                       ? "border-primary bg-primary/5 text-foreground"
                       : "border-input hover:bg-muted/40",
-                    !userId && "cursor-not-allowed opacity-60",
+                    controlsDisabled && "cursor-not-allowed opacity-60",
                   )}
                 >
                   <input
@@ -89,7 +128,7 @@ function LanguageSettingsCard() {
                     name="werp-locale"
                     value={option.value}
                     checked={checked}
-                    onChange={() => void handleLocaleChange(option.value)}
+                    onChange={() => handleDraftChange(option.value)}
                     className="size-4 shrink-0 accent-primary"
                   />
                   <span>{t(option.key)}</span>
@@ -98,6 +137,45 @@ function LanguageSettingsCard() {
             })}
           </div>
         </fieldset>
+
+        {saveError && (
+          <p role="alert" className="mt-3 flex items-start gap-2 text-sm text-destructive">
+            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            {t("settings.language.saveError")}
+          </p>
+        )}
+
+        {saved && !pendingChange && !saveError && (
+          <p role="status" className="mt-3 flex items-center gap-2 text-sm text-success">
+            <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+            {t("settings.language.saved")}
+          </p>
+        )}
+
+        <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t pt-4">
+          {pendingChange && (
+            <span className="mr-auto text-xs text-muted-foreground">
+              {t("settings.language.pending")}
+            </span>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleDiscard}
+            disabled={!pendingChange || isSaving}
+          >
+            <RotateCcw aria-hidden="true" />
+            {t("settings.language.discard")}
+          </Button>
+          <Button size="sm" onClick={() => void handleSave()} disabled={!pendingChange || isSaving}>
+            {isSaving ? (
+              <RefreshCw className="animate-spin" aria-hidden="true" />
+            ) : (
+              <Save aria-hidden="true" />
+            )}
+            {isSaving ? t("settings.language.saving") : t("settings.language.save")}
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );
