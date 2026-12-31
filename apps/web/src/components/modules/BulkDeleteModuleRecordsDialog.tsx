@@ -5,6 +5,7 @@ import type { ModuleDefinition } from "@werp/shared-types";
 
 import { TypeToConfirmInput } from "@/components/forms/TypeToConfirmInput";
 import { Button } from "@/components/ui/button";
+import { useActiveLocale } from "@/hooks/useLocale";
 import { formatInteger } from "@/i18n/format";
 import {
   Dialog,
@@ -39,7 +40,8 @@ export interface BulkDeleteModuleRecordsDialogProps {
 /**
  * Confirmation for bulk-deleting module records (WERP-053).
  *
- * Reuses the type-to-confirm `DELETAR` field from WERP-052 and shows per-item
+ * Reuses the type-to-confirm field from WERP-052 (locale word: `DELETAR`/`DELETE`)
+ * and shows per-item
  * failures from partial/total failures so the user can retry the remaining
  * selection without losing context.
  */
@@ -55,11 +57,12 @@ export function BulkDeleteModuleRecordsDialog({
   onConfirm,
 }: BulkDeleteModuleRecordsDialogProps) {
   const { t } = useTranslation();
+  const locale = useActiveLocale();
   const [confirmationValue, setConfirmationValue] = useState("");
   const errorListId = useId();
   const count = records.length;
   const recordIdsKey = records.map((record) => record.id).join(",");
-  const isConfirmationValid = isDeleteConfirmationValid(confirmationValue);
+  const isConfirmationValid = isDeleteConfirmationValid(confirmationValue, locale);
   const singular = module.singular_label.toLowerCase();
   const resolvedLabel =
     getRecordLabel ?? ((record: ModuleRecord) => formatReferenceLabel(module.key, record));
@@ -70,10 +73,10 @@ export function BulkDeleteModuleRecordsDialog({
   const generalMessage =
     error instanceof Error ? error.message : typeof error === "string" ? error : null;
 
-  // Never reuse a confirmation from a previous open cycle or selection.
+  // Never reuse a confirmation from a previous open cycle, selection or locale.
   useEffect(() => {
     setConfirmationValue("");
-  }, [open, recordIdsKey]);
+  }, [open, recordIdsKey, locale]);
 
   const labelForId = (id: string): string => {
     const record = records.find((item) => item.id === id);

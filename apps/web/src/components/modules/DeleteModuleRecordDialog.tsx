@@ -5,6 +5,7 @@ import type { ModuleDefinition } from "@werp/shared-types";
 
 import { TypeToConfirmInput } from "@/components/forms/TypeToConfirmInput";
 import { Button } from "@/components/ui/button";
+import { useActiveLocale } from "@/hooks/useLocale";
 import {
   Dialog,
   DialogContent,
@@ -44,17 +45,18 @@ export function DeleteModuleRecordDialog({
   onConfirm,
 }: DeleteModuleRecordDialogProps) {
   const { t } = useTranslation();
+  const locale = useActiveLocale();
   const [confirmationValue, setConfirmationValue] = useState("");
   const recordId = record?.id ?? null;
-  const isConfirmationValid = isDeleteConfirmationValid(confirmationValue);
+  const isConfirmationValid = isDeleteConfirmationValid(confirmationValue, locale);
   const message = error instanceof Error ? error.message : typeof error === "string" ? error : null;
   const dependents = dependentSummary(error);
   const shortId = record ? record.id.slice(0, 8) : null;
 
-  // Never reuse a confirmation from a previous open cycle or another record.
+  // Never reuse a confirmation from a previous open cycle, another record or the previous locale.
   useEffect(() => {
     setConfirmationValue("");
-  }, [open, recordId]);
+  }, [open, recordId, locale]);
 
   return (
     <Dialog open={open} onOpenChange={(next) => !isPending && onOpenChange(next)}>

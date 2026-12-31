@@ -41,10 +41,10 @@ Localizar a confirmação forte de exclusão: no idioma **pt-BR** a palavra exig
 
 ## Critérios de aceite
 
-- [ ] Em pt-BR, o modal de exclusão individual e o de exclusão em lote exigem exatamente `DELETAR` para habilitar o botão de excluir.
-- [ ] Em inglês, os mesmos modais exigem exatamente `DELETE`; digitar `DELETAR` ou `delete` em minúsculas não habilita o botão.
-- [ ] Instrução, placeholder e feedback de erro exibem a palavra correta conforme o idioma ativo, com paridade de chaves `pt-BR`/`en`.
-- [ ] Testes unitários do helper, suíte web, `npm run build`, `npm run lint` e Prettier passam; `CONTEXT.md` atualizado.
+- [x] Em pt-BR, o modal de exclusão individual e o de exclusão em lote exigem exatamente `DELETAR` para habilitar o botão de excluir.
+- [x] Em inglês, os mesmos modais exigem exatamente `DELETE`; digitar `DELETAR` ou `delete` em minúsculas não habilita o botão.
+- [x] Instrução, placeholder e feedback de erro exibem a palavra correta conforme o idioma ativo, com paridade de chaves `pt-BR`/`en`.
+- [x] Testes unitários do helper, suíte web, `npm run build`, `npm run lint` e Prettier passam; `CONTEXT.md` atualizado.
 
 ## Arquivos/áreas esperadas
 

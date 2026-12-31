@@ -2,7 +2,8 @@ import { useId } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { Input } from "@/components/ui/input";
-import { DELETE_CONFIRMATION_WORD, isDeleteConfirmationValid } from "@/lib/delete-confirmation";
+import { useActiveLocale } from "@/hooks/useLocale";
+import { getDeleteConfirmationWord, isDeleteConfirmationValid } from "@/lib/delete-confirmation";
 import { cn } from "@/lib/utils";
 
 export interface TypeToConfirmInputProps {
@@ -10,7 +11,7 @@ export interface TypeToConfirmInputProps {
   value: string;
   /** Receives the next input value. */
   onValueChange: (value: string) => void;
-  /** Word the user must type exactly. Defaults to `DELETAR`. */
+  /** Word the user must type exactly. Defaults to the active locale word (`DELETAR`/`DELETE`). */
   expectedWord?: string;
   /** Disables the field (e.g. while the destructive action is pending). */
   disabled?: boolean;
@@ -32,22 +33,24 @@ export interface TypeToConfirmInputProps {
 export function TypeToConfirmInput({
   value,
   onValueChange,
-  expectedWord = DELETE_CONFIRMATION_WORD,
+  expectedWord,
   disabled = false,
   id,
   label,
   className,
 }: TypeToConfirmInputProps) {
   const { t } = useTranslation();
+  const locale = useActiveLocale();
   const generatedId = useId();
   const inputId = id ?? `${generatedId}-input`;
   const labelId = `${generatedId}-label`;
   const instructionId = `${generatedId}-instruction`;
   const feedbackId = `${generatedId}-feedback`;
+  const resolvedWord = expectedWord ?? getDeleteConfirmationWord(locale);
 
   const isValid =
-    expectedWord === DELETE_CONFIRMATION_WORD
-      ? isDeleteConfirmationValid(value)
+    expectedWord === undefined
+      ? isDeleteConfirmationValid(value, locale)
       : value.trim() === expectedWord;
   const hasValue = value.length > 0;
   const isInvalid = hasValue && !isValid;
@@ -61,7 +64,7 @@ export function TypeToConfirmInput({
       <p id={instructionId} className="text-xs text-muted-foreground">
         <Trans
           i18nKey="modules.typeToConfirm.instruction"
-          values={{ word: expectedWord }}
+          values={{ word: resolvedWord }}
           components={{ strong: <strong className="font-semibold text-foreground" /> }}
         />
       </p>
@@ -76,7 +79,7 @@ export function TypeToConfirmInput({
         aria-describedby={describedBy}
         aria-invalid={isInvalid || undefined}
         aria-labelledby={labelId}
-        placeholder={expectedWord}
+        placeholder={resolvedWord}
         className="font-mono tracking-wide"
       />
       <p
@@ -84,7 +87,7 @@ export function TypeToConfirmInput({
         aria-live="polite"
         className={cn("min-h-4 text-xs", isInvalid ? "text-destructive" : "sr-only")}
       >
-        {isInvalid ? t("modules.typeToConfirm.invalid", { word: expectedWord }) : ""}
+        {isInvalid ? t("modules.typeToConfirm.invalid", { word: resolvedWord }) : ""}
       </p>
     </div>
   );
